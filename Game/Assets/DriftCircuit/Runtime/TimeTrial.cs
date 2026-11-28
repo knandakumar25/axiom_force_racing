@@ -109,7 +109,15 @@ namespace DriftCircuit
                 OpenTrackSelect();
             else
                 StartCircuit(CourseDefinition.Tokyo);
-            _ = saveStore.TryRestoreSessionAsync();
+            _ = RestoreSessionAndRefreshTrackSelectAsync();
+        }
+
+        /// <summary>Updates the visible account controls once the saved session has been checked.</summary>
+        private async System.Threading.Tasks.Task RestoreSessionAndRefreshTrackSelectAsync()
+        {
+            await saveStore.TryRestoreSessionAsync();
+            if (this && isActiveAndEnabled && Rules == null)
+                hud.ShowAccountStatus(saveStore.StatusText, saveStore.IsSignedIn, saveStore.SignInPending);
         }
 
         private void StartCircuit(CourseDefinition definition) => StartCircuit(definition, quickRace: false, online: false);

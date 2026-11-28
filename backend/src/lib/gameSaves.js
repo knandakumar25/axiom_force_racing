@@ -19,6 +19,9 @@ import { HttpError } from './errors.js';
 
 /** Per-slot document keys: the Los Angeles world, other cities' worlds, and slot progression. */
 export const SLOT_DOC_KEY = /^(world|world:[a-z0-9_-]{1,40}|progression)$/;
+/** Stable slot identity and versioned keys for Drift Circuit personal bests. */
+const RACING_SLOT = 'drift_circuit';
+const TRIAL_DOC_KEY = /^trial_[a-z0-9]+(?:_[a-z0-9]+)*_r[1-9][0-9]{0,9}$/;
 /** Account-wide document keys (settings and operative progression). */
 export const ACCOUNT_DOC_KEYS = Object.freeze(['user_settings', 'user_keybindings', 'input_prompt_settings', 'operative_progression']);
 /** Largest document, in bytes of JSON. */
@@ -81,6 +84,19 @@ export async function listSlots(pool, userId) {
  */
 export async function createSlot(pool, userId, character) {
   if (typeof character !== 'string' || !character.trim() || character.length > 100) throw bad('character is required (at most 100 characters).');
+  if (character.trim() === RACING_SLOT) {
+    return withTransaction(pool, async (client) => {
+      // Serialize creation per account. Reuse the oldest slot if a previous client created duplicates.
+      await client.query('SELECT id FROM accounts_user WHERE id = $1 FOR NO KEY UPDATE', [userId]);
+      const existing = await client.query(
+        'SELECT * FROM game_slot WHERE user_id = $1 AND character = $2 ORDER BY id LIMIT 1',
+        [userId, RACING_SLOT]);
+      if (existing.rows[0]) return slotOf(existing.rows[0]);
+      const inserted = await client.query(
+        'INSERT INTO game_slot (user_id, character) VALUES ($1, $2) RETURNING *', [userId, RACING_SLOT]);
+      return slotOf(inserted.rows[0]);
+    });
+  }
   const row = await pool.query('INSERT INTO game_slot (user_id, character) VALUES ($1, $2) RETURNING *', [userId, character.trim()]);
   return slotOf(row.rows[0]);
 }
@@ -116,6 +132,25 @@ function slotIdOf(value) {
   return id;
 }
 
+/** Check that a version-one record describes the circuit revision named by its storage key. */
+function validateTrialRecord({ key, schemaVersion = 1, value }) {
+  if (schemaVersion !== 1 || value.Version !== 1
+      || typeof value.Circuit !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value.Circuit)
+      || !isInt(value.Revision, 1, 2_147_483_647)
+      || key !== `trial_${value.Circuit.replaceAll('-', '_')}_r${value.Revision}`
+      || !Number.isFinite(value.BestLap) || value.BestLap <= 0
+      || !Number.isFinite(value.BestTotal) || value.BestTotal <= value.BestLap) {
+    throw bad('A trial document must contain version-one best times for its circuit revision.');
+  }
+}
+
+/** Keep each best independently. The fastest total owns every field describing that run. */
+function mergeTrialRecord(current, incoming) {
+  if (!current) return incoming;
+  const fastestRun = incoming.BestTotal < current.BestTotal ? incoming : current;
+  return { ...fastestRun, BestLap: Math.min(current.BestLap, incoming.BestLap) };
+}
+
 /**
  * Check a commit body and return it normalised. Throws 400 or 413 on anything malformed.
  * @param {any} body
@@ -140,11 +175,14 @@ export function validateCommit(body) {
   let total = 0;
   const seen = new Set();
   for (const doc of docs) {
-    if (!doc || typeof doc.key !== 'string' || !SLOT_DOC_KEY.test(doc.key)) throw bad('A document key is not allowed.');
+    if (!doc || typeof doc.key !== 'string' || (!SLOT_DOC_KEY.test(doc.key) && !TRIAL_DOC_KEY.test(doc.key))) {
+      throw bad('A document key is not allowed.');
+    }
     if (seen.has(doc.key)) throw bad('A document key appears twice.');
     seen.add(doc.key);
     if (!isInt(doc.schemaVersion ?? 1, 1, 1000)) throw bad('schemaVersion must be 1 or more.');
     if (!doc.value || typeof doc.value !== 'object') throw bad('A document value must be a JSON object.');
+    if (TRIAL_DOC_KEY.test(doc.key)) validateTrialRecord(doc);
     const size = jsonBytes(doc.value);
     if (size > MAX_DOC_BYTES) throw new HttpError(413, { detail: `Document ${doc.key} is too large.` });
     total += size;
@@ -168,6 +206,14 @@ export async function commitSlot(pool, userId, slotId, commit) {
     const locked = await client.query('SELECT * FROM game_slot WHERE id = $1 AND user_id = $2 FOR UPDATE', [slotIdOf(slotId), userId]);
     const row = locked.rows[0];
     if (!row) throw new HttpError(404, { detail: 'Save not found.' });
+    const racing = row.character === RACING_SLOT;
+    const character = commit.slot.character?.trim();
+    if (character && character !== row.character && (racing || character === RACING_SLOT)) {
+      throw bad('The Drift Circuit slot identity cannot change.');
+    }
+    if (!racing && commit.docs.some((doc) => TRIAL_DOC_KEY.test(doc.key))) {
+      throw bad('Trial documents belong in the Drift Circuit slot.');
+    }
 
     // Receipts are checked before the revision: a retry after a lost answer must succeed even
     // though its own first attempt already moved the revision on.
@@ -184,14 +230,16 @@ export async function commitSlot(pool, userId, slotId, commit) {
       throw new HttpError(409, { error: 'revision_conflict', detail: 'The save changed since you read it.', ...await snapshot(client, row) });
     }
     for (const doc of commit.docs) {
-      const current = await client.query('SELECT schema_version FROM game_slot_doc WHERE slot_id = $1 AND doc_key = $2', [row.id, doc.key]);
-      if (current.rows[0] && current.rows[0].schema_version > doc.schemaVersion) {
+      const result = await client.query('SELECT schema_version, value FROM game_slot_doc WHERE slot_id = $1 AND doc_key = $2', [row.id, doc.key]);
+      const current = result.rows[0];
+      if (current && current.schema_version > doc.schemaVersion) {
         throw new HttpError(409, { error: 'schema_newer', detail: `Document ${doc.key} was saved by a newer game version.` });
       }
+      const value = TRIAL_DOC_KEY.test(doc.key) ? mergeTrialRecord(current?.value, doc.value) : doc.value;
       await client.query(
         `INSERT INTO game_slot_doc (slot_id, doc_key, schema_version, value) VALUES ($1, $2, $3, $4::jsonb)
          ON CONFLICT (slot_id, doc_key) DO UPDATE SET schema_version = EXCLUDED.schema_version, value = EXCLUDED.value`,
-        [row.id, doc.key, doc.schemaVersion, JSON.stringify(doc.value)]);
+        [row.id, doc.key, doc.schemaVersion, JSON.stringify(value)]);
     }
     const s = commit.slot;
     const updated = await client.query(

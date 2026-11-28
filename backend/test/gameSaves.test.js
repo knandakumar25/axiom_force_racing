@@ -15,6 +15,7 @@ import { baseConfig, makeApp, makeUser, pool, useDatabase } from './helpers.js';
 
 useDatabase();
 
+/** Authorization header for an account's access token. */
 const bearer = (token) => ({ Authorization: `Bearer ${token}` });
 
 /** A user with an access token and a fresh app. */
@@ -32,7 +33,88 @@ async function newSlot(app, auth, character = 'Cyber Shogun') {
   return res.body.id;
 }
 
+/** Minimal world document for existing save tests. */
 const world = (x) => ({ Version: 1, World: 'la', Position: { X: x, Y: 0 } });
+
+/** Builds a racing commit whose total-run metadata identifies which run won. */
+function trialCommit(expectRevision, bestLap = 30, bestTotal = 100, revision = 2) {
+  const key = `trial_cyber_grave_circuit_r${revision}`;
+  return {
+    expectRevision, token: randomUUID(), receipt: { kind: 'trial_record', value: { key } },
+    docs: [{ key, schemaVersion: 1, value: {
+      Version: 1, Circuit: 'cyber-grave-circuit', Revision: revision,
+      BestLap: bestLap, BestTotal: bestTotal, DriverId: `driver-${bestTotal}`,
+      DriverName: `Driver ${bestTotal}`, Checkpoints: [bestTotal / 2, bestTotal], Poses: [{ Time: bestTotal }],
+    } }],
+  };
+}
+
+describe('Drift Circuit saves', () => {
+  it('reuses the dedicated slot for concurrent creates by one account only', async () => {
+    const a = await player('alpha');
+    const b = await player('bravo');
+    const regular = await newSlot(a.app, a.auth);
+    const [first, second] = await Promise.all([
+      newSlot(a.app, a.auth, 'drift_circuit'), newSlot(a.app, a.auth, 'drift_circuit'),
+    ]);
+    assert.equal(first, second);
+    assert.notEqual(first, regular);
+    assert.notEqual(first, await newSlot(b.app, b.auth, 'drift_circuit'));
+    const slots = (await request(a.app).get('/api/game/slots/').set(a.auth)).body;
+    assert.deepEqual(slots.filter((slot) => slot.character === 'drift_circuit').map((slot) => slot.id), [first]);
+  });
+
+  it('requires ownership and accepts only matching versioned racing documents in the dedicated slot', async () => {
+    const a = await player('alpha');
+    const b = await player('bravo');
+    const racing = await newSlot(a.app, a.auth, 'drift_circuit');
+    const regular = await newSlot(a.app, a.auth);
+    const path = `/api/game/slots/${racing}/commit/`;
+    const commit = trialCommit(0);
+    assert.equal((await request(a.app).post(path).send(commit)).status, 401);
+    assert.equal((await request(b.app).post(path).set(b.auth).send(commit)).status, 404);
+    assert.equal((await request(a.app).post(`/api/game/slots/${regular}/commit/`).set(a.auth).send(commit)).status, 400);
+    assert.equal((await request(a.app).post(path).set(a.auth).send({ ...commit, slot: { character: 'other' } })).status, 400);
+    for (const key of ['trial_cyber_grave_circuit', 'trial_cyber_grave_circuit_r1']) {
+      assert.equal((await request(a.app).post(path).set(a.auth).send({
+        ...commit, docs: [{ ...commit.docs[0], key }],
+      })).status, 400);
+    }
+    const saved = await request(a.app).post(path).set(a.auth).send(commit);
+    assert.equal(saved.status, 200);
+    assert.equal(saved.body.slot.character, 'drift_circuit');
+    assert.equal(saved.body.slot.total_score, 0);
+    assert.deepEqual(saved.body.docs[commit.docs[0].key].value, commit.docs[0].value);
+  });
+
+  it('merges independent bests after a conflict and keeps total-run data through slower writes', async () => {
+    const { app, auth } = await player('alpha');
+    const id = await newSlot(app, auth, 'drift_circuit');
+    const path = `/api/game/slots/${id}/commit/`;
+    const first = trialCommit(0);
+    const lap = trialCommit(0, 25, 110);
+    assert.equal((await request(app).post(path).set(auth).send(first)).body.slot.revision, 1);
+    const conflict = await request(app).post(path).set(auth).send(lap);
+    assert.equal(conflict.status, 409);
+    assert.equal(conflict.body.error, 'revision_conflict');
+    lap.expectRevision = conflict.body.slot.revision;
+    const merged = await request(app).post(path).set(auth).send(lap);
+    const key = first.docs[0].key;
+    assert.deepEqual(merged.body.docs[key].value, { ...first.docs[0].value, BestLap: 25 });
+    assert.equal((await request(app).post(path).set(auth).send(lap)).body.status, 'alreadyCommitted');
+
+    const total = trialCommit(merged.body.slot.revision, 27, 90);
+    delete total.docs[0].value.Poses;
+    const faster = await request(app).post(path).set(auth).send(total);
+    const slower = await request(app).post(path).set(auth).send(trialCommit(faster.body.slot.revision, 31, 115));
+    assert.deepEqual(slower.body.docs[key].value, { ...total.docs[0].value, BestLap: 25 });
+    const earlierCourse = trialCommit(slower.body.slot.revision, 20, 80, 1);
+    const isolated = await request(app).post(path).set(auth).send(earlierCourse);
+    assert.equal(isolated.status, 200);
+    assert.deepEqual(isolated.body.docs[key].value, slower.body.docs[key].value);
+    assert.deepEqual(isolated.body.docs[earlierCourse.docs[0].key].value, earlierCourse.docs[0].value);
+  });
+});
 
 describe('Game save slots', () => {
   it('creates, lists, reads and deletes only the signed-in player\'s slots', async () => {

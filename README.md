@@ -15,7 +15,7 @@ The offline time trial runs for three laps on any of these circuits.
 | Spire Outer Hull (Skyline Cup) | Rising spiral hull or lower transfer ramp |
 | Apex Bastion Descent (Skyline Cup) | Fortress climb and high line or inner descent |
 
-Use **Mode: 1P Solo / 2P Split / 3P Split / 4P Split** to select 1–4 local players, **P1 / P2** driver buttons to choose from the 6 *Axiom Force* operatives (**Cyber Shogun**, **Surya Prime**, **Oceanus**, **Mirage Blade**, **Apex Titan**, **Aura Phoenicia** — each with distinct handling stats and primitive placeholder kart silhouettes), **Cup: City Cup / Skyline Cup** to switch cups, **Sign In / Sign Out** for Clerk browser authentication against the racing Express API (`http://localhost:8001/api/auth/browser-*`), **Online** to host or join a WebSocket room (`/ws/race`), and **Leaderboard** to view `/api/game/leaderboard/`. Multi-player and Quick Race modes fill a **10-racer field** (`players + AI rivals = 10`), and local/synced Time Trial records store both circuit times and the driver who set them.
+Use **Mode: 1P Solo / 2P Split / 3P Split / 4P Split** to select 1–4 local players, **P1 / P2** driver buttons to choose from the 6 *Axiom Force* operatives (**Cyber Shogun**, **Surya Prime**, **Oceanus**, **Mirage Blade**, **Apex Titan**, **Aura Phoenicia** — each with distinct handling stats and primitive placeholder kart silhouettes), **Cup: City Cup / Skyline Cup** to switch cups, **Sign In / Sign Out** for Clerk browser authentication against the racing Express API (`http://127.0.0.1:8001/api/auth/browser-*`), **Online** to host or join a WebSocket room (`/ws/race`), and **Leaderboard** to view `/api/game/leaderboard/`. Multi-player and Quick Race modes fill a **10-racer field** (`players + AI rivals = 10`), and local/synced Time Trial records store both circuit times and the driver who set them.
 
 Stratos Docks opens eastbound on a flat waterfront straight. Follow East Pier through the loading-yard chicane, take the westbound back straight to Quay Approach, then choose a route to the shared finish. Cross-road stripes mark the chicane braking zone. Amber dashes lead to the quay entrance.
 
@@ -25,7 +25,7 @@ Rustrail Junction is the final City Cup circuit. Follow Rail Yard, Signal Approa
 
 Open `Assets/DriftCircuit/Scenes/TrackSelect.unity` in the Unity project and enter Play Mode. Track Select is the startup scene and shows the best lap and best total for each circuit. The original Little Tokyo scene also supports entry directly into the race.
 
-Choose **Quick Race** for any City Cup circuit (**Little Tokyo–Skyport**, **Concrete Wards Viaduct**, **Stratos Docks**, or **Rustrail Junction**), in the right-hand Track Select column, for a three-lap offline race against the orange AI kart. You can take either route. Both races use the same kart handling, contact, recovery, controls, and finish rules. Little Tokyo–Skyport and Concrete Wards Viaduct Quick Races use a seeded random item pool across three `ITEM GATE` planes per circuit (weighted toward `Relay Boost` and `Slipstream Link` when trailing). Stratos Docks keeps its six named item gates. Rustrail Junction Quick Race remains item-free. Track Select also includes a **Route Beacon** toggle to highlight shortcut guides during play, and syncs personal bests and preferences to PostgreSQL through the racing Express API (`http://localhost:8001`) when signed in (falling back to local `TrialRecordStore` offline). The Docks rival follows the loading-yard route and keeps its waterfront pace. On Rustrail, the rival decides once per approach at z = 32, before the fork. It takes the crossing only when the scheduled opening leaves enough time to clear the whole kart at 6 m/s plus a one-second margin, and the player is clear of the crossing approach. Otherwise it commits to the switchback. A rival delayed after committing waits behind a closed barrier without triggering stuck recovery. Either kart can defer closure while occupying the barrier. If the normal reset spot is occupied, the kart tries either side and waits if neither side is free. The race clock and completed checkpoints carry through a reset.
+Choose **Quick Race** for any City Cup circuit (**Little Tokyo–Skyport**, **Concrete Wards Viaduct**, **Stratos Docks**, or **Rustrail Junction**), in the right-hand Track Select column, for a three-lap offline race against the orange AI kart. You can take either route. Both races use the same kart handling, contact, recovery, controls, and finish rules. Little Tokyo–Skyport and Concrete Wards Viaduct Quick Races use a seeded random item pool across three `ITEM GATE` planes per circuit (weighted toward `Relay Boost` and `Slipstream Link` when trailing). Stratos Docks keeps its six named item gates. Rustrail Junction Quick Race remains item-free. Track Select also includes a **Route Beacon** toggle to highlight shortcut guides during play, and syncs personal bests and preferences to PostgreSQL through the racing Express API (`http://127.0.0.1:8001`) when signed in (falling back to local `TrialRecordStore` offline). The Docks rival follows the loading-yard route and keeps its waterfront pace. On Rustrail, the rival decides once per approach at z = 32, before the fork. It takes the crossing only when the scheduled opening leaves enough time to clear the whole kart at 6 m/s plus a one-second margin, and the player is clear of the crossing approach. Otherwise it commits to the switchback. A rival delayed after committing waits behind a closed barrier without triggering stuck recovery. Either kart can defer closure while occupying the barrier. If the normal reset spot is occupied, the kart tries either side and waits if neither side is free. The race clock and completed checkpoints carry through a reset.
 
 | Action | Keyboard | Gamepad |
 | --- | --- | --- |
@@ -156,20 +156,25 @@ Tripo DCC Bridge 1.0.14 is an optional local Editor plugin. Download the [offici
 Copy `.env.example` to `.env`. Set a unique development database password and a random JWT signing key of at least 32 characters. From the repository root, start the default stack:
 
 ```powershell
-docker compose up -d --wait
+docker compose up -d --wait db backend
 ```
 
 | Service | Address or command |
 | --- | --- |
 | PostgreSQL | `127.0.0.1:5433`, with a separate Compose data volume |
-| Express API | `http://localhost:8001/api/health` |
+| Express API | `http://127.0.0.1:8001/api/health` |
+| Race room relay | `ws://127.0.0.1:8001/ws/race` |
 | Shared player website | [http://localhost:5173](http://localhost:5173), started from the sibling website checkout |
 | Backend tests | `docker compose exec -T backend npm test` |
 | Browser smoke test | `./tools/website-smoke.ps1` |
 | Standalone C# tools | `docker compose run --rm csharp --info` |
 | Python and FFmpeg | Opt-in `cutscene` service |
 
-Start the shared site with `../axiom_force_website/start.ps1`. It serves the Drift Circuit outline and uses the original game accounts API. The racing API and database are separate and reserved for local development. Racing browser sign-in and online features remain future work. The Express service provides the accounts and save API foundation. Unity integration with that API is future work. PostgreSQL is accessed through the API for game data.
+Unity checks the saved session against the racing API on startup and updates Track Select when the check finishes. If the access token has expired, Unity rotates and saves the token pair, then retries the request. When the API is unavailable, time trials, records and preferences still work locally. Set `AXIOM_RACING_API_URL` to point Unity at a different API.
+
+While signed in, a new personal best uploads to the account's `drift_circuit` slot under its circuit and route revision. The API keeps the fastest lap and the fastest total independently and keeps the driver, checkpoints and ghost data from the fastest total. If a record exceeds the API's 256 KiB document limit, Unity uploads it without the ghost poses and keeps the full local replay. Toggling Ghost or Route Beacon uploads the two preferences. The Online menu uses the racing backend's WebSocket relay to host or join rooms.
+
+Fresh browser sign-in requires an approval frontend connected to the **racing** API. The shared website started by `../axiom_force_website/start.ps1` serves the Drift Circuit outline and proxies `/api/` to the **original game** accounts API. To test fresh racing sign-in locally, use an approval frontend routed to port 8001 and configure the racing API's `FRONTEND_URL` and `CLERK_AUTHORIZED_PARTIES` for that frontend. The racing API and PostgreSQL data remain separate from the original game's services.
 
 ## Exports
 

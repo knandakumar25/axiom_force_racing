@@ -253,6 +253,7 @@ namespace DriftCircuit
             module.move = null;
         }
 
+        /// <summary>Opens Track Select with the active cup, records, drivers, preferences and account.</summary>
         public void ShowTracks(TrialRecordStore store, bool ghostEnabled, bool beaconEnabled = false,
             string apiStatus = "Offline (local records)", CourseDefinition.Cup cup = CourseDefinition.Cup.City,
             bool signedIn = false, bool signInPending = false,
@@ -282,11 +283,17 @@ namespace DriftCircuit
             p2DriverLabel.text = playerCount > 1 ? $"P2: {p2Driver.DisplayName}" : $"Rival: {p2Driver.DisplayName}";
             driverStatsLabel.text = $"P1 {p1Driver.DisplayName} ({p1Driver.Role}): {p1Driver.StatSummary}";
             cupLabel.text = cup == CourseDefinition.Cup.Skyline ? "Cup: Skyline Cup" : "Cup: City Cup";
-            authLabel.text = signedIn ? "Sign Out" : signInPending ? "Cancel Sign-In" : "Sign In";
+            ShowAccountStatus(apiStatus, signedIn, signInPending);
             ShowGhostPreference(ghostEnabled);
             ShowBeaconPreference(beaconEnabled);
-            apiStatusLabel.text = apiStatus;
             SetButtons(trackButtons);
+        }
+
+        /// <summary>Updates the account controls while preserving the open menu and current selection.</summary>
+        public void ShowAccountStatus(string status, bool signedIn, bool signInPending)
+        {
+            authLabel.text = signedIn ? "Sign Out" : signInPending ? "Cancel Sign-In" : "Sign In";
+            apiStatusLabel.text = status;
         }
 
         public void ShowOnlineModal(string statusText = null)

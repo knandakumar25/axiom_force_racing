@@ -1,5 +1,9 @@
 using System.Collections;
 using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
 using DriftCircuit;
 using NUnit.Framework;
 using UnityEngine;
@@ -961,6 +965,50 @@ public sealed class TimeTrialPlayTests
             if (originalBeacon < 0) PlayerPrefs.DeleteKey(TimeTrial.BeaconPreference);
             else PlayerPrefs.SetInt(TimeTrial.BeaconPreference, originalBeacon);
             PlayerPrefs.Save();
+        }
+    }
+
+    /// <summary>Updates the account label after restore without closing an open Track Select dialog.</summary>
+    [UnityTest]
+    public IEnumerator TrackSelectReflectsRestoredSession()
+    {
+        Directory.CreateDirectory(recordDirectory);
+        string path = Path.Combine(recordDirectory, "test-auth.json");
+        File.WriteAllText(path, "{\"access\":\"saved-access\"}");
+        var handler = new DeferredProfileHandler();
+        TimeTrial.SaveStoreOverride = new HttpRacingSaveStore("http://localhost:8001", path, handler);
+        yield return LoadScene(TimeTrial.MenuScenePath);
+
+        Text label = Label("Label", "Sign In");
+        Assert.That(label.text, Is.EqualTo("Sign In"));
+        Assert.That(trial.SaveStore.IsSignedIn, Is.False);
+        Label("Label", "Online").GetComponentInParent<Button>().onClick.Invoke();
+        Text onlineStatus = Label("Online status");
+        Assert.That(onlineStatus.gameObject.activeInHierarchy, Is.True);
+        handler.Complete();
+        for (int frame = 0; frame < 60 && label.text == "Sign In"; frame++)
+            yield return null;
+        Assert.That(label.text, Is.EqualTo("Sign Out"));
+        Assert.That(trial.SaveStore.Username, Is.EqualTo("RestoredRacer"));
+        Assert.That(onlineStatus.gameObject.activeInHierarchy, Is.True);
+    }
+
+    /// <summary>Holds profile verification until the test has inspected the initial Track Select state.</summary>
+    private sealed class DeferredProfileHandler : HttpMessageHandler
+    {
+        private readonly TaskCompletionSource<HttpResponseMessage> reply = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>Releases the saved profile request with the current account name.</summary>
+        internal void Complete() => reply.SetResult(new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("{\"username\":\"RestoredRacer\"}")
+        });
+
+        /// <summary>Returns a pending response for the profile GET.</summary>
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Assert.That(request.RequestUri.AbsolutePath, Is.EqualTo("/api/auth/profile/"));
+            return reply.Task;
         }
     }
 
