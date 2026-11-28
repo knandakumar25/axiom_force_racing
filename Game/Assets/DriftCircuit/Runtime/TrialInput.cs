@@ -28,7 +28,7 @@ namespace DriftCircuit
         private readonly InputActionMap sharedMap = new("Time Trial");
         private readonly PlayerSlotActions[] slots;
 
-        public readonly InputAction Pause, Confirm, MenuUp, MenuDown;
+        public readonly InputAction Pause, Confirm, Cancel, MenuUp, MenuDown, MenuLeft, MenuRight, DeleteCharacter;
         public InputAction Steer => slots[0].Steer;
         public InputAction Throttle => slots[0].Throttle;
         public InputAction Brake => slots[0].Brake;
@@ -50,8 +50,12 @@ namespace DriftCircuit
         {
             Pause = Bind(sharedMap, "Pause", "<Keyboard>/escape", "<Gamepad>/start");
             Confirm = Bind(sharedMap, "Confirm menu", "<Keyboard>/enter", "<Gamepad>/buttonSouth");
-            MenuUp = Bind(sharedMap, "Menu up", "<Keyboard>/upArrow", "<Keyboard>/w", "<Gamepad>/dpad/up", "<Gamepad>/leftStick/up");
-            MenuDown = Bind(sharedMap, "Menu down", "<Keyboard>/downArrow", "<Keyboard>/s", "<Gamepad>/dpad/down", "<Gamepad>/leftStick/down");
+            Cancel = Bind(sharedMap, "Cancel menu", "<Keyboard>/escape", "<Gamepad>/buttonEast");
+            DeleteCharacter = Bind(sharedMap, "Delete room character", "<Keyboard>/backspace");
+            MenuUp = Bind(sharedMap, "Menu up", "<Keyboard>/upArrow", "<Gamepad>/dpad/up", "<Gamepad>/leftStick/up");
+            MenuDown = Bind(sharedMap, "Menu down", "<Keyboard>/downArrow", "<Gamepad>/dpad/down", "<Gamepad>/leftStick/down");
+            MenuLeft = Bind(sharedMap, "Menu left", "<Keyboard>/leftArrow", "<Gamepad>/dpad/left", "<Gamepad>/leftStick/left");
+            MenuRight = Bind(sharedMap, "Menu right", "<Keyboard>/rightArrow", "<Gamepad>/dpad/right", "<Gamepad>/leftStick/right");
 
             slots = new[]
             {

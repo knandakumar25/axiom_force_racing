@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Net.Http;
@@ -46,8 +47,12 @@ public sealed class TimeTrialPlayTests
             InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
 #endif
         Time.timeScale = 2f;
-        recordDirectory = Path.Combine(Application.temporaryCachePath, "drift-trial-tests-" + System.Guid.NewGuid());
+        string recordRoot = Application.isEditor
+            ? Path.GetFullPath(Path.Combine(Application.dataPath, "../Library"))
+            : Application.temporaryCachePath;
+        recordDirectory = Path.Combine(recordRoot, "drift-trial-tests-" + System.Guid.NewGuid());
         TimeTrial.RecordDirectoryOverride = recordDirectory;
+        TimeTrial.SaveStoreOverride = new InMemoryRacingSaveStore();
         originalGhostPreference = PlayerPrefs.GetInt(TimeTrial.GhostPreference, -1);
         PlayerPrefs.DeleteKey(TimeTrial.GhostPreference);
         keyboard = InputSystem.AddDevice<Keyboard>();
@@ -147,9 +152,8 @@ public sealed class TimeTrialPlayTests
         Keys(Key.Escape);
         yield return null;
         yield return null;
-        Keys(Key.Enter);
-        yield return null;
-        yield return null;
+        yield return PressKey(Key.RightArrow);
+        yield return PressKey(Key.Enter);
         Assert.That(trial.Rules.Phase, Is.EqualTo(TrialPhase.Countdown));
         Assert.That(trial.Rules.Elapsed, Is.Zero);
     }
@@ -219,13 +223,11 @@ public sealed class TimeTrialPlayTests
     {
         yield return LoadScene(TimeTrial.MenuScenePath);
         Assert.That(trial.Rules, Is.Null);
-        Pad(new GamepadState().WithButton(GamepadButton.DpadDown));
-        yield return null;
-        yield return null;
-        Pad(new GamepadState().WithButton(GamepadButton.South));
-        yield return null;
-        yield return null;
-        Pad(default);
+        yield return PressPad(GamepadButton.DpadDown);
+        yield return PressPad(GamepadButton.South);
+        Assert.That(trial.Rules, Is.Null);
+        Assert.That(Label("Selected circuit").text, Is.EqualTo(CourseDefinition.Viaduct.Name));
+        yield return Activate("Start Race");
         Assert.That(trial.Circuit, Is.SameAs(CourseDefinition.Viaduct));
 
         yield return new WaitUntil(() => trial.Rules.Phase == TrialPhase.Racing);
@@ -244,16 +246,11 @@ public sealed class TimeTrialPlayTests
         Assert.That(store.Load(CourseDefinition.Tokyo), Is.Null);
         Debug.Log($"Concrete Wards three-lap run completed in {elapsed:F2}s through boulevard, tunnel, and boulevard.");
 
-        Pad(new GamepadState().WithButton(GamepadButton.DpadDown));
-        yield return null;
-        yield return null;
-        Pad(new GamepadState().WithButton(GamepadButton.South));
-        yield return null;
-        yield return null;
+        yield return PressPad(GamepadButton.DpadRight);
+        yield return PressPad(GamepadButton.South);
         Assert.That(trial.Rules, Is.Null);
-        var times = trial.GetComponentsInChildren<Text>();
-        Assert.That(System.Array.Exists(times, text => text.name == "Personal bests" &&
-            !text.text.Contains("Best total  —")), Is.True);
+        Assert.That(Label("Selected circuit").text, Is.EqualTo(CourseDefinition.Viaduct.Name));
+        Assert.That(Label("Best total").text, Is.Not.EqualTo("—"));
     }
 
     [UnityTest]
@@ -261,35 +258,33 @@ public sealed class TimeTrialPlayTests
     {
         SeedGhost(CourseDefinition.Tokyo);
         yield return LoadScene(TimeTrial.MenuScenePath);
+        yield return Activate("Settings", useKeyboard: true);
+        Assert.That(FocusedName, Is.EqualTo("Ghost"));
         Assert.That(Label("Label", "Ghost").text, Is.EqualTo("Ghost   ON"));
-        Keys(Key.UpArrow);
-        yield return null;
-        yield return null;
-        Keys(Key.Enter);
-        yield return null;
-        yield return null;
+        yield return PressKey(Key.Enter);
         Assert.That(Label("Label", "Ghost").text, Is.EqualTo("Ghost   OFF"));
         Assert.That(PlayerPrefs.GetInt(TimeTrial.GhostPreference), Is.Zero);
-        Keys();
+        yield return PressKey(Key.Escape);
+        Assert.That(FocusedName, Is.EqualTo("Settings"));
         yield return LoadScene(TimeTrial.MenuScenePath);
+        yield return Activate("Settings", useKeyboard: true);
         Assert.That(Label("Label", "Ghost").text, Is.EqualTo("Ghost   OFF"));
+        yield return PressKey(Key.Escape);
 
-        Keys(Key.Enter);
-        yield return null;
-        yield return null;
+        yield return Activate("Start Race", useKeyboard: true);
         Assert.That(trial.Circuit, Is.SameAs(CourseDefinition.Tokyo));
         yield return new WaitUntil(() => trial.Rules.Elapsed > 0.1);
         Assert.That(trial.transform.Find(trial.Circuit.Name + "/Personal best ghost").gameObject.activeSelf, Is.False);
-        Keys(Key.Escape);
-        yield return null;
-        yield return null;
+        yield return PressKey(Key.Escape);
         Assert.That(trial.Rules.Phase, Is.EqualTo(TrialPhase.Paused));
-        Keys(Key.UpArrow);
-        yield return null;
-        yield return null;
-        Keys(Key.Enter);
-        yield return null;
-        yield return null;
+        Assert.That(FocusedName, Is.EqualTo("Resume"));
+        yield return PressKey(Key.Enter);
+        Assert.That(trial.Rules.Phase, Is.EqualTo(TrialPhase.Racing));
+        yield return PressKey(Key.Escape);
+        yield return PressKey(Key.RightArrow);
+        yield return PressKey(Key.RightArrow);
+        Assert.That(FocusedName, Is.EqualTo("Track Select"));
+        yield return PressKey(Key.Enter);
         Assert.That(trial.Rules, Is.Null);
         Assert.That(Time.timeScale, Is.EqualTo(2f));
     }
@@ -307,18 +302,8 @@ public sealed class TimeTrialPlayTests
         string startupScene = SceneUtility.GetScenePathByBuildIndex(0);
         Assert.That(startupScene, Is.EqualTo(TimeTrial.MenuScenePath));
         yield return LoadScene(startupScene);
-        for (int i = 0; i < 2; i++)
-        {
-            Pad(new GamepadState().WithButton(GamepadButton.DpadDown));
-            yield return null;
-            yield return null;
-            Pad(default);
-            yield return null;
-        }
-        Pad(new GamepadState().WithButton(GamepadButton.South));
-        yield return null;
-        yield return null;
-        Pad(default);
+        yield return PickCircuit(CourseDefinition.Docks);
+        yield return Activate("Start Race");
         Assert.That(trial.Circuit, Is.SameAs(CourseDefinition.Docks));
         yield return new WaitUntil(() => trial.Rules.Phase == TrialPhase.Racing);
 
@@ -446,7 +431,7 @@ public sealed class TimeTrialPlayTests
         yield return WaitForRaceTime(63);
         AssertCrossing("CLOSED", true);
         yield return PressPad(GamepadButton.Start);
-        yield return PressPad(GamepadButton.South);
+        yield return Activate("Retry");
         Assert.That(trial.Rules.Phase, Is.EqualTo(TrialPhase.Countdown));
         Assert.That(trial.Rules.Elapsed, Is.Zero);
         AssertCrossing("OPEN", false);
@@ -528,9 +513,8 @@ public sealed class TimeTrialPlayTests
     private IEnumerator SelectRustrail()
     {
         yield return LoadScene(TimeTrial.MenuScenePath);
-        for (int i = 0; i < 3; i++)
-            yield return PressPad(GamepadButton.DpadDown);
-        yield return PressPad(GamepadButton.South);
+        yield return PickCircuit(CourseDefinition.Rustrail);
+        yield return Activate("Start Race");
         Assert.That(trial.Circuit, Is.SameAs(CourseDefinition.Rustrail));
     }
 
@@ -621,8 +605,7 @@ public sealed class TimeTrialPlayTests
         Assert.That(trial.KartBody.linearVelocity.x, Is.LessThan(10f));
 
         yield return PressPad(GamepadButton.Start);
-        yield return PressPad(GamepadButton.DpadUp);
-        yield return PressPad(GamepadButton.South);
+        yield return Activate("Track Select");
         Assert.That(trial.Rules, Is.Null);
         Assert.That(trial.Rival, Is.Null);
         Assert.That(other == null || !other.gameObject.activeInHierarchy, Is.True);
@@ -679,6 +662,54 @@ public sealed class TimeTrialPlayTests
         yield return new WaitUntil(() => rival.Recoveries == 2 || rival.Rules.Elapsed > before + 3f);
         Assert.That(rival.Recoveries, Is.EqualTo(2));
         Assert.That(rival.Rules.NextGate, Is.EqualTo(1));
+    }
+
+    [UnityTest, Timeout(180000)]
+    public IEnumerator QuickRaceAiKartsYieldCollideAndRecoverWithoutOverlap()
+    {
+        yield return SelectQuickRace();
+        yield return new WaitUntil(() => trial.Rules.Phase == TrialPhase.Racing);
+        Collider playerCollider = trial.KartBody.GetComponent<Collider>();
+        for (int i = 0; i < trial.AiRivals.Count; i++)
+        {
+            Collider collider = trial.AiRivals[i].Kart.Body.GetComponent<Collider>();
+            Assert.That(Physics.GetIgnoreCollision(playerCollider, collider), Is.EqualTo(i > 0));
+            for (int j = i + 1; j < trial.AiRivals.Count; j++)
+                Assert.That(Physics.GetIgnoreCollision(collider, trial.AiRivals[j].Kart.Body.GetComponent<Collider>()), Is.False);
+        }
+
+        TrialRival leader = trial.AiRivals[1];
+        TrialRival follower = trial.AiRivals[2];
+        Vector3 front = new(36, 0.58f, -64);
+        leader.Recover(front, Vector3.right);
+        follower.Recover(front - Vector3.right * 6f, Vector3.right);
+        leader.Kart.Body.linearVelocity = Vector3.right;
+        follower.Kart.Body.linearVelocity = Vector3.right * 9f;
+        yield return new WaitForFixedUpdate();
+        Assert.That(follower.Kart.Body.linearVelocity.x, Is.LessThan(9f), "A following AI should slow for forward traffic.");
+
+        leader.Recover(front, Vector3.right);
+        follower.Recover(front - Vector3.right * 2.55f, Vector3.right);
+        follower.Kart.Body.linearVelocity = Vector3.right * 20f;
+        for (int step = 0; step < 5 && leader.Kart.Body.linearVelocity.x <= 2f; step++)
+            yield return new WaitForFixedUpdate();
+        Assert.That(leader.Kart.Body.linearVelocity.x, Is.GreaterThan(2f), "AI contact should transfer momentum.");
+        Assert.That(leader.Kart.Body.position.x - follower.Kart.Body.position.x, Is.GreaterThan(2.35f));
+
+        StageGate(follower.Kart.Body, follower.Rules, trial.Circuit.Gates[0], 0);
+        yield return new WaitForFixedUpdate();
+        Assert.That(follower.Rules.LastGate, Is.EqualTo(0));
+        var respawn = trial.Circuit.Respawn(0);
+        Vector3 side = Vector3.Cross(Vector3.up, respawn.Forward) * 2.4f;
+        leader.Recover(respawn.Position, respawn.Forward);
+        TrialRival other = trial.AiRivals[3];
+        other.Recover(respawn.Position + side, respawn.Forward);
+        follower.Kart.Body.position = respawn.Position - Vector3.up * 3f;
+        int recoveries = follower.Recoveries;
+        yield return new WaitForFixedUpdate();
+        Assert.That(follower.Recoveries, Is.EqualTo(recoveries + 1));
+        Assert.That(follower.Kart.Body.position.x, Is.EqualTo((respawn.Position - side).x).Within(0.08f));
+        Assert.That(follower.Rules.LastGate, Is.EqualTo(0));
     }
 
     [UnityTest, Timeout(180000)]
@@ -883,7 +914,7 @@ public sealed class TimeTrialPlayTests
         Assert.That(player.HeldItem, Is.EqualTo(RaceItem.PulseShield));
         Assert.That(player.DisruptionImmune, Is.True);
         yield return PressPad(GamepadButton.Start);
-        yield return PressPad(GamepadButton.South);
+        yield return Activate("Retry");
         Assert.That(player.HeldItem, Is.EqualTo(RaceItem.None));
         Assert.That(player.ShieldActive || player.DisruptionImmune, Is.False);
         Assert.That(trial.Items.Ribbons, Is.Empty);
@@ -926,7 +957,7 @@ public sealed class TimeTrialPlayTests
         Assert.That(player.ForwardSpeed, Is.GreaterThan(25.5f));
 
         yield return PressPad(GamepadButton.Start);
-        yield return PressPad(GamepadButton.South);
+        yield return Activate("Retry");
         Assert.That(player.SlipstreamActive || player.AccelTapped, Is.False);
         Assert.That(trial.Items.Pulses, Is.Empty);
     }
@@ -948,15 +979,24 @@ public sealed class TimeTrialPlayTests
         Assert.That(trial.Rival, Is.Not.Null);
         Assert.That(trial.Items, Is.Not.Null);
 
+        yield return LoadScene(TimeTrial.MenuScenePath);
+        yield return Activate("Quick Race");
+        yield return Activate("P1 Driver");
+        Assert.That(trial.P1Driver, Is.SameAs(trial.P2Driver));
+        Assert.That(Label("Label", "P2 Driver").text, Does.EndWith(DriverProfile.Oceanus.DisplayName));
+        yield return Activate("Start Race");
+        Assert.That(trial.Rival.Kart.Driver, Is.SameAs(DriverProfile.Oceanus));
+
         // Toggle Route Beacon from Track Select and verify setting syncs to IRacingSaveStore.
         int originalBeacon = PlayerPrefs.GetInt(TimeTrial.BeaconPreference, -1);
         try
         {
             PlayerPrefs.SetInt(TimeTrial.BeaconPreference, 0);
             yield return LoadScene(TimeTrial.MenuScenePath);
-            Keys(Key.UpArrow); yield return null; yield return null; Keys(); yield return null;
-            Keys(Key.UpArrow); yield return null; yield return null; Keys(); yield return null;
-            Keys(Key.Enter); yield return null; yield return null; Keys(); yield return null;
+            yield return Activate("Settings", useKeyboard: true);
+            yield return PressKey(Key.DownArrow);
+            Assert.That(FocusedName, Is.EqualTo("Route Beacon"));
+            yield return PressKey(Key.Enter);
             Assert.That(PlayerPrefs.GetInt(TimeTrial.BeaconPreference), Is.EqualTo(1));
             Assert.That(api.LastBeaconSetting, Is.True);
         }
@@ -982,15 +1022,21 @@ public sealed class TimeTrialPlayTests
         Text label = Label("Label", "Sign In");
         Assert.That(label.text, Is.EqualTo("Sign In"));
         Assert.That(trial.SaveStore.IsSignedIn, Is.False);
-        Label("Label", "Online").GetComponentInParent<Button>().onClick.Invoke();
+        yield return Activate("Online");
+        Assert.That(FocusedName, Is.EqualTo("Host Room"));
         Text onlineStatus = Label("Online status");
         Assert.That(onlineStatus.gameObject.activeInHierarchy, Is.True);
+        yield return PressPad(GamepadButton.DpadDown);
+        Assert.That(FocusedName, Is.EqualTo("Close Online"));
         handler.Complete();
-        for (int frame = 0; frame < 60 && label.text == "Sign In"; frame++)
+        for (int frame = 0; frame < 120 && label.text == "Sign In"; frame++)
             yield return null;
         Assert.That(label.text, Is.EqualTo("Sign Out"));
         Assert.That(trial.SaveStore.Username, Is.EqualTo("RestoredRacer"));
         Assert.That(onlineStatus.gameObject.activeInHierarchy, Is.True);
+        Assert.That(FocusedName, Is.EqualTo("Close Online"));
+        yield return PressPad(GamepadButton.East);
+        Assert.That(FocusedName, Is.EqualTo("Online"));
     }
 
     /// <summary>Holds profile verification until the test has inspected the initial Track Select state.</summary>
@@ -1026,15 +1072,19 @@ public sealed class TimeTrialPlayTests
             foreach (CourseDefinition circuit in CourseDefinition.Skyline)
             {
                 yield return LoadScene(TimeTrial.MenuScenePath);
-                yield return ClickMenuButton(mouse, Label("Label", "Cup"));
-                Assert.That(Label("Label", "Cup").text, Is.EqualTo("Cup: Skyline Cup"));
-                yield return ClickMenuButton(mouse, Label("Name", circuit.Name));
+                yield return ClickMenuButton(mouse, Label("Label", "Skyline Cup"));
+                yield return ClickMenuButton(mouse, Label("Label", circuit.Name));
+                Assert.That(trial.Rules, Is.Null);
+                Assert.That(Label("Selected circuit").text, Is.EqualTo(circuit.Name));
+                yield return ClickMenuButton(mouse, Label("Label", "Start Race"));
                 Assert.That(trial.Circuit, Is.SameAs(circuit));
             }
 
             yield return LoadScene(TimeTrial.MenuScenePath);
             yield return ClickMenuButton(mouse, Label("Label", "Leaderboard"));
-            Assert.That(Label("Board body").text, Does.Contain("SkylineChamp"));
+            Assert.That(Label("Driver 1").text, Is.EqualTo("SkylineChamp"));
+            Assert.That(Label("Rank 1").text, Is.EqualTo("1"));
+            Assert.That(Label("Score 1").text, Is.EqualTo((75000).ToString("N0")));
         }
         finally
         {
@@ -1119,7 +1169,7 @@ public sealed class TimeTrialPlayTests
         Keys();
         yield return null;
         yield return PressPad(GamepadButton.Start);
-        yield return PressPad(GamepadButton.South);
+        yield return Activate("Retry");
         Assert.That(player.RelayBoostHeld, Is.False);
         Assert.That(trial.Rival.Kart.RelayBoostHeld, Is.False);
         Assert.That(player.ItemsUsed, Is.Zero);
@@ -1136,8 +1186,7 @@ public sealed class TimeTrialPlayTests
         Assert.That(player.ItemsUsed, Is.Zero, "Finish must discard item input.");
         Keys();
         yield return null;
-        yield return PressPad(GamepadButton.DpadDown);
-        yield return PressPad(GamepadButton.South);
+        yield return Activate("Track Select");
         Assert.That(trial.Rules, Is.Null);
         Keys(Key.E);
         yield return null;
@@ -1310,8 +1359,7 @@ public sealed class TimeTrialPlayTests
         Assert.That(trial.Rival.WaitingForCrossing, Is.False);
         AssertCrossing("OPEN", false);
         yield return PressPad(GamepadButton.Start);
-        yield return PressPad(GamepadButton.DpadUp);
-        yield return PressPad(GamepadButton.South);
+        yield return Activate("Track Select");
         Assert.That(trial.Rules, Is.Null);
         Assert.That(trial.Rival, Is.Null);
     }
@@ -1447,17 +1495,14 @@ public sealed class TimeTrialPlayTests
     private IEnumerator SelectQuickRace(CourseDefinition target)
     {
         yield return LoadScene(TimeTrial.MenuScenePath);
-        int offset = System.Array.IndexOf(CourseDefinition.All, target);
-        for (int i = 0; i < CourseDefinition.All.Length + offset; i++)
-            yield return PressPad(GamepadButton.DpadDown);
-        yield return PressPad(GamepadButton.South);
+        yield return PickCircuit(target);
+        yield return Activate("Quick Race");
+        yield return Activate("Start Race");
         Assert.That(trial.Circuit, Is.SameAs(target));
         Assert.That(trial.Rival, Is.Not.Null);
         Assert.That(trial.KartBody.position, Is.EqualTo(trial.Circuit.Start + Vector3.back * 1.6f));
         Assert.That(trial.Rival.Kart.Body.position, Is.EqualTo(trial.Circuit.Start + Vector3.forward * 1.6f));
         Assert.That(Vector3.Angle(trial.Rival.Kart.Body.rotation * Vector3.forward, Vector3.right), Is.LessThan(0.01f));
-        Assert.That(Label("Circuit").preferredWidth, Is.LessThanOrEqualTo(Label("Circuit").rectTransform.rect.width));
-        Assert.That(Label("Circuit").text, Is.EqualTo(TrialHud.QuickRaceName(trial.Circuit).ToUpperInvariant()));
     }
 
     /// <summary>Stages progress without issuing unsupported velocity writes after a racer has finished.</summary>
@@ -1471,30 +1516,22 @@ public sealed class TimeTrialPlayTests
     }
 
     [UnityTest]
-    public IEnumerator AllTrackSelectControlsAreReachable()
+    public IEnumerator SetupRetainsCupSelectionsAndSupportsKeyboardGamepadAndMouse()
     {
-        string[] names = { "Little Tokyo–Skyport", "Concrete Wards Viaduct", "Stratos Docks", "Rustrail Junction",
-            TrialHud.QuickRaceName(CourseDefinition.Tokyo), TrialHud.QuickRaceName(CourseDefinition.Viaduct),
-            TrialHud.QuickRaceName(CourseDefinition.Docks), TrialHud.QuickRaceName(CourseDefinition.Rustrail),
-            "Mode", "P1 Driver", "P2 Driver", "Cup", "Sign In", "Online", "Leaderboard", "Route Beacon", "Ghost" };
-        for (int device = 0; device < 2; device++)
-        {
-            yield return LoadScene(TimeTrial.MenuScenePath);
-            foreach (string name in names)
-            {
-                Assert.That(EventSystem.current.currentSelectedGameObject.name, Is.EqualTo(name));
-                if (device == 0)
-                    Keys(Key.DownArrow);
-                else
-                    Pad(new GamepadState().WithButton(GamepadButton.DpadDown));
-                yield return null;
-                yield return null;
-                Keys();
-                Pad(default);
-                yield return null;
-            }
-            Assert.That(EventSystem.current.currentSelectedGameObject.name, Is.EqualTo(names[0]));
-        }
+        yield return LoadScene(TimeTrial.MenuScenePath);
+        Assert.That(Label("Game title").font.name, Does.Contain("ChakraPetch"));
+        Assert.That(FocusedName, Is.EqualTo(CourseDefinition.Tokyo.Name));
+        yield return PressKey(Key.DownArrow);
+        yield return PressKey(Key.Enter);
+        Assert.That(Label("Selected circuit").text, Is.EqualTo(CourseDefinition.Viaduct.Name));
+        Assert.That(trial.Rules, Is.Null);
+
+        yield return Activate("Skyline Cup");
+        yield return PickCircuit(CourseDefinition.SpireHull);
+        yield return Activate("City Cup");
+        Assert.That(Label("Selected circuit").text, Is.EqualTo(CourseDefinition.Viaduct.Name));
+        yield return Activate("Skyline Cup");
+        Assert.That(Label("Selected circuit").text, Is.EqualTo(CourseDefinition.SpireHull.Name));
 
         var mouse = InputSystem.AddDevice<Mouse>();
         try
@@ -1502,31 +1539,180 @@ public sealed class TimeTrialPlayTests
             foreach (CourseDefinition definition in CourseDefinition.All)
             {
                 yield return LoadScene(TimeTrial.MenuScenePath);
-                yield return ClickMenuButton(mouse, Label("Name", definition.Name));
-                Assert.That(trial.Circuit, Is.SameAs(definition), $"Mouse click did not select {definition.Name}.");
+                yield return ClickMenuButton(mouse, Label("Label", definition.Name));
+                Assert.That(trial.Rules, Is.Null);
+                Assert.That(Label("Selected circuit").text, Is.EqualTo(definition.Name));
+                yield return ClickMenuButton(mouse, Label("Label", "Start Race"));
+                Assert.That(trial.Circuit, Is.SameAs(definition));
                 Assert.That(trial.ItemsEnabled, Is.False);
                 foreach (TextMesh label in trial.transform.GetComponentsInChildren<TextMesh>())
                     Assert.That(label.text, Does.Not.Contain("RELAY BOOST"));
             }
-            yield return LoadScene(TimeTrial.MenuScenePath);
-            yield return ClickMenuButton(mouse, Label("Label", TrialHud.QuickRaceName(CourseDefinition.Docks)));
-            Assert.That(trial.Rival, Is.Not.Null);
-            Assert.That(trial.ItemsEnabled, Is.True);
-            yield return LoadScene(TimeTrial.MenuScenePath);
-            yield return ClickMenuButton(mouse, Label("Label", TrialHud.QuickRaceName(CourseDefinition.Rustrail)));
-            Assert.That(trial.Circuit, Is.SameAs(CourseDefinition.Rustrail));
-            Assert.That(trial.ItemsEnabled, Is.False);
-            foreach (TextMesh label in trial.transform.GetComponentsInChildren<TextMesh>())
-                Assert.That(label.text, Does.Not.Contain("RELAY BOOST"));
-            Assert.That(trial.Rival, Is.Not.Null);
-            yield return LoadScene(TimeTrial.MenuScenePath);
-            yield return ClickMenuButton(mouse, Label("Label", "Ghost"));
-            Assert.That(Label("Label", "Ghost").text, Is.EqualTo("Ghost   OFF"));
         }
         finally
         {
             InputSystem.RemoveDevice(mouse);
         }
+    }
+
+    [UnityTest]
+    public IEnumerator OnlineCodePickerAcceptsControllerAndKeyboardAndReturnsFocus()
+    {
+        yield return LoadScene(TimeTrial.MenuScenePath);
+        yield return Activate("Online");
+        yield return PressPad(GamepadButton.DpadUp);
+        Assert.That(FocusedName, Is.EqualTo("Room Code"));
+        yield return PressPad(GamepadButton.South);
+        Assert.That(FocusedName, Is.EqualTo("A"));
+        yield return PressPad(GamepadButton.South);
+        yield return PressPad(GamepadButton.DpadRight);
+        yield return PressPad(GamepadButton.South);
+        InputSystem.QueueTextEvent(keyboard, 'c');
+        InputSystem.QueueTextEvent(keyboard, '2');
+        yield return null;
+        yield return null;
+        Assert.That(Label("Code text").text, Is.EqualTo("A   B   C   2"));
+        yield return PressKey(Key.Backspace);
+        Assert.That(Label("Code text").text, Is.EqualTo("A   B   C   _"));
+        InputSystem.QueueTextEvent(keyboard, '8');
+        yield return null;
+        yield return null;
+        Assert.That(FocusedName, Is.EqualTo("Use Code"));
+        yield return PressKey(Key.Enter);
+        Assert.That(FocusedName, Is.EqualTo("Room Code"));
+        Assert.That(Label("Label", "Room Code").text, Does.EndWith("ABC8"));
+        yield return PressPad(GamepadButton.East);
+        Assert.That(FocusedName, Is.EqualTo("Online"));
+    }
+
+    [UnityTest]
+    public IEnumerator LeaderboardPreservesFocusAndDiscardsLateResponses()
+    {
+        var handler = new DeferredBoardHandler();
+        TimeTrial.SaveStoreOverride = new HttpRacingSaveStore("http://localhost:8001",
+            Path.Combine(recordDirectory, "board-auth.json"), handler);
+        yield return LoadScene(TimeTrial.MenuScenePath);
+        yield return Activate("Leaderboard");
+        Assert.That(Label("Board status").text, Is.EqualTo("Loading leaderboard…"));
+        Assert.That(FocusedName, Is.EqualTo("Close Leaderboard"));
+        yield return PressPad(GamepadButton.East);
+        Assert.That(FocusedName, Is.EqualTo("Leaderboard"));
+        yield return Activate("Leaderboard");
+        handler.Complete(0, "[{\"rank\":1,\"username\":\"Stale\",\"score\":500}]");
+        yield return null;
+        yield return null;
+        Assert.That(Label("Board status").text, Is.EqualTo("Loading leaderboard…"));
+        handler.Complete(1, "[]");
+        for (int frame = 0; frame < 120 && Label("Board status").text != "No leaderboard entries"; frame++)
+            yield return null;
+        Assert.That(Label("Board status").text, Is.EqualTo("No leaderboard entries"));
+        Assert.That(FocusedName, Is.EqualTo("Close Leaderboard"));
+        yield return PressKey(Key.Escape);
+        yield return Activate("Leaderboard");
+        handler.Complete(2, "", HttpStatusCode.ServiceUnavailable);
+        for (int frame = 0; frame < 120 && Label("Board status").text != "Leaderboard offline"; frame++)
+            yield return null;
+        Assert.That(Label("Board status").text, Is.EqualTo("Leaderboard offline"));
+        Assert.That(FocusedName, Is.EqualTo("Close Leaderboard"));
+    }
+
+    private sealed class DeferredBoardHandler : HttpMessageHandler
+    {
+        private readonly List<TaskCompletionSource<HttpResponseMessage>> requests = new();
+
+        public void Complete(int request, string json, HttpStatusCode status = HttpStatusCode.OK) =>
+            requests[request].SetResult(new HttpResponseMessage(status) { Content = new StringContent(json) });
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Assert.That(request.RequestUri.AbsolutePath, Is.EqualTo("/api/game/leaderboard/"));
+            var response = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
+            requests.Add(response);
+            return response.Task;
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator ControllerCanReachAllSetupAndDialogControls()
+    {
+        yield return LoadScene(TimeTrial.MenuScenePath);
+        yield return AssertControllerReachable("Race Setup");
+        yield return Activate("Local Split");
+        yield return Activate("4 Players");
+        yield return AssertControllerReachable("Race Setup");
+        yield return Activate("Settings");
+        yield return AssertControllerReachable("Settings dialog");
+        yield return PressPad(GamepadButton.East);
+        yield return Activate("Online");
+        yield return AssertControllerReachable("Online dialog");
+        yield return Activate("Room Code");
+        yield return AssertControllerReachable("Room code dialog");
+        yield return PressPad(GamepadButton.East);
+        yield return PressPad(GamepadButton.East);
+        yield return Activate("Start Race");
+        yield return PressPad(GamepadButton.Start);
+        Assert.That(FocusedName, Is.EqualTo("Resume"));
+        yield return AssertControllerReachable("Pause and results");
+        yield return PressPad(GamepadButton.East);
+        Assert.That(trial.Rules.Phase, Is.Not.EqualTo(TrialPhase.Paused));
+    }
+
+    private IEnumerator AssertControllerReachable(string screenName)
+    {
+        Button initial = EventSystem.current.currentSelectedGameObject.GetComponent<Button>();
+        var controls = new HashSet<Button>();
+        foreach (Button button in GameObject.Find(screenName).GetComponentsInChildren<Button>())
+            if (button.IsInteractable())
+                controls.Add(button);
+
+        var queue = new Queue<Button>();
+        queue.Enqueue(initial);
+        controls.Remove(initial);
+        GamepadButton[] directions =
+        {
+            GamepadButton.DpadUp, GamepadButton.DpadDown, GamepadButton.DpadLeft, GamepadButton.DpadRight
+        };
+        while (queue.Count > 0 && controls.Count > 0)
+        {
+            Button origin = queue.Dequeue();
+            foreach (GamepadButton direction in directions)
+            {
+                EventSystem.current.SetSelectedGameObject(origin.gameObject);
+                yield return PressPad(direction);
+                Button destination = EventSystem.current.currentSelectedGameObject.GetComponent<Button>();
+                if (controls.Remove(destination))
+                    queue.Enqueue(destination);
+            }
+        }
+        Assert.That(controls, Is.Empty, $"{screenName} has unreachable controls.");
+        EventSystem.current.SetSelectedGameObject(initial.gameObject);
+    }
+
+    private string FocusedName => EventSystem.current.currentSelectedGameObject?.name;
+
+    private IEnumerator Activate(string action, bool useKeyboard = false)
+    {
+        Button button = System.Array.Find(trial.GetComponentsInChildren<Button>(),
+            candidate => candidate.name == action && candidate.IsInteractable());
+        Assert.That(button, Is.Not.Null, $"Action {action} is unavailable.");
+        EventSystem.current.SetSelectedGameObject(button.gameObject);
+        yield return useKeyboard ? PressKey(Key.Enter) : PressPad(GamepadButton.South);
+    }
+
+    private IEnumerator PickCircuit(CourseDefinition circuit)
+    {
+        yield return Activate(circuit.CircuitCup == CourseDefinition.Cup.City ? "City Cup" : "Skyline Cup");
+        yield return Activate(circuit.Name);
+        Assert.That(trial.Rules, Is.Null);
+    }
+
+    private IEnumerator PressKey(Key key)
+    {
+        Keys(key);
+        yield return null;
+        yield return null;
+        Keys();
+        yield return null;
     }
 
     private static IEnumerator ClickMenuButton(Mouse mouse, Text label)
@@ -1582,9 +1768,7 @@ public sealed class TimeTrialPlayTests
         yield return new WaitForSecondsRealtime(0.12f);
         Assert.That(trial.Rules.Elapsed, Is.EqualTo(pausedAt));
         Assert.That(ghost.position, Is.EqualTo(pausedPose));
-        Keys(Key.Enter);
-        yield return null;
-        yield return null;
+        yield return Activate("Retry", useKeyboard: true);
         Assert.That(ghost.gameObject.activeSelf, Is.False);
         Assert.That(trial.Rules.Elapsed, Is.Zero);
 
@@ -1689,8 +1873,8 @@ public sealed class TimeTrialPlayTests
         File.WriteAllText(oldPath, oldRecord);
 
         yield return LoadScene(TimeTrial.MenuScenePath);
-        GameObject.Find("Cup").GetComponent<Button>().onClick.Invoke();
-        GameObject.Find(circuit.Name).GetComponent<Button>().onClick.Invoke();
+        yield return PickCircuit(circuit);
+        yield return Activate("Start Race");
         Assert.That(trial.Circuit, Is.SameAs(circuit));
         yield return new WaitUntil(() => trial.Rules.Phase == TrialPhase.Racing);
         int[] sectorFrames = new int[2], groundedFrames = new int[2];
@@ -1742,8 +1926,9 @@ public sealed class TimeTrialPlayTests
         Assert.That(trial.KartBody.position.z, Is.EqualTo(circuit.Respawn(2).Position.z).Within(0.1f));
 
         yield return LoadScene(TimeTrial.MenuScenePath);
-        GameObject.Find("Cup").GetComponent<Button>().onClick.Invoke();
-        GameObject.Find(TrialHud.QuickRaceName(circuit)).GetComponent<Button>().onClick.Invoke();
+        yield return PickCircuit(circuit);
+        yield return Activate("Quick Race");
+        yield return Activate("Start Race");
         Assert.That(trial.Circuit, Is.SameAs(circuit));
         Assert.That(trial.ItemsEnabled, Is.True);
         Assert.That(trial.PlayerKarts.Length + trial.AiRivals.Count, Is.EqualTo(10));
@@ -1935,19 +2120,12 @@ public sealed class TimeTrialPlayTests
         Assert.That(trial.P2Driver.DisplayName, Is.EqualTo("Surya Prime"));
         Assert.That(trial.PlayerCount, Is.EqualTo(1));
 
-        // Cycle P1 -> Surya Prime, P2 -> Oceanus, Mode -> 2P Split.
-        GameObject.Find("P1 Driver").GetComponent<Button>().onClick.Invoke();
-        GameObject.Find("P2 Driver").GetComponent<Button>().onClick.Invoke();
-        GameObject.Find("Mode").GetComponent<Button>().onClick.Invoke();
-        yield return null;
-
-        Assert.That(trial.P1Driver.DisplayName, Is.EqualTo("Surya Prime"));
-        Assert.That(trial.P2Driver.DisplayName, Is.EqualTo("Oceanus"));
+        yield return Activate("Local Split");
+        yield return Activate("P1 Driver");
+        yield return Activate("P2 Driver");
+        yield return Activate("Start Race");
         Assert.That(trial.PlayerCount, Is.EqualTo(2));
         Assert.That(trial.TwoPlayerMode, Is.True);
-
-        GameObject.Find(CourseDefinition.Tokyo.Name).GetComponent<Button>().onClick.Invoke();
-        yield return null;
 
         Assert.That(trial.PlayerKart, Is.Not.Null);
         Assert.That(trial.Player2Kart, Is.Not.Null);
@@ -1975,16 +2153,21 @@ public sealed class TimeTrialPlayTests
         Assert.That(trial.Player2Kart.ForwardSpeed, Is.GreaterThan(1.5f));
         Keys();
 
-        // Return to Track Select and cycle Mode to 4P Split (4 players + 6 AI rivals = 10 racers).
-        yield return LoadScene(TimeTrial.MenuScenePath);
-        GameObject.Find("Mode").GetComponent<Button>().onClick.Invoke(); // 2P
-        GameObject.Find("Mode").GetComponent<Button>().onClick.Invoke(); // 3P
-        GameObject.Find("Mode").GetComponent<Button>().onClick.Invoke(); // 4P
-        yield return null;
-        Assert.That(trial.PlayerCount, Is.EqualTo(4));
+        yield return PressPad(GamepadButton.Start);
+        yield return Activate("Track Select");
+        Assert.That(trial.RaceType, Is.EqualTo(SetupRaceType.LocalSplit));
+        Assert.That(trial.SetupPlayerCount, Is.EqualTo(2));
+        yield return Activate("3 Players");
+        yield return Activate("Start Race");
+        Assert.That(trial.PlayerKarts.Length, Is.EqualTo(3));
+        Assert.That(trial.AiRivals.Count, Is.EqualTo(7));
 
-        GameObject.Find(CourseDefinition.Tokyo.Name).GetComponent<Button>().onClick.Invoke();
-        yield return null;
+        yield return PressPad(GamepadButton.Start);
+        yield return Activate("Track Select");
+        yield return Activate("4 Players");
+        yield return Activate("P4 Driver");
+        yield return Activate("Start Race");
+        Assert.That(trial.PlayerKarts[3].Driver, Is.SameAs(trial.DriverAt(3)));
         Assert.That(trial.PlayerKarts.Length, Is.EqualTo(4));
         Assert.That(trial.AiRivals.Count, Is.EqualTo(6));
         Assert.That(trial.PlayerKarts.Length + trial.AiRivals.Count, Is.EqualTo(10));

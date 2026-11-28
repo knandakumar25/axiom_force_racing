@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine.Rendering;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace DriftCircuit
 {
@@ -31,6 +32,14 @@ namespace DriftCircuit
         private bool showGhost;
         private bool showBeacon;
         private CourseDefinition.Cup activeCup = CourseDefinition.Cup.City;
+        private readonly int[] selectedCircuitIndices = new int[2];
+        internal CourseDefinition[] SetupCircuits => activeCup == CourseDefinition.Cup.City ? CourseDefinition.All : CourseDefinition.Skyline;
+        internal int SelectedCircuitIndex => selectedCircuitIndices[(int)activeCup];
+        internal SetupRaceType RaceType { get; private set; }
+        internal int SetupPlayerCount { get; private set; } = 2;
+        private Keyboard codeKeyboard;
+        private bool onlineStartPending;
+        private float onlineStartDeadline;
         private float authPollTimer;
         private bool authPollBusy;
         private const int TotalFieldRacers = 10;
@@ -77,8 +86,12 @@ namespace DriftCircuit
         internal TrialKart[] PlayerKarts => playerKarts;
         internal int PlayerCount => playerCount;
         internal bool TwoPlayerMode => playerCount >= 2;
-        internal DriverProfile P1Driver => DriverProfile.All[playerDriverIndices[0]];
-        internal DriverProfile P2Driver => DriverProfile.All[playerDriverIndices[1]];
+        internal DriverProfile DriverAt(int slot) => DriverProfile.All[playerDriverIndices[slot]];
+        internal DriverProfile P1Driver => DriverAt(0);
+        internal DriverProfile P2Driver => DriverAt(1);
+        private int QuickRaceRivalIndex => playerDriverIndices[1] == playerDriverIndices[0]
+            ? DriverProfile.NextIndex(playerDriverIndices[0]) : playerDriverIndices[1];
+        internal DriverProfile QuickRaceRival => DriverProfile.All[QuickRaceRivalIndex];
         internal IReadOnlyList<TrialRival> AiRivals => aiRivals;
         internal bool ItemsEnabled => playerPickups != null;
 
@@ -101,10 +114,7 @@ namespace DriftCircuit
             saveStore = SaveStoreOverride ?? new HttpRacingSaveStore();
             showGhost = PlayerPrefs.GetInt(GhostPreference, 1) != 0;
             showBeacon = PlayerPrefs.GetInt(BeaconPreference, 0) != 0;
-            hud = new TrialHud(transform, TogglePause, Retry, OpenTrackSelect, StartCircuit,
-                definition => StartCircuit(definition, quickRace: true), ToggleGhost, ToggleBeacon,
-                ToggleCup, ToggleAuth, ShowLeaderboard, ToggleMode, CycleP1Driver, CycleP2Driver,
-                OpenOnlineModal, HostOnlineRoom, JoinOnlineRoom, StartOnlineRace);
+            hud = new TrialHud(transform, TogglePause, Retry, OpenTrackSelect, this);
             if (startAtTrackSelect)
                 OpenTrackSelect();
             else
@@ -117,16 +127,21 @@ namespace DriftCircuit
         {
             await saveStore.TryRestoreSessionAsync();
             if (this && isActiveAndEnabled && Rules == null)
-                hud.ShowAccountStatus(saveStore.StatusText, saveStore.IsSignedIn, saveStore.SignInPending);
+                RefreshAccountStatus();
         }
 
-        private void StartCircuit(CourseDefinition definition) => StartCircuit(definition, quickRace: false, online: false);
-        private void StartCircuit(CourseDefinition definition, bool quickRace) => StartCircuit(definition, quickRace, online: false);
+        internal void StartSelectedRace()
+        {
+            StartCircuit(SetupCircuits[SelectedCircuitIndex], RaceType == SetupRaceType.QuickRace,
+                players: RaceType == SetupRaceType.LocalSplit ? SetupPlayerCount : 1);
+        }
 
         /// <summary>Creates a solo time trial, 10-racer Quick Race, 2-4P split-screen race, or online race.</summary>
-        private void StartCircuit(CourseDefinition definition, bool quickRace, bool online)
+        private void StartCircuit(CourseDefinition definition, bool quickRace = false, bool online = false, int players = 1)
         {
             if (Rules != null) return;
+            onlineStartPending = false;
+            playerCount = players;
             Circuit = definition;
             onlineRaceActive = online;
             raceRoot = new GameObject(definition.Name);
@@ -136,7 +151,7 @@ namespace DriftCircuit
             course.ShowRouteBeacon(showBeacon);
             input.SetPlayerCount(playerCount);
 
-            int activePlayers = online ? 1 : playerCount;
+            int activePlayers = playerCount;
             playerKarts = new TrialKart[activePlayers];
             playerRules = new TrialRules[activePlayers];
             for (int p = 0; p < activePlayers; p++)
@@ -190,32 +205,20 @@ namespace DriftCircuit
                 if (enableItems && activePlayers >= 2 && rivalShield == null)
                     rivalShield = BuildShield(player2Kart);
 
-                // Prevent AI-on-AI pileups while preserving human vs rival collisions.
-                for (int i = 0; i < aiRivals.Count; i++)
-                {
-                    Collider colI = aiRivals[i].Kart.Body.GetComponent<Collider>();
-                    for (int j = i + 1; j < aiRivals.Count; j++)
-                        Physics.IgnoreCollision(colI, aiRivals[j].Kart.Body.GetComponent<Collider>(), true);
-                    if (i >= 1)
-                    {
-                        for (int p = 0; p < playerKarts.Length; p++)
-                            Physics.IgnoreCollision(colI, playerKarts[p].Body.GetComponent<Collider>(), true);
-                    }
-                }
             }
             else
                 ghost = new TrialGhost(raceRoot.transform, kart.Body.transform, GhostMaterial());
 
-            BuildView(activePlayers);
-            hud.ShowCircuit(definition, quickRace, activePlayers, P1Driver, P2Driver, online);
+            Rect[] viewports = BuildView(activePlayers);
+            hud.ShowCircuit(definition.Name, quickRace, viewports, enableItems, online);
             BeginCountdown();
             RefreshHud();
         }
 
         private DriverProfile PickAiDriver(int activePlayers, int aiIndex)
         {
-            if (aiIndex == 0 && activePlayers == 1 && P2Driver.Id != P1Driver.Id)
-                return P2Driver;
+            if (aiIndex == 0 && activePlayers == 1)
+                return QuickRaceRival;
             return DriverProfile.All[(playerDriverIndices[0] + activePlayers + aiIndex) % DriverProfile.All.Length];
         }
 
@@ -259,63 +262,84 @@ namespace DriftCircuit
             comparison = null;
             poses.Clear();
             checkpointTimes.Clear();
-            RefreshTrackSelectHud();
+            onlineStartPending = false;
+            hud.ShowSetup(this, records, showGhost, showBeacon);
+            RefreshAccountStatus();
         }
 
-        private void RefreshTrackSelectHud() =>
-            hud.ShowTracks(records, showGhost, showBeacon, saveStore.StatusText, activeCup,
-                saveStore.IsSignedIn, saveStore.SignInPending, playerCount, P1Driver, P2Driver);
+        private void RefreshAccountStatus() =>
+            hud.ShowAccountStatus(saveStore.StatusText, saveStore.IsSignedIn, saveStore.SignInPending);
 
-        private void ToggleMode()
+        internal void ChooseCup(CourseDefinition.Cup cup)
         {
-            playerCount = playerCount >= 4 ? 1 : playerCount + 1;
-            input.SetPlayerCount(playerCount);
-            RefreshTrackSelectHud();
+            activeCup = cup;
+            hud.UpdateSetup(this, records);
         }
 
-        private void CycleP1Driver()
+        internal void ChooseCircuit(int index)
         {
-            playerDriverIndices[0] = DriverProfile.NextIndex(playerDriverIndices[0]);
-            RefreshTrackSelectHud();
+            selectedCircuitIndices[(int)activeCup] = index;
+            hud.UpdateSetup(this, records);
         }
 
-        private void CycleP2Driver()
+        internal void ChooseRaceType(SetupRaceType type)
         {
-            playerDriverIndices[1] = DriverProfile.NextIndex(playerDriverIndices[1]);
-            RefreshTrackSelectHud();
+            RaceType = type;
+            hud.UpdateSetup(this, records);
         }
 
-        private void OpenOnlineModal() => hud.ShowOnlineModal(netClient.StatusText);
-
-        private async void HostOnlineRoom()
+        internal void ChoosePlayerCount(int count)
         {
-            CourseDefinition def = activeCup == CourseDefinition.Cup.Skyline ? CourseDefinition.Skyline[0] : CourseDefinition.Tokyo;
-            await netClient.HostRoomAsync(def.Id, P1Driver.Id, saveStore.IsSignedIn ? saveStore.Username : P1Driver.DisplayName);
-            netClient.DrainUpdates();
-            hud.UpdateOnlineStatus(netClient.StatusText);
+            SetupPlayerCount = count;
+            hud.UpdateSetup(this, records);
         }
 
-        private async void JoinOnlineRoom(string code)
+        internal void CycleDriver(int slot)
+        {
+            bool rival = slot == 1 && RaceType == SetupRaceType.QuickRace;
+            int next = DriverProfile.NextIndex(rival ? QuickRaceRivalIndex : playerDriverIndices[slot]);
+            playerDriverIndices[slot] = rival && next == playerDriverIndices[0] ? DriverProfile.NextIndex(next) : next;
+            hud.UpdateSetup(this, records);
+        }
+
+        internal void OpenOnlineModal() => hud.ShowOnlineModal();
+
+        internal async void HostOnlineRoom()
+        {
+            CourseDefinition definition = SetupCircuits[SelectedCircuitIndex];
+            await netClient.HostRoomAsync(definition.Id, P1Driver.Id, saveStore.IsSignedIn ? saveStore.Username : P1Driver.DisplayName);
+        }
+
+        internal async void JoinOnlineRoom(string code)
         {
             await netClient.JoinRoomAsync(code, P1Driver.Id, saveStore.IsSignedIn ? saveStore.Username : P1Driver.DisplayName);
-            netClient.DrainUpdates();
-            hud.UpdateOnlineStatus(netClient.StatusText);
         }
 
-        private async void StartOnlineRace()
+        internal async void StartOnlineRace()
         {
+            if (!hud.OnlineOpen || !netClient.IsConnected || onlineStartPending)
+                return;
+            if (netClient.RaceStarted)
+            {
+                EnterOnlineRace();
+                return;
+            }
+            if (!netClient.CanStartRace)
+                return;
+
+            onlineStartPending = true;
+            onlineStartDeadline = Time.unscaledTime + 8f;
             await netClient.StartRaceAsync();
-            CourseDefinition def = System.Array.Find(CourseDefinition.All, c => c.Id == netClient.RoomCircuit) ?? CourseDefinition.Tokyo;
-            StartCircuit(def, quickRace: false, online: true);
         }
 
-        private void ToggleCup()
+        private void EnterOnlineRace()
         {
-            activeCup = activeCup == CourseDefinition.Cup.City ? CourseDefinition.Cup.Skyline : CourseDefinition.Cup.City;
-            RefreshTrackSelectHud();
+            CourseDefinition definition = System.Array.Find(CourseDefinition.AllCircuits, c => c.Id == netClient.RoomCircuit);
+            if (definition != null)
+                StartCircuit(definition, online: true);
         }
 
-        private async void ToggleAuth()
+        internal async void ToggleAuth()
         {
             if (saveStore.IsSignedIn)
             {
@@ -328,21 +352,22 @@ namespace DriftCircuit
             else
             {
                 string authUrl = await saveStore.StartBrowserSignInAsync();
-                if (!string.IsNullOrEmpty(authUrl))
+                if (this && isActiveAndEnabled && !string.IsNullOrEmpty(authUrl))
                     Application.OpenURL(authUrl);
             }
-            if (Rules == null)
-                RefreshTrackSelectHud();
+            if (this && isActiveAndEnabled)
+                RefreshAccountStatus();
         }
 
-        private async void ShowLeaderboard()
+        internal async void ShowLeaderboard()
         {
-            string board = await saveStore.FetchLeaderboardAsync();
-            if (Rules == null)
-                hud.ShowLeaderboard(board);
+            int request = hud.OpenLeaderboard();
+            LeaderboardEntry[] entries = await saveStore.FetchLeaderboardAsync();
+            if (this && isActiveAndEnabled && Rules == null)
+                hud.UpdateLeaderboard(request, entries);
         }
 
-        private void ToggleGhost()
+        internal void ToggleGhost()
         {
             showGhost = !showGhost;
             PlayerPrefs.SetInt(GhostPreference, showGhost ? 1 : 0);
@@ -351,7 +376,7 @@ namespace DriftCircuit
             _ = saveStore.SyncSettingsAsync(showGhost, showBeacon);
         }
 
-        private void ToggleBeacon()
+        internal void ToggleBeacon()
         {
             showBeacon = !showBeacon;
             PlayerPrefs.SetInt(BeaconPreference, showBeacon ? 1 : 0);
@@ -368,6 +393,9 @@ namespace DriftCircuit
         {
             itemRequested = false;
             input?.Disable();
+            if (codeKeyboard != null)
+                codeKeyboard.onTextInput -= hud.EnterRoomCharacter;
+            codeKeyboard = null;
             if (ownsPause)
             {
                 ToggleRacePhases();
@@ -397,9 +425,16 @@ namespace DriftCircuit
         {
             if (netClient != null)
             {
-                netClient.DrainUpdates();
+                bool roomStarted = netClient.DrainUpdates();
                 if (Rules == null)
-                    hud.UpdateOnlineStatus(netClient.StatusText);
+                {
+                    if (!hud.OnlineOpen || Time.unscaledTime >= onlineStartDeadline)
+                        onlineStartPending = false;
+                    bool canEnter = netClient.IsConnected && netClient.RaceStarted;
+                    hud.UpdateOnlineStatus(netClient.StatusText, (canEnter || netClient.CanStartRace) && !onlineStartPending, canEnter);
+                    if (roomStarted && hud.OnlineOpen && onlineStartPending)
+                        EnterOnlineRace();
+                }
                 if (onlineRaceActive)
                 {
                     foreach (var kv in netClient.Remotes)
@@ -418,6 +453,18 @@ namespace DriftCircuit
                     }
                 }
             }
+
+            Keyboard keyboard = hud.EditingRoomCode ? Keyboard.current : null;
+            if (keyboard != codeKeyboard)
+            {
+                if (codeKeyboard != null)
+                    codeKeyboard.onTextInput -= hud.EnterRoomCharacter;
+                codeKeyboard = keyboard;
+                if (codeKeyboard != null)
+                    codeKeyboard.onTextInput += hud.EnterRoomCharacter;
+            }
+            if (hud.EditingRoomCode && input.DeleteCharacter.WasPressedThisFrame())
+                hud.DeleteRoomCharacter();
 
             // Latch an edge for exactly one racing physics step. Menu/countdown edges are discarded.
             for (int p = 0; p < playerKarts.Length; p++)
@@ -439,11 +486,23 @@ namespace DriftCircuit
                             playerKarts[p].CancelDrift();
                     }
                 }
-                if (Rules?.Phase == TrialPhase.Paused && input.Pause.WasPressedThisFrame())
+                bool cancel = input.Cancel.WasPressedThisFrame();
+                if (Rules?.Phase == TrialPhase.Paused && (cancel || input.Pause.WasPressedThisFrame()))
                     TogglePause();
+                else if (Rules == null && cancel && hud.CloseSetupDialog())
+                    onlineStartPending = false;
                 else
-                    hud.Navigate(input.MenuUp.WasPressedThisFrame(), input.MenuDown.WasPressedThisFrame(),
-                        input.Confirm.WasPressedThisFrame());
+                {
+                    Vector2 direction = Vector2.zero;
+                    if (input.MenuUp.WasPressedThisFrame()) direction = Vector2.up;
+                    else if (input.MenuDown.WasPressedThisFrame()) direction = Vector2.down;
+                    else if (input.MenuLeft.WasPressedThisFrame()) direction = Vector2.left;
+                    else if (input.MenuRight.WasPressedThisFrame()) direction = Vector2.right;
+                    bool confirm = input.Confirm.WasPressedThisFrame();
+                    if (direction != Vector2.zero || confirm)
+                        hud.Navigate(direction, confirm);
+                }
+                hud.UpdateFocusMarker();
             }
             else if (input.Pause.WasPressedThisFrame())
                 TogglePause();
@@ -484,28 +543,23 @@ namespace DriftCircuit
             authPollBusy = true;
             try
             {
-                if (await saveStore.PollBrowserSignInAsync() && Rules == null)
-                    RefreshTrackSelectHud();
+                if (await saveStore.PollBrowserSignInAsync() && this && isActiveAndEnabled)
+                    RefreshAccountStatus();
             }
             finally { authPollBusy = false; }
         }
 
         private void RefreshHud()
         {
-            if (playerKarts.Length > 1)
+            for (int player = 0; player < playerKarts.Length; player++)
             {
-                hud.RefreshMultiPlayer(playerRules, playerKarts, shownGo > 0f, RaceResult,
-                    Items?.Incoming(kart) ?? false, Items?.IncomingPulse(kart) ?? false,
-                    RaceItems.IsInSlipstream(kart, player2Kart),
-                    Items?.Incoming(player2Kart) ?? false, Items?.IncomingPulse(player2Kart) ?? false,
-                    RaceItems.IsInSlipstream(player2Kart, kart));
+                TrialKart current = playerKarts[player];
+                TrialKart opponent = player == 0 ? player2Kart ?? Rival?.Kart : kart;
+                hud.RefreshPlayer(player, playerRules[player], current, shownGo > 0f,
+                    player == 0 ? checkpointDelta : null, Items?.Incoming(current) ?? false,
+                    Items?.IncomingPulse(current) ?? false, RaceItems.IsInSlipstream(current, opponent));
             }
-            else
-            {
-                hud.Refresh(Rules, kart, shownGo > 0f, checkpointDelta, result, RaceResult,
-                    Items?.Incoming(kart) ?? false, Items?.IncomingPulse(kart) ?? false,
-                    RaceItems.IsInSlipstream(kart, Rival?.Kart));
-            }
+            hud.RefreshRaceOverlay(Rules, result, RaceResult, playerCount > 1);
         }
 
         /// <summary>Advances countdown or applies the racing step, including respawn and gate checks.</summary>
@@ -614,7 +668,6 @@ namespace DriftCircuit
                 return;
             }
 
-            TrialKart primaryOther = playerKarts.Length >= 2 ? player2Kart : Rival?.Kart;
             for (int p = 0; p < playerKarts.Length; p++)
             {
                 if (playerRules[p].Phase != TrialPhase.Racing)
@@ -622,8 +675,7 @@ namespace DriftCircuit
                 if (resetRequests[p] || pOutOfBounds[p])
                 {
                     SetItemRequest(p, false);
-                    TrialKart respawnOther = p == 0 ? primaryOther : kart;
-                    if (TryRespawn(playerKarts[p], playerRules[p], respawnOther, out Vector3 respawn, out Vector3 forward))
+                    if (TryRespawn(playerKarts[p], playerRules[p], out Vector3 respawn, out Vector3 forward))
                     {
                         resetRequests[p] = false;
                         pOutOfBounds[p] = false;
@@ -642,7 +694,7 @@ namespace DriftCircuit
                 aiReady[i] = ai.Rules.Phase == TrialPhase.Racing;
                 if (aiReady[i] && (aiOutOfBounds[i] || ai.NeedsRecovery))
                 {
-                    aiReady[i] = TryRespawn(ai.Kart, ai.Rules, kart, out Vector3 respawn, out Vector3 forward);
+                    aiReady[i] = TryRespawn(ai.Kart, ai.Rules, out Vector3 respawn, out Vector3 forward);
                     if (aiReady[i])
                     {
                         ai.Recover(respawn, forward);
@@ -673,7 +725,7 @@ namespace DriftCircuit
             for (int i = 0; i < aiRivals.Count; i++)
             {
                 if (aiReady[i])
-                    aiRivals[i].Decide(kart, Time.fixedDeltaTime, course.Crossing, ItemsEnabled);
+                    aiRivals[i].Decide(kart, Time.fixedDeltaTime, course.Crossing, ItemsEnabled, aiRivals);
             }
 
             for (int p = 0; p < playerKarts.Length; p++)
@@ -744,21 +796,31 @@ namespace DriftCircuit
             rules.Tick(Time.fixedDeltaTime, position);
         }
 
-        private bool TryRespawn(TrialKart racer, TrialRules rules, TrialKart other,
-            out Vector3 position, out Vector3 forward)
+        private bool TryRespawn(TrialKart racer, TrialRules rules, out Vector3 position, out Vector3 forward)
         {
             var respawn = Circuit.Respawn(rules.LastGate);
             position = respawn.Position;
             forward = respawn.Forward;
             Quaternion rotation = Quaternion.LookRotation(forward);
             Vector3 side = Vector3.Cross(Vector3.up, forward) * 2.4f;
-            if (!racer.OverlapsAt(position, rotation, other))
+            if (RecoveryPositionFree(racer, position, rotation))
                 return true;
             position = respawn.Position + side;
-            if (!racer.OverlapsAt(position, rotation, other))
+            if (RecoveryPositionFree(racer, position, rotation))
                 return true;
             position = respawn.Position - side;
-            return !racer.OverlapsAt(position, rotation, other);
+            return RecoveryPositionFree(racer, position, rotation);
+        }
+
+        private bool RecoveryPositionFree(TrialKart racer, Vector3 position, Quaternion rotation)
+        {
+            foreach (TrialKart other in playerKarts)
+                if (other != racer && racer.OverlapsAt(position, rotation, other))
+                    return false;
+            foreach (TrialRival rival in aiRivals)
+                if (rival.Kart != racer && racer.OverlapsAt(position, rotation, rival.Kart))
+                    return false;
+            return true;
         }
 
         private void CapturePose(bool reset = false) =>
@@ -875,6 +937,13 @@ namespace DriftCircuit
                 int gridSlot = playerKarts.Length + i;
                 Vector3 pos = GridPosition(gridSlot, gridSide);
                 aiRivals[i].Restart(pos, Circuit.StartForward);
+                // The primary rival has player contact. Other rivals still make contact with each other.
+                if (i > 0)
+                {
+                    Collider rivalCollider = aiRivals[i].Kart.Body.GetComponent<Collider>();
+                    foreach (TrialKart player in playerKarts)
+                        Physics.IgnoreCollision(rivalCollider, player.Body.GetComponent<Collider>(), true);
+                }
             }
             course.UpdateCrossing(Rules.Elapsed, kart, playerKarts.Length >= 2 ? player2Kart : Rival?.Kart);
             ghost?.Refresh(null, 0, 0, false);
@@ -1058,7 +1127,7 @@ namespace DriftCircuit
         }
 
         /// <summary>Creates 1-4 split-screen race cameras and directional lighting.</summary>
-        private void BuildView(int activePlayers)
+        private Rect[] BuildView(int activePlayers)
         {
             course.Environment.ApplyLighting();
             chaseCameras = new Transform[activePlayers];
@@ -1087,7 +1156,7 @@ namespace DriftCircuit
             }
             chaseCamera = chaseCameras[0];
             chaseCamera2 = activePlayers >= 2 ? chaseCameras[1] : null;
-
+            return rects;
         }
     }
 }

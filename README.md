@@ -15,17 +15,22 @@ The offline time trial runs for three laps on any of these circuits.
 | Spire Outer Hull (Skyline Cup) | Rising spiral hull or lower transfer ramp |
 | Apex Bastion Descent (Skyline Cup) | Fortress climb and high line or inner descent |
 
-Use **Mode: 1P Solo / 2P Split / 3P Split / 4P Split** to select 1–4 local players, **P1 / P2** driver buttons to choose from the 6 *Axiom Force* operatives (**Cyber Shogun**, **Surya Prime**, **Oceanus**, **Mirage Blade**, **Apex Titan**, **Aura Phoenicia** — each with distinct handling stats and primitive placeholder kart silhouettes), **Cup: City Cup / Skyline Cup** to switch cups, **Sign In / Sign Out** for Clerk browser authentication against the racing Express API (`http://127.0.0.1:8001/api/auth/browser-*`), **Online** to host or join a WebSocket room (`/ws/race`), and **Leaderboard** to view `/api/game/leaderboard/`. Multi-player and Quick Race modes fill a **10-racer field** (`players + AI rivals = 10`), and local/synced Time Trial records store both circuit times and the driver who set them.
-
 Stratos Docks opens eastbound on a flat waterfront straight. Follow East Pier through the loading-yard chicane, take the westbound back straight to Quay Approach, then choose a route to the shared finish. Cross-road stripes mark the chicane braking zone. Amber dashes lead to the quay entrance.
 
 Rustrail Junction is the final City Cup circuit. Follow Rail Yard, Signal Approach, and Crossing Approach before choosing the left-hand switchback or the right-hand crossing. From GO, the crossing repeats a 24-second cycle. **OPEN** lasts 12 seconds, **CLOSING** warns for 3 seconds while the lane is still passable, and **CLOSED** lasts through the end of the cycle. The barrier waits for either active kart occupying its path. Pausing freezes the timer, Retry opens the crossing for a new attempt, and Reset returns to the last checkpoint without restarting the cycle.
 
 ## Play
 
-Open `Assets/DriftCircuit/Scenes/TrackSelect.unity` in the Unity project and enter Play Mode. Track Select is the startup scene and shows the best lap and best total for each circuit. The original Little Tokyo scene also supports entry directly into the race.
+Open `Assets/DriftCircuit/Scenes/TrackSelect.unity` in Unity and enter Play Mode. The game starts in **Race Setup** with City Cup, Little Tokyo–Skyport, and Time Trial selected. Choose a circuit to see its route map, best lap, best total, and driver credit. Each cup remembers its selection for the session. **Start Race** launches the selected circuit and race type. The dedicated Little Tokyo scene enters the race directly.
 
-Choose **Quick Race** for any City Cup circuit (**Little Tokyo–Skyport**, **Concrete Wards Viaduct**, **Stratos Docks**, or **Rustrail Junction**), in the right-hand Track Select column, for a three-lap offline race against the orange AI kart. You can take either route. Both races use the same kart handling, contact, recovery, controls, and finish rules. Little Tokyo–Skyport and Concrete Wards Viaduct Quick Races use a seeded random item pool across three `ITEM GATE` planes per circuit (weighted toward `Relay Boost` and `Slipstream Link` when trailing). Stratos Docks keeps its six named item gates. Rustrail Junction Quick Race remains item-free. Track Select also includes a **Route Beacon** toggle to highlight shortcut guides during play, and syncs personal bests and preferences to PostgreSQL through the racing Express API (`http://127.0.0.1:8001`) when signed in (falling back to local `TrialRecordStore` offline). The Docks rival follows the loading-yard route and keeps its waterfront pace. On Rustrail, the rival decides once per approach at z = 32, before the fork. It takes the crossing only when the scheduled opening leaves enough time to clear the whole kart at 6 m/s plus a one-second margin, and the player is clear of the crossing approach. Otherwise it commits to the switchback. A rival delayed after committing waits behind a closed barrier without triggering stuck recovery. Either kart can defer closure while occupying the barrier. If the normal reset spot is occupied, the kart tries either side and waits if neither side is free. The race clock and completed checkpoints carry through a reset.
+- **Time Trial** has one driver and saves personal bests. **Quick Race** has player and rival driver selectors. **Local Split** offers two, three, or four local players, each with a driver selector. Quick Race and Local Split fill a 10-racer field with AI.
+- **Settings** holds **Ghost** and **Route Beacon**. When signed in, the game syncs race preferences and personal bests through the racing Express API (`http://127.0.0.1:8001`). Local records are available offline.
+- **Sign In** opens Clerk browser authentication. **Online** hosts a room for the selected circuit or joins a four-character room. Type the code or choose its characters with the controller, then select **Use Code** and **Join Room**. The host starts the room race, then guests select **Enter Online Race**. **Leaderboard** shows ranks, driver names, and scores with Previous and Next controls when entries span multiple pages.
+- Each player's HUD is anchored to their camera viewport. Two players use side-by-side views. Three and four players use a 2×2 grid, with the lower-right quadrant vacant in three-player mode.
+
+The UI uses the Regular and Bold cuts of Chakra Petch by Cadson Demak. The fonts ship with their SIL Open Font License. [Font source](https://github.com/google/fonts/tree/main/ofl/chakrapetch) · [License](Game/Assets/DriftCircuit/Resources/Fonts/OFL.txt)
+
+Little Tokyo–Skyport and Concrete Wards Viaduct Quick Races use a seeded random item pool across three `ITEM GATE` planes per circuit, weighted toward `Relay Boost` and `Slipstream Link` when trailing. Stratos Docks keeps its six named item gates. Rustrail Junction Quick Race is item-free. The Docks rival follows the loading-yard route. On Rustrail, the rival decides once per approach at z = 32, before the fork. It takes the crossing only when the scheduled opening leaves enough time to clear the whole kart at 6 m/s plus a one-second margin and the player is clear of the crossing approach. Otherwise it commits to the switchback. A rival delayed after committing waits behind a closed barrier without triggering stuck recovery. Either kart can defer closure while occupying the barrier. If the normal reset spot is occupied, the kart tries either side and waits if both are occupied. The race clock and completed checkpoints carry through a reset.
 
 | Action | Keyboard | Gamepad |
 | --- | --- | --- |
@@ -33,13 +38,22 @@ Choose **Quick Race** for any City Cup circuit (**Little Tokyo–Skyport**, **Co
 | Accelerate | W or up arrow | Right trigger |
 | Brake / reverse | S or down arrow | Left trigger |
 | Drift | Space | Right shoulder |
-| Use held item (Docks Quick Race) | E | West face button (X / Square) |
+| Use held item | E | West face button (X / Square) |
 | Reset | R | Y |
 | Pause / resume | Escape | Start |
-| Move menu selection | Up / down arrow or W / S | D-pad or left stick |
+| Move menu selection | Arrow keys | D-pad or left stick |
 | Confirm menu selection | Enter | A |
+| Close dialog / resume from pause | Escape | B |
 
-Hold drift around a turn for half a second while moving forward, then release to use a one-second boost. Drive through the highlighted gates in order. Reset returns the kart to the last valid checkpoint while the clock keeps running. Retry starts a new attempt on the current circuit. Track Select is available from pause and results. Mouse clicks also work on menu buttons.
+In Local Split, P1 uses WASD or the gamepad. The other local slots use the keyboard.
+
+| Slot | Steer | Accelerate / brake | Drift | Item | Reset |
+| --- | --- | --- | --- | --- | --- |
+| P2 | Left / right arrow | Up / down arrow | Right Shift | Slash | Backspace |
+| P3 | J / L | I / K | U | O | P |
+| P4 | Numpad 4 / 6 | Numpad 8 / 5 | Numpad 0 | Numpad Enter | Numpad Period |
+
+Hold drift around a turn for half a second while moving forward, then release to use a one-second boost. Drive through the highlighted gates in order. Reset returns the kart to the last valid checkpoint while the clock keeps running. Pause initially focuses **Resume**. Results initially focus **Retry**, which starts another attempt on the same circuit. **Track Select** returns to your Race Setup from either screen. Mouse clicks also work on menu buttons.
 
 In **Stratos Docks Quick Race**, each kart holds one item: **Relay Boost**, **Flux Ribbon**, **Pulse Shield**, **Signal Tap**, or **Slipstream Link**. Press E or the gamepad's west face button to use it. Both Relay gates remain; the westbound back straight has a cyan Shield gate at x=60 and a magenta Ribbon gate at x=-20; and the eastbound straight adds an amber Signal Tap gate at x=-20 and a green Slipstream Link gate at x=50. Each labelled, non-solid gate grants an item once per kart per valid lap. A full slot preserves its item and spends that gate's allowance. Invalid use keeps the item.
 
@@ -53,9 +67,11 @@ The rival retains its clear-straight Relay policy. It uses Shield for a predicte
 
 Results show the total, all three lap splits and any new personal bests. Only a completed run can set a record. The fastest lap can come from a different run than the fastest total. Records are saved locally in `time-trial-records` under Unity's persistent data directory.
 
-The ghost replays the fastest completed run on the chosen circuit. It appears by default when a record exists. The track menu remembers the Ghost toggle. Checkpoint deltas compare elapsed time against the same lap and checkpoint in the saved run, even when the ghost is hidden. Negative deltas mean you are ahead.
+The ghost replays the fastest completed run on the chosen circuit. It appears by default when a record exists. Settings remembers the Ghost toggle. Checkpoint deltas compare elapsed time against the same lap and checkpoint in the saved run, even when the ghost is hidden. Negative deltas mean you are ahead.
 
 Quick Race results appear when you finish. An unfinished rival is listed second as **Still racing**, and a same-step finish shares first place. Retry restarts both karts. Ghosts, checkpoint deltas, and personal bests are time-trial features.
+
+AI racers make physical contact with one another. They slow for traffic ahead and check active karts before recovering to a checkpoint. Player-to-AI contact is handled by the primary rival.
 
 ### Optional Synty visuals
 
@@ -113,11 +129,15 @@ Chase-camera contact sheets, the four-player Docks capture, and the collider and
 With the project open in the licensed Windows Editor, run these commands from the repository root. Poll the second command until the run finishes.
 
 ```powershell
-unity command --project-path ./Game test run --mode all --async-tests true
+unity command --project-path ./Game test run --mode all --async-tests true --timeout 1800
 unity command --project-path ./Game test status
 ```
 
-The Play Mode suite uses virtual keyboard, gamepad and mouse input. It drives the City Cup time trials and the two revised Skyline Cup circuits through the main route, shortcut, and main route over three laps. It also checks access to every Track Select control. The Docks time trial requires at least 22 m/s on the waterfront and compares the yard and quay times from Quay Approach to Finish. Rustrail tests cover the crossing schedule, the branch barrier, checkpoint recovery, the timed route comparison, and ghost playback after Retry.
+The Play Mode suite uses virtual keyboard, gamepad and mouse input. It drives the City Cup time trials and the two revised Skyline Cup circuits through the main route, shortcut, and main route over three laps. It also checks Race Setup actions, controller reachability, mouse selection, modal focus, delayed account and leaderboard responses, and keyboard and controller room-code entry. The Docks time trial requires at least 22 m/s on the waterfront and compares the yard and quay times from Quay Approach to Finish. Rustrail tests cover the crossing schedule, the branch barrier, checkpoint recovery, the timed route comparison, and ghost playback after Retry.
+
+The Race Setup redesign was checked in the Windows Unity Editor at 1280×720, 1280×800, 1920×1080, and 2560×1080 with one to four players. Checks covered text and panel bounds, directional navigation, and a four-player HUD that resized during an active race. The local evidence folder has Race Setup, four-player HUD, pause, and results captures at each size. [Layout checks](.validation/drift-circuit-ui/layout-checks.txt) · [Captures](.validation/drift-circuit-ui/)
+
+The final D: Editor run passed **118 Edit Mode and 35 Play Mode tests**, with zero new Console errors or warnings. The AI contact regression passed. Cyber Grave also passed its shortcut timing assertion at 14.52 s versus 14.98 s and 14.94 s on the main route. [Test results](.validation/drift-circuit-ui/final-tests.json) · [Console](.validation/drift-circuit-ui/final-console.json)
 
 Rustrail Quick Race tests cover scheduled route decisions, both committed routes, approach occupancy, closure deferral with either kart or both, delayed entry, recovery before the fork, pause, Retry, and return to Track Select. A virtual gamepad drives both player routes and compares all four seeded record files byte for byte and checks the Ghost preference. A separate run requires the rival to finish three laps within 200 seconds with zero recoveries and no player driving input.
 

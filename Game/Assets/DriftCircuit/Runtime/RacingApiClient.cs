@@ -12,6 +12,14 @@ using UnityEngine;
 
 namespace DriftCircuit
 {
+    [Serializable]
+    internal sealed class LeaderboardEntry
+    {
+        public int rank;
+        public string username;
+        public long score;
+    }
+
     /// <summary>Account-linked save and settings contract backed by the Express/PostgreSQL API.</summary>
     internal interface IRacingSaveStore
     {
@@ -26,7 +34,7 @@ namespace DriftCircuit
         void SignOut();
         Task<bool> SyncRecordAsync(CourseDefinition circuit, TrialRecord record);
         Task<bool> SyncSettingsAsync(bool showGhost, bool showBeacon);
-        Task<string> FetchLeaderboardAsync();
+        Task<LeaderboardEntry[]> FetchLeaderboardAsync();
     }
 
     /// <summary>In-memory store for deterministic Edit/Play Mode tests without network dependencies.</summary>
@@ -95,14 +103,12 @@ namespace DriftCircuit
             return Task.FromResult(IsSignedIn);
         }
 
-        public Task<string> FetchLeaderboardAsync()
+        public Task<LeaderboardEntry[]> FetchLeaderboardAsync()
         {
-            if (board.Count == 0)
-                return Task.FromResult("No leaderboard entries");
-            var sb = new StringBuilder();
+            var entries = new LeaderboardEntry[board.Count];
             for (int i = 0; i < board.Count; i++)
-                sb.AppendLine($"{i + 1}. {board[i].Username} ({board[i].Score})");
-            return Task.FromResult(sb.ToString().TrimEnd());
+                entries[i] = new LeaderboardEntry { rank = i + 1, username = board[i].Username, score = board[i].Score };
+            return Task.FromResult(entries);
         }
     }
 
@@ -458,19 +464,26 @@ namespace DriftCircuit
         }
 
         /// <summary>Reads the public leaderboard for display.</summary>
-        public async Task<string> FetchLeaderboardAsync()
+        public async Task<LeaderboardEntry[]> FetchLeaderboardAsync()
         {
             try
             {
                 using HttpResponseMessage res = await http.GetAsync($"{baseUrl}/api/game/leaderboard/");
                 if (!res.IsSuccessStatusCode)
-                    return "Leaderboard unavailable";
-                return await res.Content.ReadAsStringAsync();
+                    return null;
+                string json = await res.Content.ReadAsStringAsync();
+                return JsonUtility.FromJson<LeaderboardResponse>($"{{\"entries\":{json}}}")?.entries;
             }
             catch
             {
-                return "Leaderboard offline";
+                return null;
             }
+        }
+
+        [Serializable]
+        private sealed class LeaderboardResponse
+        {
+            public LeaderboardEntry[] entries;
         }
 
         /// <summary>Reads the dedicated slot and its current revision, creating it if absent.</summary>

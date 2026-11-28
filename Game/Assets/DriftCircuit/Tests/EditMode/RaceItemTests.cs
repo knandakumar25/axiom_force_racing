@@ -477,7 +477,7 @@ public sealed class RaceItemTests
         Assert.That(store.LastGhostSetting && store.LastBeaconSetting, Is.True);
 
         store.SeedLeaderboard("CyberDriver", 86860);
-        Assert.That(store.FetchLeaderboardAsync().Result, Does.Contain("CyberDriver"));
+        Assert.That(store.FetchLeaderboardAsync().Result[0].username, Is.EqualTo("CyberDriver"));
 
         Assert.That(store.StartBrowserSignInAsync().Result, Does.Contain("game-auth"));
         Assert.That(store.SignInPending, Is.True);

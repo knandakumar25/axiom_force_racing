@@ -35,6 +35,7 @@ namespace DriftCircuit
             public int peerId;
             public float x, y, z, ry, speed;
             public int lap, gate;
+            public WirePeer peer;
             public WirePeer[] peers;
         }
 
@@ -49,6 +50,7 @@ namespace DriftCircuit
         private readonly Uri relayUri;
         private readonly ConcurrentQueue<WireMessage> incoming = new();
         private readonly Dictionary<int, RemotePeerState> remotes = new();
+        private readonly List<int> roomPeers = new();
         private ClientWebSocket socket;
         private CancellationTokenSource cts;
 
@@ -59,6 +61,8 @@ namespace DriftCircuit
         public string StatusText { get; private set; } = "Online: Disconnected";
         public int PeerCount { get; private set; }
         public bool RaceStarted { get; private set; }
+        public bool IsHost => roomPeers.Count > 0 && roomPeers[0] == LocalPeerId;
+        public bool CanStartRace => IsConnected && IsHost && !string.IsNullOrEmpty(RoomCode);
         public IReadOnlyDictionary<int, RemotePeerState> Remotes => remotes;
 
         public NetRaceClient(string wsUrl = null)
@@ -96,8 +100,9 @@ namespace DriftCircuit
             return SendJsonAsync(msg);
         }
 
-        public void DrainUpdates()
+        public bool DrainUpdates()
         {
+            bool started = false;
             while (incoming.TryDequeue(out WireMessage msg))
             {
                 switch (msg.type)
@@ -107,22 +112,34 @@ namespace DriftCircuit
                         RoomCode = msg.code;
                         RoomCircuit = msg.circuit;
                         LocalPeerId = msg.peerId;
-                        PeerCount = msg.peers?.Length ?? 1;
+                        roomPeers.Clear();
+                        remotes.Clear();
+                        if (msg.peers != null)
+                            foreach (WirePeer peer in msg.peers)
+                                roomPeers.Add(peer.id);
+                        PeerCount = roomPeers.Count;
                         RaceStarted = false;
+                        started = false;
                         StatusText = $"Room {RoomCode} ({PeerCount} racer{(PeerCount == 1 ? "" : "s")})";
                         break;
                     case "peer_joined":
-                        PeerCount++;
+                        if (msg.peer != null && !roomPeers.Contains(msg.peer.id))
+                            roomPeers.Add(msg.peer.id);
+                        PeerCount = roomPeers.Count;
                         StatusText = $"Room {RoomCode} ({PeerCount} racers)";
                         break;
                     case "peer_left":
-                        PeerCount = Math.Max(1, PeerCount - 1);
+                        roomPeers.Remove(msg.peerId);
+                        PeerCount = roomPeers.Count;
                         remotes.Remove(msg.peerId);
                         StatusText = $"Room {RoomCode} ({PeerCount} racer{(PeerCount == 1 ? "" : "s")})";
                         break;
                     case "started":
+                        if (msg.code != RoomCode)
+                            break;
                         RoomCircuit = msg.circuit;
                         RaceStarted = true;
+                        started = true;
                         StatusText = $"Room {RoomCode} Racing";
                         break;
                     case "state":
@@ -145,6 +162,7 @@ namespace DriftCircuit
                         break;
                 }
             }
+            return started;
         }
 
         private async Task<bool> EnsureConnectedAsync()
@@ -215,6 +233,8 @@ namespace DriftCircuit
             socket?.Dispose();
             socket = null;
             RoomCode = null;
+            RaceStarted = false;
+            roomPeers.Clear();
             remotes.Clear();
         }
 

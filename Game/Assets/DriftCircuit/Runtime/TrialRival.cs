@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace DriftCircuit
@@ -102,7 +103,8 @@ namespace DriftCircuit
         }
 
         /// <summary>Computes driving intent without changing velocity, preserving a shared item/contact snapshot.</summary>
-        internal void Decide(TrialKart player, float dt, RailCrossing crossing = null, bool useItems = false)
+        internal void Decide(TrialKart player, float dt, RailCrossing crossing = null, bool useItems = false,
+            IReadOnlyList<TrialRival> traffic = null)
         {
             Vector3 position = Kart.Body.position;
             position.y = 0f;
@@ -162,9 +164,18 @@ namespace DriftCircuit
             // against its higher target. Retain a 25 m braking approach to the next bend.
             if (useItems && Kart.BoostActive && HasStraightAhead(25f))
                 desired = 34f;
-            float gap = player.ClearanceAhead(Kart.Body.position, forward);
-            float leadSpeed = Mathf.Max(0f, Vector3.Dot(player.Body.linearVelocity, forward));
-            float clearanceSpeed = Mathf.Max(0f, leadSpeed + (gap - 2.4f) * 1.5f);
+            Vector3 origin = Kart.Body.position;
+            float playerLimit = TrafficSpeedLimit(player, origin, forward);
+            float clearanceSpeed = playerLimit;
+            if (traffic != null)
+            {
+                for (int i = 0; i < traffic.Count; i++)
+                {
+                    TrialRival rival = traffic[i];
+                    if (rival != this && rival.Rules.Phase == TrialPhase.Racing)
+                        clearanceSpeed = Mathf.Min(clearanceSpeed, TrafficSpeedLimit(rival.Kart, origin, forward));
+                }
+            }
             bool yielding = desired > clearanceSpeed;
             desired = Mathf.Min(desired, clearanceSpeed);
             WaitingForCrossing = CrossingChoice == true && crossing != null && crossing.Closed &&
@@ -186,10 +197,18 @@ namespace DriftCircuit
             brakeLightTime = brake ? 0.18f : Mathf.Max(0f, brakeLightTime - dt);
             ShowBrake(brakeLightTime > 0f);
 
-            if (WaitingForCrossing || (yielding && desired < 1f) || progress - windowStart >= 1f)
+            // A temporary queue behind another AI can still time out if it becomes a pileup.
+            if (WaitingForCrossing || (yielding && playerLimit < 1f) || progress - windowStart >= 1f)
                 RebaseProgress();
             else if ((windowTime += dt) >= StuckSeconds - 0.00001f)
                 NeedsRecovery = true;
+        }
+
+        private static float TrafficSpeedLimit(TrialKart leader, Vector3 origin, Vector3 forward)
+        {
+            float gap = leader.ClearanceAhead(origin, forward);
+            float leadSpeed = Mathf.Max(0f, Vector3.Dot(leader.Body.linearVelocity, forward));
+            return Mathf.Max(0f, leadSpeed + (gap - 2.4f) * 1.5f);
         }
 
         /// <summary>Uses evaluated traffic intent for Relay/Ribbon/Slipstream and current prediction for Shield/Tap.</summary>
