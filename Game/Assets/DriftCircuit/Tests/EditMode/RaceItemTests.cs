@@ -508,4 +508,38 @@ public sealed class RaceItemTests
         Assert.That(RelayBoostPickups.GatesFor(CourseDefinition.SpireHull).Length, Is.EqualTo(2));
         Assert.That(RelayBoostPickups.GatesFor(CourseDefinition.ApexDescent).Length, Is.EqualTo(2));
     }
+
+    /// <summary>
+    /// Race Setup serves only the revised layouts. Each keeps its circuit ID, advances its record
+    /// revision by one and drives at least 1.5 times the earlier main route.
+    /// </summary>
+    [Test]
+    public void RaceSetupServesRevisedLayoutsWithLongerRoutesAndNewRevisions()
+    {
+        var earlier = new[]
+        {
+            CourseDefinition.Tokyo, CourseDefinition.Viaduct, CourseDefinition.Docks, CourseDefinition.Rustrail,
+            CourseDefinition.Foundry, CourseDefinition.CyberGrave, CourseDefinition.SpireHull, CourseDefinition.ApexDescent
+        };
+        Assert.That(CourseDefinition.AllCircuits.Length, Is.EqualTo(earlier.Length));
+        for (int i = 0; i < earlier.Length; i++)
+        {
+            CourseDefinition revised = CourseDefinition.AllCircuits[i];
+            Assert.That(revised, Is.Not.SameAs(earlier[i]));
+            Assert.That(revised.Id, Is.EqualTo(earlier[i].Id));
+            Assert.That(revised.Revision, Is.EqualTo(earlier[i].Revision + 1), revised.Name);
+            Assert.That(LineLength(revised), Is.GreaterThanOrEqualTo(1.5f * LineLength(earlier[i])), revised.Name);
+        }
+        CollectionAssert.AreEqual(CourseDefinition.AllCircuits[4..], CourseDefinition.Skyline);
+    }
+
+    /// <summary>Length of a closed main driving line in metres, including the closing segment.</summary>
+    private static float LineLength(CourseDefinition circuit)
+    {
+        Vector3[] line = TrialCourse.DrivingLine(circuit, false);
+        float total = 0f;
+        for (int i = 0; i < line.Length; i++)
+            total += Vector3.Distance(line[i], line[(i + 1) % line.Length]);
+        return total;
+    }
 }

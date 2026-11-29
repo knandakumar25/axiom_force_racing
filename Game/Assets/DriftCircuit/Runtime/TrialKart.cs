@@ -6,6 +6,7 @@ namespace DriftCircuit
     internal sealed class TrialKart
     {
         private readonly BoxCollider collider;
+        private readonly Bounds? routeBounds;
         private readonly float boostDuration;
         private readonly float normalSpeed;
         private readonly float boostSpeed;
@@ -40,15 +41,36 @@ namespace DriftCircuit
         public bool BoostReady => charge >= 0.49999f;
         public bool BoostActive => boost > 0.0000001d;
         public float ForwardSpeed => Vector3.Dot(Body.linearVelocity, Body.rotation * Vector3.forward);
-        public bool OutOfBounds => Body.position.y < -1.35f || Body.position.sqrMagnitude > 125f * 125f;
-        public bool Grounded => Physics.Raycast(Body.position - Vector3.up * 0.20f, Vector3.down,
-            0.55f, 1 << 0, QueryTriggerInteraction.Ignore);
+        public bool OutOfBounds => routeBounds.HasValue ? !routeBounds.Value.Contains(Body.position) :
+            Body.position.y < -1.35f || Body.position.sqrMagnitude > 125f * 125f;
+        public bool Grounded => TryGetDrivingGround(out _);
+
+        /// <summary>Finds the closest supporting road under the chassis or its ends on an incline.</summary>
+        private bool TryGetDrivingGround(out RaycastHit hit)
+        {
+            Vector3 origin = Body.position - Vector3.up * 0.20f;
+            if (Physics.Raycast(origin, Vector3.down, out hit, 0.55f, 1 << 0, QueryTriggerInteraction.Ignore)
+                && (!routeBounds.HasValue || hit.normal.y > 0.8f))
+                return true;
+            if (!routeBounds.HasValue) return false;
+            // A pitch-locked chassis can contact the uphill end or side with its center clear of the road.
+            Vector3 nose = Body.rotation * Vector3.forward * 0.98f;
+            Vector3 side = Body.rotation * Vector3.right * 0.52f;
+            return IsRoadUnder(origin + nose, out hit) || IsRoadUnder(origin - nose, out hit)
+                || IsRoadUnder(origin + side, out hit) || IsRoadUnder(origin - side, out hit);
+        }
+
+        /// <summary>Accepts upward road faces near the kart's footprint.</summary>
+        private static bool IsRoadUnder(Vector3 origin, out RaycastHit hit) =>
+            Physics.Raycast(origin, Vector3.down, out hit, 0.45f, 1 << 0, QueryTriggerInteraction.Ignore)
+                && hit.normal.y > 0.8f;
 
         /// <summary>Wraps the scene's interpolated kart body with optional driver handling stats.</summary>
-        public TrialKart(Rigidbody body, BoxCollider collider, DriverProfile driver = null)
+        public TrialKart(Rigidbody body, BoxCollider collider, DriverProfile driver = null, Bounds? routeBounds = null)
         {
             Body = body;
             this.collider = collider;
+            this.routeBounds = routeBounds;
             Driver = driver ?? DriverProfile.Default;
             normalSpeed = Driver.TopSpeed;
             boostSpeed = Driver.BoostSpeed;
@@ -63,11 +85,12 @@ namespace DriftCircuit
             Physics.ComputePenetration(collider, position, rotation, other.collider,
                 other.Body.position, other.Body.rotation, out _, out _);
 
-        public float ClearanceAhead(Vector3 origin, Vector3 forward)
+        /// <summary>Measures the bumper gap along the current lane, including its local grade.</summary>
+        public float ClearanceAhead(Vector3 origin, Vector3 forward, float grade = 0f)
         {
             Vector3 offset = Body.position - origin;
             float ahead = Vector3.Dot(offset, forward);
-            if (ahead <= 0f || Mathf.Abs(offset.y) >= collider.size.y)
+            if (ahead <= 0f || Mathf.Abs(offset.y - Mathf.Clamp(ahead, 0f, 14f) * grade) >= collider.size.y)
                 return float.PositiveInfinity;
 
             Vector3 right = Vector3.Cross(Vector3.up, forward);
@@ -296,7 +319,15 @@ namespace DriftCircuit
 
             speed = Mathf.MoveTowards(speed, target, acceleration * dt);
             float lateral = sideways * Mathf.Exp(-(drifting ? 2.8f : 10f) * GripMultiplier * dt);
-            Body.linearVelocity = forward * speed + right * lateral + Vector3.up * velocity.y;
+            Vector3 planarVelocity = forward * speed + right * lateral;
+            float vertical = velocity.y;
+            if (routeBounds.HasValue && TryGetDrivingGround(out RaycastHit floor) && floor.normal.y is > 0.8f and < 0.999f)
+            {
+                // The collider stays upright, so the ground normal supplies the rise or fall of the
+                // actual tire movement. Airborne steps still use their existing gravity and momentum.
+                vertical = -Vector3.Dot(planarVelocity, floor.normal) / floor.normal.y;
+            }
+            Body.linearVelocity = planarVelocity + Vector3.up * vertical;
             float steeringRate = Mathf.Lerp(140f, 74f, Mathf.Abs(speed) / normalSpeed) * steeringScale;
             float motion = Mathf.Clamp(speed / 2.5f, -1f, 1f);
             Body.MoveRotation(Body.rotation * Quaternion.Euler(0, steer * motion * steeringRate * (drifting ? 1.28f : 1f) * dt, 0));

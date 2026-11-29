@@ -18,6 +18,9 @@ namespace DriftCircuit
         private Vector3[,] terrainPoints;
         private SceneLighting previous;
 
+        /// <summary>Limits camera effects to the horizontal footprint of a localized water surface.</summary>
+        internal Bounds? WaterRegion { get; private set; }
+
         /// <summary>Groups the horizon, light, haze, and ground colors authored for a circuit.</summary>
         private readonly struct Look
         {
@@ -217,11 +220,19 @@ namespace DriftCircuit
                         q - insideB * 1.4f - lift, q + insideB * 0.65f - lift, 0, reverse: side == 1);
                     trim.Quad(p + insideA * 0.29f + lift, p + insideA * 0.65f + lift,
                         q + insideB * 0.29f + lift, q + insideB * 0.65f + lift, (i / 2) % 2 == 0 ? 1 : 2, reverse: side == 1);
-                    // The skirt meets the ground beneath elevated and banked road edges.
+                    // Suspended decks have a shallow fascia so they leave lower roads and sightlines open.
                     Vector3 outsideP = p - insideA * 1.39f - lift, outsideQ = q - insideB * 1.39f - lift;
                     Vector3 baseP = outsideP, baseQ = outsideQ;
-                    baseP.y = Mathf.Min(outsideP.y - 0.12f, GroundHeight(outsideP.x, outsideP.z) - 0.12f);
-                    baseQ.y = Mathf.Min(outsideQ.y - 0.12f, GroundHeight(outsideQ.x, outsideQ.z) - 0.12f);
+                    if (circuit.RouteBounds.HasValue)
+                    {
+                        baseP.y -= 0.88f;
+                        baseQ.y -= 0.88f;
+                    }
+                    else
+                    {
+                        baseP.y = Mathf.Min(outsideP.y - 0.12f, GroundHeight(outsideP.x, outsideP.z) - 0.12f);
+                        baseQ.y = Mathf.Min(outsideQ.y - 0.12f, GroundHeight(outsideQ.x, outsideQ.z) - 0.12f);
+                    }
                     if (side == 0) trim.Quad(baseP, outsideP, baseQ, outsideQ, 3);
                     else trim.Quad(outsideP, baseP, outsideQ, baseQ, 3);
                 }
@@ -261,10 +272,33 @@ namespace DriftCircuit
         {
             this.main = main;
             this.branch = branch;
+            if (circuit == CourseDefinition.RedesignedDocks)
+            {
+                Material foundation = course.Paint(0x7b8175);
+                course.Cube("Loading yard quay", new(0, -2.4f, circuit.Start.z + 20f), new(305, 4.5f, 86),
+                    Quaternion.identity, foundation);
+                course.Cube("Harbor seabed", new(0, -15.5f, 0), new(610, 1, 610), Quaternion.identity,
+                    course.Paint(0x294850));
+                BuildWater(HarborRoute.WaterHeight, 650f, translucent: true);
+                return;
+            }
             if (circuit == CourseDefinition.Docks)
                 BuildHarbor();
             else
                 BuildTerrain();
+            if (circuit.Design?.WaterHeight is float waterHeight)
+            {
+                foreach (RouteSection section in circuit.Design.Sections)
+                {
+                    if (section.Kind != RouteSectionKind.WaterLane) continue;
+                    var region = new Bounds(circuit.Main[section.First].Center, Vector3.zero);
+                    for (int i = section.First + 1; i <= section.Last; i++)
+                        region.Encapsulate(circuit.Main[i].Center);
+                    region.Expand(new Vector3(28f, 0f, 28f));
+                    WaterRegion = region;
+                    BuildWater(waterHeight, 0f, translucent: true, region: region);
+                }
+            }
             DressLandscape();
             TrialScenery.BuildSetPieces(circuit, course, this);
         }
@@ -322,9 +356,17 @@ namespace DriftCircuit
         /// <summary>Uses a denser terrain grid near the road and larger facets at the horizon.</summary>
         private void BuildTerrain()
         {
+            int fineLimit = circuit.RouteBounds.HasValue
+                ? Mathf.Max(116, Mathf.CeilToInt(circuit.RouteBounds.Value.extents.magnitude / 4f) * 4)
+                : 116;
             var axis = terrainAxis = new List<float> { -650, -490, -350, -250, -180, -140, -120 };
-            for (int x = -116; x <= 116; x += 4) axis.Add(x);
-            axis.AddRange(new float[] { 120, 140, 180, 250, 350, 490, 650 });
+            if (circuit.RouteBounds.HasValue)
+                axis = terrainAxis = new List<float> { -650, -490, -350, -fineLimit - 60, -fineLimit - 20 };
+            for (int x = -fineLimit; x <= fineLimit; x += 4) axis.Add(x);
+            if (circuit.RouteBounds.HasValue)
+                axis.AddRange(new float[] { fineLimit + 20, fineLimit + 60, 350, 490, 650 });
+            else
+                axis.AddRange(new float[] { 120, 140, 180, 250, 350, 490, 650 });
             int count = axis.Count;
             var points = terrainPoints = new Vector3[count, count];
             for (int z = 0; z < count; z++)
@@ -355,12 +397,28 @@ namespace DriftCircuit
             for (int i = -6; i <= 6; i++)
                 Place("quay", new Vector3(-97.2f, -1.35f, i * 11.5f), new(1.3f, 2.5f, 11.55f), Quaternion.identity);
 
+            BuildWater(-2.15f, 650f);
+        }
+
+        /// <summary>Builds a render-only water plane; the sampled road remains the driving surface.</summary>
+        private void BuildWater(float height, float extent, bool translucent = false, Bounds? region = null)
+        {
             Shader shader = Resources.Load<Shader>("HarborWater");
             Material water = shader ? new Material(shader) : course.Paint(0x447d88);
             if (shader) owned.Add(water);
+            if (shader && translucent)
+            {
+                water.SetFloat("_Opacity", 0.42f);
+                water.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+                water.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+                water.SetFloat("_WriteDepth", 0f);
+                water.renderQueue = (int)RenderQueue.Transparent;
+            }
+            float west = region?.min.x ?? -extent, east = region?.max.x ?? extent;
+            float south = region?.min.z ?? -extent, north = region?.max.z ?? extent;
             var surface = new RoadMesh();
-            surface.Quad(new(-650, -2.15f, -650), new(650, -2.15f, -650),
-                new(-650, -2.15f, 650), new(650, -2.15f, 650), 0);
+            surface.Quad(new(west, height, south), new(east, height, south),
+                new(west, height, north), new(east, height, north), 0);
             Publish(Child(course.Root, "Harbor water"), surface, water);
         }
 

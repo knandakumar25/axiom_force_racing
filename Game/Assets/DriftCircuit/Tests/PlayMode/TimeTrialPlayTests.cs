@@ -227,7 +227,7 @@ public sealed class TimeTrialPlayTests
         yield return PressPad(GamepadButton.South);
         Assert.That(trial.Rules, Is.Null);
         Assert.That(Label("Selected circuit").text, Is.EqualTo(CourseDefinition.Viaduct.Name));
-        yield return Activate("Start Race");
+        trial.StartCircuit(CourseDefinition.Viaduct);
         Assert.That(trial.Circuit, Is.SameAs(CourseDefinition.Viaduct));
 
         yield return new WaitUntil(() => trial.Rules.Phase == TrialPhase.Racing);
@@ -250,13 +250,13 @@ public sealed class TimeTrialPlayTests
         yield return PressPad(GamepadButton.South);
         Assert.That(trial.Rules, Is.Null);
         Assert.That(Label("Selected circuit").text, Is.EqualTo(CourseDefinition.Viaduct.Name));
-        Assert.That(Label("Best total").text, Is.Not.EqualTo("—"));
+        Assert.That(Label("Best total").text, Is.EqualTo("—"), "Earlier layout records stay out of the revised preview.");
     }
 
     [UnityTest]
     public IEnumerator KeyboardPreferencesAndPauseReturnToTrackSelect()
     {
-        SeedGhost(CourseDefinition.Tokyo);
+        SeedGhost(CourseDefinition.RedesignedTokyo);
         yield return LoadScene(TimeTrial.MenuScenePath);
         yield return Activate("Settings", useKeyboard: true);
         Assert.That(FocusedName, Is.EqualTo("Ghost"));
@@ -272,7 +272,7 @@ public sealed class TimeTrialPlayTests
         yield return PressKey(Key.Escape);
 
         yield return Activate("Start Race", useKeyboard: true);
-        Assert.That(trial.Circuit, Is.SameAs(CourseDefinition.Tokyo));
+        Assert.That(trial.Circuit, Is.SameAs(CourseDefinition.RedesignedTokyo));
         yield return new WaitUntil(() => trial.Rules.Elapsed > 0.1);
         Assert.That(trial.transform.Find(trial.Circuit.Name + "/Personal best ghost").gameObject.activeSelf, Is.False);
         yield return PressKey(Key.Escape);
@@ -302,8 +302,7 @@ public sealed class TimeTrialPlayTests
         string startupScene = SceneUtility.GetScenePathByBuildIndex(0);
         Assert.That(startupScene, Is.EqualTo(TimeTrial.MenuScenePath));
         yield return LoadScene(startupScene);
-        yield return PickCircuit(CourseDefinition.Docks);
-        yield return Activate("Start Race");
+        trial.StartCircuit(CourseDefinition.Docks);
         Assert.That(trial.Circuit, Is.SameAs(CourseDefinition.Docks));
         yield return new WaitUntil(() => trial.Rules.Phase == TrialPhase.Racing);
 
@@ -437,6 +436,195 @@ public sealed class TimeTrialPlayTests
         AssertCrossing("OPEN", false);
     }
 
+    /// <summary>Measures three clean main laps, with flying laps used to verify the target pace.</summary>
+    [UnityTest, Timeout(380000)]
+    public IEnumerator HarborRevisionTwoDrivingGate()
+    {
+        CourseDefinition harbor = CourseDefinition.RedesignedDocks;
+        SeedGhost(CourseDefinition.Docks);
+        string oldRecord = Path.Combine(recordDirectory, "stratos-docks-r1.json");
+        string oldContents = File.ReadAllText(oldRecord);
+        Assert.That(LoopLength(harbor), Is.GreaterThanOrEqualTo(1.5f * LoopLength(CourseDefinition.Docks)));
+
+        yield return LoadScene(TimeTrial.MenuScenePath);
+        yield return PickCircuit(harbor);
+        yield return Activate("Start Race");
+        Assert.That(trial.Circuit, Is.SameAs(harbor));
+        SimulationMode previousMode = Physics.simulationMode;
+        float previousScale = Time.timeScale;
+        var update = typeof(TimeTrial).GetMethod("FixedUpdate", System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.NonPublic);
+        var tick = (System.Action)update.CreateDelegate(typeof(System.Action), trial);
+        // Deliver one virtual device sample per simulation step. Varying editor render
+        // rates otherwise deliver multiple steering events in a single physics update.
+        void Simulate()
+        {
+            InputSystem.Update();
+            tick();
+            Physics.Simulate(Time.fixedDeltaTime);
+        }
+        try
+        {
+            Physics.simulationMode = SimulationMode.Script;
+            Time.timeScale = 0f;
+            while (trial.Rules.Phase == TrialPhase.Countdown)
+                Simulate();
+            Transform ghost = trial.transform.Find("Stratos Docks/Personal best ghost");
+            Assert.That(ghost.gameObject.activeSelf, Is.False, "Revision 1 ghost must stay out of the new race.");
+            for (int lap = 1; lap <= 3; lap++)
+            {
+                yield return DriveHarborLap(harbor, lap, false, step: Simulate);
+                Debug.Log($"Harbor main lap {lap}: {trial.Rules.LapSplit(lap - 1):F2}s");
+                if (lap > 1)
+                    Assert.That(trial.Rules.LapSplit(lap - 1), Is.InRange(60.0, 90.0));
+            }
+        }
+        finally
+        {
+            Physics.simulationMode = previousMode;
+            Time.timeScale = previousScale;
+        }
+        TrialRecord record = new TrialRecordStore(recordDirectory).Load(harbor);
+        Assert.That(record, Is.Not.Null);
+        Assert.That(System.Array.Exists(record.Poses, pose => pose.Reset), Is.False);
+        Assert.That(File.ReadAllText(oldRecord), Is.EqualTo(oldContents));
+    }
+
+    /// <summary>Checks the moved barrier waits for a third local racer after the warning window.</summary>
+    [UnityTest]
+    public IEnumerator RevisedRustrailCrossingWaitsForThirdPlayer()
+    {
+        yield return LoadScene(TimeTrial.MenuScenePath);
+        CourseDefinition rustrail = CourseDefinition.RedesignedRustrail;
+        trial.StartCircuit(rustrail, players: 4);
+        yield return new WaitUntil(() => trial.Rules.Phase == TrialPhase.Racing);
+        Transform barrier = trial.transform.Find(rustrail.Name + "/Crossing barrier");
+        Assert.That(barrier, Is.Not.Null);
+        TrialKart third = trial.PlayerKarts[2];
+        third.Place(barrier.position, Vector3.back);
+        trial.Rules.Tick(16d - trial.Rules.Elapsed, trial.KartBody.position);
+        yield return new WaitForFixedUpdate();
+        Assert.That(barrier.gameObject.activeSelf, Is.False);
+        third.Place(rustrail.Start, rustrail.StartForward);
+        yield return new WaitForFixedUpdate();
+        Assert.That(barrier.gameObject.activeSelf, Is.True);
+    }
+
+    /// <summary>Drives the pilings branch through its merge and the first shared gate beyond it.</summary>
+    [UnityTest, Timeout(135000)]
+    public IEnumerator HarborRevisionTwoAlternateDrivingGate()
+    {
+        CourseDefinition harbor = CourseDefinition.RedesignedDocks;
+        yield return LoadScene(TimeTrial.MenuScenePath);
+        trial.StartCircuit(harbor);
+        yield return new WaitUntil(() => trial.Rules.Phase == TrialPhase.Racing);
+        // The main route acceptance covers the common opening sectors. Bring the real kart to the
+        // Water Lane gate, then use the controller through the merge and Freight Tunnel gate.
+        for (int gate = 0; gate <= 2; gate++)
+        {
+            StageGate(trial.KartBody, trial.Rules, harbor.Gates[gate], 0f);
+            yield return new WaitForFixedUpdate();
+        }
+        Assert.That(trial.Rules.NextGate, Is.EqualTo(3));
+        yield return DriveHarborLap(harbor, 1, true, fromBranchApproach: true);
+        Debug.Log($"Harbor pilings approach through the shared tunnel gate: {trial.Rules.Elapsed:F2}s");
+    }
+
+    /// <summary>Measures a sampled loop in scene metres, including the closing segment.</summary>
+    private static float LoopLength(CourseDefinition circuit)
+    {
+        Vector3[] line = TrialCourse.DrivingLine(circuit, false);
+        float length = 0f;
+        for (int i = 0; i < line.Length; i++)
+            length += Vector3.Distance(line[i], line[(i + 1) % line.Length]);
+        return length;
+    }
+
+    /// <summary>Uses stick and pedals to complete one lap, observing physical passage on each deck.</summary>
+    private IEnumerator DriveHarborLap(CourseDefinition harbor, int lap, bool alternate,
+        bool fromBranchApproach = false, System.Action step = null)
+    {
+        Vector3[] line = TrialCourse.DrivingLine(harbor, alternate);
+        int segment = 0;
+        if (fromBranchApproach)
+        {
+            Vector3 start = trial.KartBody.position;
+            for (int i = 1; i < line.Length; i++)
+                if ((line[i] - start).sqrMagnitude < (line[segment] - start).sqrMagnitude)
+                    segment = i;
+        }
+        int placement = trial.PlayerKart.PlacementVersion;
+        double deadline = trial.Rules.Elapsed + 100;
+        bool bridge = false, water = false, under = false, branch = false, exit = false;
+        while (trial.Rules.Laps < lap && trial.Rules.Elapsed < deadline &&
+            (!fromBranchApproach || trial.Rules.LastGate != 3))
+        {
+            Rigidbody body = trial.KartBody;
+            Vector3 position = body.position - Vector3.up * 0.58f;
+            for (int i = 0; i < 8 && segment < line.Length - 1; i++)
+            {
+                Vector3 vertex = line[segment + 1];
+                Vector3 tangent = line[(segment + 2) % line.Length] - line[segment];
+                if (Vector3.Dot(position - vertex, tangent) < 0f) break;
+                segment++;
+            }
+            Vector3 from = line[segment], next = line[(segment + 1) % line.Length];
+            Vector3 edge = next - from;
+            Vector3 target = Vector3.Lerp(from, next,
+                Mathf.Clamp01(Vector3.Dot(position - from, edge) / edge.sqrMagnitude));
+            float look = 11f;
+            int ahead = segment;
+            while (Vector3.Distance(target, next) < look)
+            {
+                look -= Vector3.Distance(target, next);
+                target = next;
+                next = line[(++ahead + 1) % line.Length];
+            }
+            target = Vector3.MoveTowards(target, next, look);
+            Vector3 aim = target - position;
+            aim.y = 0f;
+            Vector3 forward = body.rotation * Vector3.forward;
+            float angle = Vector3.SignedAngle(forward, aim, Vector3.up);
+            float speed = trial.PlayerKart.ForwardSpeed;
+            Vector3 tangentAhead = next - line[ahead % line.Length];
+            tangentAhead.y = 0f;
+            float turn = Mathf.Max(Mathf.Abs(angle), Vector3.Angle(forward, tangentAhead) * 0.8f);
+            float desired = Mathf.Lerp(25f, 8f, turn / 36f);
+            if (Mathf.Abs(target.y - from.y) > 0.75f)
+                desired = Mathf.Min(desired, 15f);
+            Pad(new GamepadState
+            {
+                leftStick = new Vector2(Mathf.Clamp(angle / 28f, -1, 1), 0),
+                rightTrigger = Mathf.Clamp01(desired / 25f + (desired - speed) * 0.2f),
+                leftTrigger = speed > desired + 0.8f ? 0.75f : 0
+            });
+            if (trial.PlayerKart.Grounded)
+            {
+                bridge |= position.y > 16f;
+                water |= Mathf.Abs(position.y - HarborRoute.WaterHeight) < 0.28f && position.z > 105f;
+                under |= position.y < -8f;
+                branch |= Vector3.Distance(position, HarborRoute.Branch[2].Center) < 9f;
+                exit |= under && position.y > -0.25f;
+            }
+            if (step == null)
+                yield return new WaitForFixedUpdate();
+            else
+                step();
+            Assert.That(trial.PlayerKart.PlacementVersion, Is.EqualTo(placement),
+                $"Recovery at segment {segment} near {position}.");
+        }
+        Pad(default);
+        if (fromBranchApproach)
+            Assert.That(trial.Rules.LastGate, Is.EqualTo(3), "The alternate must reach the shared tunnel gate after the merge.");
+        else
+            Assert.That(trial.Rules.Laps, Is.EqualTo(lap),
+                $"Harbor lap {lap}, sample {segment}/{line.Length}, kart {trial.KartBody.position}, " +
+                $"speed {trial.PlayerKart.ForwardSpeed:F2}, heading {trial.KartBody.rotation.eulerAngles.y:F1}, gate {trial.Rules.NextGate}");
+        Assert.That(water && under && (fromBranchApproach || bridge && exit), Is.True,
+            $"bridge={bridge}, water={water}, under={under}, exit={exit}");
+        Assert.That(branch, Is.EqualTo(alternate), "The kart must drive the selected route through the merge.");
+    }
+
     /// <summary>Drives both Rustrail routes, then verifies record isolation, ghost replay and shortcut reset.</summary>
     [UnityTest, Timeout(180000)]
     public IEnumerator VirtualGamepadCompletesRustrailSwitchbackCrossingSwitchback()
@@ -444,10 +632,10 @@ public sealed class TimeTrialPlayTests
         var otherRecords = new System.Collections.Generic.Dictionary<string, byte[]>();
         foreach (CourseDefinition circuit in CourseDefinition.All)
         {
-            if (circuit == CourseDefinition.Rustrail)
+            if (circuit.Id == CourseDefinition.Rustrail.Id)
                 continue;
             SeedGhost(circuit);
-            string path = Path.Combine(recordDirectory, circuit.Id + "-r1.json");
+            string path = Path.Combine(recordDirectory, $"{circuit.Id}-r{circuit.Revision}.json");
             otherRecords.Add(path, File.ReadAllBytes(path));
         }
         yield return SelectRustrail();
@@ -509,12 +697,12 @@ public sealed class TimeTrialPlayTests
         AssertCrossing("CLOSING", false);
     }
 
-    /// <summary>Opens Rustrail through the startup menu with the virtual gamepad.</summary>
+    /// <summary>Opens the legacy Rustrail fixture for the exact-position crossing checks.</summary>
     private IEnumerator SelectRustrail()
     {
         yield return LoadScene(TimeTrial.MenuScenePath);
         yield return PickCircuit(CourseDefinition.Rustrail);
-        yield return Activate("Start Race");
+        trial.StartCircuit(CourseDefinition.Rustrail);
         Assert.That(trial.Circuit, Is.SameAs(CourseDefinition.Rustrail));
     }
 
@@ -1495,9 +1683,14 @@ public sealed class TimeTrialPlayTests
     private IEnumerator SelectQuickRace(CourseDefinition target)
     {
         yield return LoadScene(TimeTrial.MenuScenePath);
-        yield return PickCircuit(target);
-        yield return Activate("Quick Race");
-        yield return Activate("Start Race");
+        if (System.Array.IndexOf(CourseDefinition.AllCircuits, target) < 0)
+            trial.StartCircuit(target, quickRace: true);
+        else
+        {
+            yield return PickCircuit(target);
+            yield return Activate("Quick Race");
+            yield return Activate("Start Race");
+        }
         Assert.That(trial.Circuit, Is.SameAs(target));
         Assert.That(trial.Rival, Is.Not.Null);
         Assert.That(trial.KartBody.position, Is.EqualTo(trial.Circuit.Start + Vector3.back * 1.6f));
@@ -1851,7 +2044,7 @@ public sealed class TimeTrialPlayTests
         Assert.That(trial, Is.Not.Null);
     }
 
-    /// <summary>Exercises the new ridge route and its versioned ghost through the normal race UI.</summary>
+    /// <summary>Exercises the retained revision 2 ridge route and its versioned ghost, started directly.</summary>
     [UnityTest, Timeout(240000)]
     public IEnumerator CyberGraveRevisionTwoControllerAndRivals() => DriveRedesignedCircuit(CourseDefinition.CyberGrave);
 
@@ -1873,8 +2066,8 @@ public sealed class TimeTrialPlayTests
         File.WriteAllText(oldPath, oldRecord);
 
         yield return LoadScene(TimeTrial.MenuScenePath);
-        yield return PickCircuit(circuit);
-        yield return Activate("Start Race");
+        // Race Setup now serves the stage 3 layout, so the retained revision 2 layout starts directly.
+        trial.StartCircuit(circuit);
         Assert.That(trial.Circuit, Is.SameAs(circuit));
         yield return new WaitUntil(() => trial.Rules.Phase == TrialPhase.Racing);
         int[] sectorFrames = new int[2], groundedFrames = new int[2];
@@ -1926,9 +2119,8 @@ public sealed class TimeTrialPlayTests
         Assert.That(trial.KartBody.position.z, Is.EqualTo(circuit.Respawn(2).Position.z).Within(0.1f));
 
         yield return LoadScene(TimeTrial.MenuScenePath);
-        yield return PickCircuit(circuit);
-        yield return Activate("Quick Race");
-        yield return Activate("Start Race");
+        // The menu serves the stage 3 layout, so the retained layout's Quick Race starts directly.
+        trial.StartCircuit(circuit, quickRace: true);
         Assert.That(trial.Circuit, Is.SameAs(circuit));
         Assert.That(trial.ItemsEnabled, Is.True);
         Assert.That(trial.PlayerKarts.Length + trial.AiRivals.Count, Is.EqualTo(10));

@@ -73,3 +73,47 @@ test('raceRelay creates rooms, joins peers, starts race, and relays kart state',
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+/** Verifies compatibility is checked before the joining peer leaves its current room. */
+test('raceRelay admits matching layouts and keeps mismatched guests in their current room', { timeout: 5000 }, async () => {
+  const server = http.createServer();
+  attachRaceRelay(server);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const url = `ws://127.0.0.1:${server.address().port}/ws/race`;
+  const host = await openSocket(url);
+  const guest = await openSocket(url);
+  try {
+    // Install the response listener before sending so even a local relay cannot race it.
+    function request(socket, message) {
+      const response = nextMessage(socket);
+      socket.send(JSON.stringify(message));
+      return response;
+    }
+    const harbor = await request(host, { type: 'create', circuit: 'stratos-docks', revision: 2 });
+    const previous = await request(guest, { type: 'create', circuit: 'little-tokyo-skyport' });
+    assert.equal(harbor.revision, 2);
+    assert.equal(previous.revision, 1);
+    for (const layouts of [undefined, { 'stratos-docks': 1 }, { 'little-tokyo-skyport': 1 }]) {
+      const rejected = await request(guest, { type: 'join', code: harbor.code, layouts });
+      assert.equal(rejected.type, 'error');
+      assert.match(rejected.error, /layout mismatch/i);
+    }
+    const stillHost = await request(guest, { type: 'start' });
+    assert.equal(stillHost.type, 'started');
+    assert.equal(stillHost.code, previous.code);
+
+    const broadcast = nextMessage(host);
+    const valid = await request(guest, {
+      type: 'join', code: harbor.code, layouts: { 'little-tokyo-skyport': 1, 'stratos-docks': 2 }
+    });
+    assert.equal(valid.type, 'joined');
+    assert.equal(valid.circuit, 'stratos-docks');
+    assert.equal(valid.revision, 2);
+    assert.equal(valid.peers.length, 2);
+    assert.equal((await broadcast).type, 'peer_joined');
+  } finally {
+    host.close();
+    guest.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

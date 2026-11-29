@@ -1,15 +1,28 @@
 Shader "Drift Circuit/Harbor Water"
 {
+    Properties
+    {
+        _Opacity ("Opacity", Range(0, 1)) = 1
+        [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Source Blend", Float) = 1
+        [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Destination Blend", Float) = 0
+        [Toggle] _WriteDepth ("Write Depth", Float) = 1
+    }
     SubShader
     {
         Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" }
         Pass
         {
+            Blend [_SrcBlend] [_DstBlend]
+            ZWrite [_WriteDepth]
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+            CBUFFER_START(UnityPerMaterial)
+                float _Opacity;
+            CBUFFER_END
 
             struct Varyings
             {
@@ -38,7 +51,9 @@ Shader "Drift Circuit/Harbor Water"
                 half shallows = 1 - smoothstep(1, 15, shore);
                 half3 color = lerp(half3(0.045, 0.159, 0.222), half3(0.065, 0.228, 0.255), shallows);
                 color += ripple * half3(0.055, 0.075, 0.082);
-                return half4(lerp(unity_FogColor.rgb, color, exp2(-pow(waterDistance * unity_FogParams.x, 2))), 1);
+                // The new harbor lets a near-surface chase camera see the kart through the water.
+                half opacity = lerp(_Opacity, 1, smoothstep(12, 105, waterDistance));
+                return half4(lerp(unity_FogColor.rgb, color, exp2(-pow(waterDistance * unity_FogParams.x, 2))), opacity);
             }
             ENDHLSL
         }

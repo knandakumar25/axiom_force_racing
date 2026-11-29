@@ -30,6 +30,7 @@ namespace DriftCircuit
             public string type;
             public string code;
             public string circuit;
+            public int revision;
             public string driverId;
             public string error;
             public int peerId;
@@ -57,6 +58,7 @@ namespace DriftCircuit
         public bool IsConnected => socket?.State == WebSocketState.Open;
         public string RoomCode { get; private set; }
         public string RoomCircuit { get; private set; }
+        public int RoomRevision { get; private set; }
         public int LocalPeerId { get; private set; }
         public string StatusText { get; private set; } = "Online: Disconnected";
         public int PeerCount { get; private set; }
@@ -72,19 +74,24 @@ namespace DriftCircuit
             relayUri = new Uri(url);
         }
 
-        public async Task<bool> HostRoomAsync(string circuitId, string driverId, string name)
+        /// <summary>Hosts the selected circuit at the revision this build actually loads.</summary>
+        public async Task<bool> HostRoomAsync(CourseDefinition circuit, string driverId, string name)
         {
             if (!await EnsureConnectedAsync())
                 return false;
-            await SendJsonAsync($"{{\"type\":\"create\",\"circuit\":\"{Escape(circuitId)}\",\"driverId\":\"{Escape(driverId)}\",\"name\":\"{Escape(name)}\"}}");
+            await SendJsonAsync($"{{\"type\":\"create\",\"circuit\":\"{Escape(circuit.Id)}\",\"revision\":{circuit.Revision},\"driverId\":\"{Escape(driverId)}\",\"name\":\"{Escape(name)}\"}}");
             return true;
         }
 
+        /// <summary>Supplies every installed layout so the relay can check compatibility by room code.</summary>
         public async Task<bool> JoinRoomAsync(string code, string driverId, string name)
         {
             if (string.IsNullOrWhiteSpace(code) || !await EnsureConnectedAsync())
                 return false;
-            await SendJsonAsync($"{{\"type\":\"join\",\"code\":\"{Escape(code.Trim().ToUpperInvariant())}\",\"driverId\":\"{Escape(driverId)}\",\"name\":\"{Escape(name)}\"}}");
+            string[] entries = Array.ConvertAll(CourseDefinition.AllCircuits, circuit =>
+                $"\"{Escape(circuit.Id)}\":{circuit.Revision}");
+            string layouts = string.Join(",", entries);
+            await SendJsonAsync($"{{\"type\":\"join\",\"code\":\"{Escape(code.Trim().ToUpperInvariant())}\",\"layouts\":{{{layouts}}},\"driverId\":\"{Escape(driverId)}\",\"name\":\"{Escape(name)}\"}}");
             return true;
         }
 
@@ -109,8 +116,16 @@ namespace DriftCircuit
                 {
                     case "created":
                     case "joined":
+                        if (!AcceptLayout(msg))
+                        {
+                            // An older relay may have accepted this request before reporting its implicit layout.
+                            DisconnectSync();
+                            while (incoming.TryDequeue(out _)) { }
+                            return false;
+                        }
                         RoomCode = msg.code;
                         RoomCircuit = msg.circuit;
+                        RoomRevision = LayoutRevision(msg);
                         LocalPeerId = msg.peerId;
                         roomPeers.Clear();
                         remotes.Clear();
@@ -135,7 +150,8 @@ namespace DriftCircuit
                         StatusText = $"Room {RoomCode} ({PeerCount} racer{(PeerCount == 1 ? "" : "s")})";
                         break;
                     case "started":
-                        if (msg.code != RoomCode)
+                        if (msg.code != RoomCode || !AcceptLayout(msg) || msg.circuit != RoomCircuit ||
+                            LayoutRevision(msg) != RoomRevision)
                             break;
                         RoomCircuit = msg.circuit;
                         RaceStarted = true;
@@ -163,6 +179,19 @@ namespace DriftCircuit
                 }
             }
             return started;
+        }
+
+        /// <summary>Interprets missing revisions as the frozen pre-negotiation layouts.</summary>
+        private static int LayoutRevision(WireMessage message) => message.revision != 0 ? message.revision :
+            message.circuit is "cyber-grave-circuit" or "apex-bastion-descent" ? 2 : 1;
+
+        /// <summary>Rejects a room accepted by an older relay when its layout cannot be verified.</summary>
+        private bool AcceptLayout(WireMessage message)
+        {
+            CourseDefinition definition = Array.Find(CourseDefinition.AllCircuits, circuit => circuit.Id == message.circuit);
+            if (definition != null && definition.Revision == LayoutRevision(message)) return true;
+            StatusText = "Online: Circuit layout mismatch. Update the game and race relay.";
+            return false;
         }
 
         private async Task<bool> EnsureConnectedAsync()
@@ -233,6 +262,10 @@ namespace DriftCircuit
             socket?.Dispose();
             socket = null;
             RoomCode = null;
+            RoomCircuit = null;
+            RoomRevision = 0;
+            LocalPeerId = 0;
+            PeerCount = 0;
             RaceStarted = false;
             roomPeers.Clear();
             remotes.Clear();

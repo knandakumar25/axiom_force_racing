@@ -3,6 +3,11 @@ import { createHash, randomBytes } from 'node:crypto';
 const WS_MAGIC = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
+/** Builds predating layout negotiation support the revisions that shipped before it. */
+function legacyRevision(circuit) {
+  return circuit === 'cyber-grave-circuit' || circuit === 'apex-bastion-descent' ? 2 : 1;
+}
+
 function encodeFrame(opcode, payloadBuffer) {
   const len = payloadBuffer.length;
   let header;
@@ -75,6 +80,12 @@ export function attachRaceRelay(server, { path = '/ws/race' } = {}) {
     if (!msg || typeof msg.type !== 'string') return;
 
     if (msg.type === 'create') {
+      const circuit = String(msg.circuit || 'tokyo');
+      const revision = msg.revision ?? legacyRevision(circuit);
+      if (!Number.isSafeInteger(revision) || revision < 1) {
+        sendJson(peer.socket, { type: 'error', error: 'Invalid circuit layout revision' });
+        return;
+      }
       leaveRoom(peer);
       const code = makeRoomCode(rooms);
       peer.name = String(msg.name || `Racer ${peer.id}`).slice(0, 24);
@@ -82,7 +93,8 @@ export function attachRaceRelay(server, { path = '/ws/race' } = {}) {
       peer.roomCode = code;
       const room = {
         code,
-        circuit: String(msg.circuit || 'tokyo'),
+        circuit,
+        revision,
         hostId: peer.id,
         started: false,
         peers: new Map([[peer.id, peer]])
@@ -93,6 +105,7 @@ export function attachRaceRelay(server, { path = '/ws/race' } = {}) {
         code,
         peerId: peer.id,
         circuit: room.circuit,
+        revision: room.revision,
         peers: [{ id: peer.id, name: peer.name, driverId: peer.driverId }]
       });
       return;
@@ -103,6 +116,16 @@ export function attachRaceRelay(server, { path = '/ws/race' } = {}) {
       const room = rooms.get(code);
       if (!room) {
         sendJson(peer.socket, { type: 'error', error: 'Room not found' });
+        return;
+      }
+      // A code can target a different circuit from the guest's Race Setup selection.
+      const supported = msg.layouts === undefined ? legacyRevision(room.circuit) :
+        (msg.layouts && Object.hasOwn(msg.layouts, room.circuit) ? msg.layouts[room.circuit] : null);
+      if (supported !== room.revision) {
+        sendJson(peer.socket, {
+          type: 'error',
+          error: 'Circuit layout mismatch. Update both games to the same layout before joining.'
+        });
         return;
       }
       if (room.peers.size >= 10) {
@@ -122,6 +145,7 @@ export function attachRaceRelay(server, { path = '/ws/race' } = {}) {
         code,
         peerId: peer.id,
         circuit: room.circuit,
+        revision: room.revision,
         peers: peerList
       });
       for (const other of room.peers.values()) {
@@ -147,6 +171,7 @@ export function attachRaceRelay(server, { path = '/ws/race' } = {}) {
           type: 'started',
           code: room.code,
           circuit: room.circuit,
+          revision: room.revision,
           peers: peerList
         });
       }

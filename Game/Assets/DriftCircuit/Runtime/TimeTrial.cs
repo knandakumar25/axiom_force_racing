@@ -55,6 +55,7 @@ namespace DriftCircuit
         private TrialHud hud;
         private Transform chaseCamera, chaseCamera2;
         private Transform[] chaseCameras = System.Array.Empty<Transform>();
+        private HarborCamera[] harborCameras;
         private float previousTimeScale;
         private float shownGo;
         private bool ownsPause;
@@ -137,7 +138,7 @@ namespace DriftCircuit
         }
 
         /// <summary>Creates a solo time trial, 10-racer Quick Race, 2-4P split-screen race, or online race.</summary>
-        private void StartCircuit(CourseDefinition definition, bool quickRace = false, bool online = false, int players = 1)
+        internal void StartCircuit(CourseDefinition definition, bool quickRace = false, bool online = false, int players = 1)
         {
             if (Rules != null) return;
             onlineStartPending = false;
@@ -172,10 +173,10 @@ namespace DriftCircuit
             remoteKarts.Clear();
 
             bool spawnField = quickRace || activePlayers > 1 || online;
-            bool enableItems = (quickRace || activePlayers > 1) && definition != CourseDefinition.Rustrail && definition != CourseDefinition.Foundry;
+            bool enableItems = (quickRace || activePlayers > 1) && RelayBoostPickups.GatesFor(definition).Length > 0;
             if (enableItems)
             {
-                bool randomPool = definition != CourseDefinition.Docks;
+                bool randomPool = definition.Id != CourseDefinition.Docks.Id;
                 playerPool = randomPool ? new ItemPool(1337) : null;
                 rivalPool = randomPool ? new ItemPool(7331) : null;
                 playerPickups = new RelayBoostPickups(definition, playerPool);
@@ -257,6 +258,7 @@ namespace DriftCircuit
             player2Kart = null;
             chaseCamera = chaseCamera2 = null;
             chaseCameras = System.Array.Empty<Transform>();
+            harborCameras = null;
             RaceResult = null;
             ghost = null;
             comparison = null;
@@ -307,7 +309,7 @@ namespace DriftCircuit
         internal async void HostOnlineRoom()
         {
             CourseDefinition definition = SetupCircuits[SelectedCircuitIndex];
-            await netClient.HostRoomAsync(definition.Id, P1Driver.Id, saveStore.IsSignedIn ? saveStore.Username : P1Driver.DisplayName);
+            await netClient.HostRoomAsync(definition, P1Driver.Id, saveStore.IsSignedIn ? saveStore.Username : P1Driver.DisplayName);
         }
 
         internal async void JoinOnlineRoom(string code)
@@ -335,7 +337,7 @@ namespace DriftCircuit
         private void EnterOnlineRace()
         {
             CourseDefinition definition = System.Array.Find(CourseDefinition.AllCircuits, c => c.Id == netClient.RoomCircuit);
-            if (definition != null)
+            if (definition != null && definition.Revision == netClient.RoomRevision)
                 StartCircuit(definition, online: true);
         }
 
@@ -707,7 +709,7 @@ namespace DriftCircuit
             TrialKart activeOther = playerKarts.Length >= 2 && playerRules[1].Phase == TrialPhase.Racing
                 ? player2Kart
                 : (aiRivals.Count > 0 && aiReady[0] ? aiRivals[0].Kart : null);
-            course.UpdateCrossing(Rules.Elapsed, kart, activeOther);
+            course.UpdateCrossing(Rules.Elapsed, playerKarts, aiRivals);
 
             bool p1Trailing = activeOther != null && ((playerKarts.Length >= 2 &&
                 (Rules.Laps * 10 + Rules.NextGate) < (player2Rules.Laps * 10 + player2Rules.NextGate))
@@ -842,8 +844,11 @@ namespace DriftCircuit
             for (int p = 0; p < chaseCameras.Length && p < playerKarts.Length; p++)
             {
                 if (chaseCameras[p] && playerKarts[p] != null)
+                {
                     UpdateCamera(chaseCameras[p], playerKarts[p].Body.transform.position,
-                        playerKarts[p].Body.transform.forward, blend);
+                        playerKarts[p].Body.transform.forward, blend, Circuit.RouteBounds.HasValue);
+                    harborCameras?[p].SampleWaterHeight();
+                }
             }
         }
 
@@ -945,7 +950,7 @@ namespace DriftCircuit
                         Physics.IgnoreCollision(rivalCollider, player.Body.GetComponent<Collider>(), true);
                 }
             }
-            course.UpdateCrossing(Rules.Elapsed, kart, playerKarts.Length >= 2 ? player2Kart : Rival?.Kart);
+            course.UpdateCrossing(Rules.Elapsed, playerKarts, aiRivals);
             ghost?.Refresh(null, 0, 0, false);
             course.ShowExpected(0);
         }
@@ -967,18 +972,28 @@ namespace DriftCircuit
         }
 
         /// <summary>Eases toward the chase position and draws it in if a barrier blocks the view.</summary>
-        private static void UpdateCamera(Transform cam, Vector3 position, Vector3 forward, float blend)
+        private static void UpdateCamera(Transform cam, Vector3 position, Vector3 forward, float blend,
+            bool checkSmoothedPath = false)
         {
             if (!cam) return;
             Vector3 focus = position + forward * 3.4f + Vector3.up * 0.6f;
             Vector3 desired = position - forward * 8.8f + Vector3.up * 5.8f;
+            desired = ClipChaseView(focus, desired);
+            Vector3 smoothed = Vector3.Lerp(cam.position, desired, blend);
+            // Smoothing can cross a roof even when its two endpoints are clear.
+            cam.position = checkSmoothedPath ? ClipChaseView(focus, smoothed) : smoothed;
+            cam.rotation = Quaternion.Slerp(cam.rotation,
+                Quaternion.LookRotation(focus - cam.position), blend);
+        }
+
+        /// <summary>Retracts a chase position before the nearest solid obstruction.</summary>
+        private static Vector3 ClipChaseView(Vector3 focus, Vector3 desired)
+        {
             Vector3 offset = desired - focus;
             if (Physics.SphereCast(focus, 0.28f, offset.normalized, out RaycastHit hit,
                     offset.magnitude, 1 << 0, QueryTriggerInteraction.Ignore))
-                desired = focus + offset.normalized * Mathf.Max(0.65f, hit.distance - 0.25f);
-            cam.position = Vector3.Lerp(cam.position, desired, blend);
-            cam.rotation = Quaternion.Slerp(cam.rotation,
-                Quaternion.LookRotation(focus - cam.position), blend);
+                return focus + offset.normalized * Mathf.Max(0.65f, hit.distance - 0.25f);
+            return desired;
         }
 
         /// <summary>Creates the shared kart physics and applies the selected driver's visual model.</summary>
@@ -1013,7 +1028,7 @@ namespace DriftCircuit
             {
                 BuildPrimitiveKart(driver, obj.transform, lights);
             }
-            return new TrialKart(body, collider, driver);
+            return new TrialKart(body, collider, driver, Circuit.RouteBounds);
         }
 
         /// <summary>Mounts two tail lamps on the fitted body's rear edge with the driver's accent color.</summary>
@@ -1131,6 +1146,9 @@ namespace DriftCircuit
         {
             course.Environment.ApplyLighting();
             chaseCameras = new Transform[activePlayers];
+            float? waterHeight = Circuit == CourseDefinition.RedesignedDocks ? HarborRoute.WaterHeight : Circuit.Design?.WaterHeight;
+            int waterMask = waterHeight.HasValue ? HarborCamera.BuildVolume(raceRoot.transform, owned) : 0;
+            harborCameras = waterHeight.HasValue ? new HarborCamera[activePlayers] : null;
             Rect[] rects = activePlayers switch
             {
                 2 => new[] { new Rect(0f, 0f, 0.5f, 1f), new Rect(0.5f, 0f, 0.5f, 1f) },
@@ -1151,6 +1169,11 @@ namespace DriftCircuit
                 cam.nearClipPlane = 0.15f;
                 cam.farClipPlane = 580f;
                 cam.rect = rects[p];
+                if (waterHeight.HasValue)
+                {
+                    harborCameras[p] = view.AddComponent<HarborCamera>();
+                    harborCameras[p].Configure(cam, waterMask, waterHeight.Value, course.Environment.WaterRegion);
+                }
                 if (p == 0)
                     view.AddComponent<AudioListener>();
             }

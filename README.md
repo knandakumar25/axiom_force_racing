@@ -6,18 +6,18 @@ The offline time trial runs for three laps on any of these circuits.
 
 | Circuit | Routes |
 | --- | --- |
-| Little Tokyo–Skyport | Market and Skyport loop or maintenance shortcut |
-| Concrete Wards Viaduct | Viaduct boulevard or service tunnel |
-| Stratos Docks | Inland loading-yard bend or narrow quay shortcut |
-| Rustrail Junction | Always-open switchback or timed rail crossing |
-| Foundry Forge (Skyline Cup) | Banked factory loop or timed bypass gate |
-| Cyber Grave Circuit (Skyline Cup) | Salvage-yard hairpin or jump ramp |
-| Spire Outer Hull (Skyline Cup) | Rising spiral hull or lower transfer ramp |
-| Apex Bastion Descent (Skyline Cup) | Fortress climb and high line or inner descent |
+| Little Tokyo–Skyport | Market streets, an elevated transit bridge, the terminal and a baggage tunnel, with an apron service road |
+| Concrete Wards Viaduct | Upper viaduct, drainage switchbacks and a shallow floodway, with a covered service tunnel |
+| Stratos Docks | Loading yards, the harbor bridge, a marked water lane and a flooded freight tunnel, with a pilings branch |
+| Rustrail Junction | Hillside switchbacks, a trestle and a rail cutting, with a timed crossing |
+| Foundry Forge (Skyline Cup) | Furnace yards, a casting bridge, an uphill service cut and a machinery tunnel, with a factory bypass |
+| Cyber Grave Circuit (Skyline Cup) | Stacked salvage yards, a banked exposed ridge and a flooded salvage trench, with a ridge ramp |
+| Spire Outer Hull (Skyline Cup) | A climbing sweep, an open-air transfer bridge and a transit bore beneath it, with a lower transfer ramp |
+| Apex Bastion Descent (Skyline Cup) | A mountainside climb, the fortress ridge and an outer descent through a rock tunnel, with the inner descent |
 
-Stratos Docks opens eastbound on a flat waterfront straight. Follow East Pier through the loading-yard chicane, take the westbound back straight to Quay Approach, then choose a route to the shared finish. Cross-road stripes mark the chicane braking zone. Amber dashes lead to the quay entrance.
+Stratos Docks starts on the quay and returns to it after the submerged freight tunnel. Cyan lights mark the water lane and amber marks the pilings branch and tunnel portal. The bridge passes above the dive. The chase cameras apply underwater color individually in Local Split.
 
-Rustrail Junction is the final City Cup circuit. Follow Rail Yard, Signal Approach, and Crossing Approach before choosing the left-hand switchback or the right-hand crossing. From GO, the crossing repeats a 24-second cycle. **OPEN** lasts 12 seconds, **CLOSING** warns for 3 seconds while the lane is still passable, and **CLOSED** lasts through the end of the cycle. The barrier waits for either active kart occupying its path. Pausing freezes the timer, Retry opens the crossing for a new attempt, and Reset returns to the last checkpoint without restarting the cycle.
+Rustrail Junction is the final City Cup circuit. Follow the trestle into the rail cutting before choosing the left-hand switchback or right-hand crossing. From GO, the crossing repeats a 24-second cycle. **OPEN** lasts 12 seconds, **CLOSING** warns for 3 seconds while the lane is still passable, and **CLOSED** lasts through the end of the cycle. Occupancy delays closure. Pausing freezes the timer, Retry opens the crossing for a new attempt, and Reset returns to the last checkpoint without restarting the cycle.
 
 ## Play
 
@@ -30,7 +30,7 @@ Open `Assets/DriftCircuit/Scenes/TrackSelect.unity` in Unity and enter Play Mode
 
 The UI uses the Regular and Bold cuts of Chakra Petch by Cadson Demak. The fonts ship with their SIL Open Font License. [Font source](https://github.com/google/fonts/tree/main/ofl/chakrapetch) · [License](Game/Assets/DriftCircuit/Resources/Fonts/OFL.txt)
 
-Little Tokyo–Skyport and Concrete Wards Viaduct Quick Races use a seeded random item pool across three `ITEM GATE` planes per circuit, weighted toward `Relay Boost` and `Slipstream Link` when trailing. Stratos Docks keeps its six named item gates. Rustrail Junction Quick Race is item-free. The Docks rival follows the loading-yard route. On Rustrail, the rival decides once per approach at z = 32, before the fork. It takes the crossing only when the scheduled opening leaves enough time to clear the whole kart at 6 m/s plus a one-second margin and the player is clear of the crossing approach. Otherwise it commits to the switchback. A rival delayed after committing waits behind a closed barrier without triggering stuck recovery. Either kart can defer closure while occupying the barrier. If the normal reset spot is occupied, the kart tries either side and waits if both are occupied. The race clock and completed checkpoints carry through a reset.
+Little Tokyo–Skyport and Concrete Wards Viaduct Quick Races use a seeded random item pool across three `ITEM GATE` planes per circuit, weighted toward `Relay Boost` and `Slipstream Link` when trailing. Stratos Docks keeps six named item gates. Rustrail Junction Quick Race is item-free. The Docks rival follows the main route. On Rustrail, the rival decides once per approach before the fork. It takes the crossing when the scheduled opening leaves enough time to clear the whole kart at 6 m/s plus a one-second margin and the player is clear of the crossing approach. A rival delayed after committing waits behind a closed barrier without triggering stuck recovery. If the normal reset spot is occupied, the kart tries either side and waits if both are occupied. The race clock and completed checkpoints carry through a reset.
 
 | Action | Keyboard | Gamepad |
 | --- | --- | --- |
@@ -55,11 +55,11 @@ In Local Split, P1 uses WASD or the gamepad. The other local slots use the keybo
 
 Hold drift around a turn for half a second while moving forward, then release to use a one-second boost. Drive through the highlighted gates in order. Reset returns the kart to the last valid checkpoint while the clock keeps running. Pause initially focuses **Resume**. Results initially focus **Retry**, which starts another attempt on the same circuit. **Track Select** returns to your Race Setup from either screen. Mouse clicks also work on menu buttons.
 
-In **Stratos Docks Quick Race**, each kart holds one item: **Relay Boost**, **Flux Ribbon**, **Pulse Shield**, **Signal Tap**, or **Slipstream Link**. Press E or the gamepad's west face button to use it. Both Relay gates remain; the westbound back straight has a cyan Shield gate at x=60 and a magenta Ribbon gate at x=-20; and the eastbound straight adds an amber Signal Tap gate at x=-20 and a green Slipstream Link gate at x=50. Each labelled, non-solid gate grants an item once per kart per valid lap. A full slot preserves its item and spends that gate's allowance. Invalid use keeps the item.
+In **Stratos Docks Quick Race**, each kart holds one item: **Relay Boost**, **Flux Ribbon**, **Pulse Shield**, **Signal Tap**, or **Slipstream Link**. Press E or the gamepad's west face button to use it. Relay gates sit on the quay straight and the harbor bridge. Shield and Ribbon are on the bridge, and Signal Tap and Slipstream Link are on the quay. Each labelled, non-solid gate grants an item once per kart per valid lap. A full slot preserves its item and spends that gate's allowance. Invalid use keeps the item.
 
 Signal Tap fires a visible 48 m/s straight-ahead pulse with no tracking up to 45 metres. The first grounded opponent it reaches suffers one second of reduced forward acceleration (`5.5 m/s²` instead of `13 m/s²`), followed by 1.5 seconds of immunity; steering, braking, and active boost remain available, and Pulse Shield absorbs the hit. Slipstream Link opens a four-second link window that grants draft assist (`30 m/s` target speed, `21 m/s²` acceleration) while holding a grounded, non-braking line `3–28` metres behind the opponent within `±2.2` metres laterally and `20°` of heading; leaving the draft cone immediately drops the assist.
 
-Relay Boost retains its one-second, 34 m/s boost and requires grounded forward movement above 4 m/s without braking. Ribbon has the same movement requirement, plus alignment within 5° on a shared straight. Allowed drops are eastbound at z=-64, x=-50 to -20 or 20 to 50, and westbound at z=62, x=-40 to 30, within 4.5 metres of the centre. Drops also require the whole patch to stay 12 metres clear of checkpoints, grids and recovery positions. The striped 3×4-metre patch lands 3.8 metres behind, arms after 0.4 seconds and expires after six seconds. Each kart owns at most one live patch and is immune to its own. A grounded opponent crossing it loses lateral grip for one second, including during drift; steering, braking and boost remain available. Grip recovery grants 1.5 seconds of immunity. Each patch can affect an opponent only once, including contacts made during immunity.
+Relay Boost retains its one-second, 34 m/s boost and requires grounded forward movement above 4 m/s without braking. Ribbon has the same movement requirement, plus alignment within 5° on a shared straight. On Docks, use the quay straight or the level part of the bridge. Drops require the whole patch to stay 12 metres clear of checkpoints, grids and recovery positions. The striped 3×4-metre patch lands 3.8 metres behind, arms after 0.4 seconds and expires after six seconds. Each kart owns at most one live patch and is immune to its own. A grounded opponent crossing it loses lateral grip for one second, including during drift. Steering, braking and boost remain available. Grip recovery grants 1.5 seconds of immunity. Each patch can affect an opponent only once, including contacts made during immunity.
 
 Shield can activate while stationary or braking. Its cyan outline lasts three seconds and absorbs one ribbon hit, then grants 1.5 seconds of immunity. It does not cure grip loss already in progress; trying another Shield while protected keeps the held item. The HUD separates the item/binding, active boost, Shield, grip loss and immunity timers, with a one-second incoming-ribbon warning. Pause freezes every timer. Recovery preserves inventory and pickup history, clears active effects and owned patches, and grants 1.5 seconds of immunity; Retry and Track Select clear all item state.
 
@@ -120,9 +120,26 @@ The generated URP materials and prefabs live under `Game/Assets/DriftCircuitLoca
 
 Road texture UVs follow the sampled road distance. The race builds the shoulders, curbs, reflectors, and route markings from the same banked edges. It shares the sky and lighting across every split-screen camera and restores the menu settings on return to Track Select. The service tunnel roof keeps its original collision box for driving and camera obstruction.
 
-Cyber Grave's 8.4-metre Ridge ramp and Apex Bastion's 14.8-metre Outer descent are **revision 2**. Apex still has the Inner descent. The revised routes use the same circuit IDs, checkpoints, and pickup locations. Revision 1 times and ghosts remain in their previous record files. The other six circuits still use revision 1.
+The environment overhaul moved Cyber Grave's Ridge ramp and Apex Bastion's Outer descent to **revision 2**. The route redesign below replaces both layouts with revision 3. Times and ghosts from each earlier revision stay in their own record files.
 
 Chase-camera contact sheets, the four-player Docks capture, and the collider and render comparisons are saved locally under `.validation/environment-overhaul/`.
+
+### Route redesign
+
+All eight circuits have new layouts, each at least 1.5 times its previous main route and about 1.2–1.3 km per lap, with one branch that rejoins the main route. Race Setup serves the new layout of every circuit. Each keeps its circuit ID and advances its record revision by one: City Cup circuits and Foundry Forge and Spire Outer Hull are revision 2, and Cyber Grave and Apex Bastion are revision 3. Earlier times and ghosts stay under their earlier revisions. The route data in `HarborRoute.cs`, `CityRouteDesigns.cs` and `SkylineRouteDesigns.cs` drives the road, gates, item gates, AI lines, recovery and map. The route preview marks the upper deck wherever roads cross at different heights. The relay checks each guest's supported layout against the room revision. Existing record filenames and cloud document keys include the revision.
+
+Every main route completed three clean laps in the fixed-step virtual gamepad probe, with laps of 76–85 s. Each branch merged without a reset, and nine AI rivals finished on every circuit. The final Unity run covered 157 Edit Mode and Play Mode tests, and all passed after the two retained revision 2 Skyline tests were changed to start those layouts directly.
+
+[Local route captures and verification](.validation/route-redesign/)
+
+#### Route redesign follow-ups
+
+These are known gaps to come back to. None of them blocks a race.
+
+- **Apex Bastion AI recovery.** All nine rivals finish, but recoveries are uneven: one rival needs 7, and the slowest takes 353 s. Find where they leave the road and ease that section or the AI line.
+- **Spire Outer Hull climb.** The new climbing sweep still has a small right-left flick at sketch station 5 (`140, 14, -35` in `SkylineRouteDesigns.CreateSpireHull`). Moving it east (x ≈ 150) should remove it; rerun the driving probes afterwards.
+- **Per-circuit dressing and lighting.** `TrialScenery.Landscape` and `BuildSetPieces` and `TrialEnvironment`'s Viaduct lighting compare against the earlier layout objects. The redesigned layouts therefore get generic landscape dressing, and the redesigned Concrete Wards Viaduct loses its night lighting. Key these checks on the circuit ID instead.
+- **Skyline driving tests.** The Skyline Cup driving, branch and AI checks exist only as `.validation/route-redesign/` probe scripts. Add Play Mode tests like the Stratos Docks driving gate.
 
 ### Run the Unity tests
 

@@ -17,31 +17,40 @@ namespace DriftCircuit
         };
 
         private readonly GameObject barrier;
-        private readonly Bounds barrierBounds = new(BarrierCenter, BarrierSize);
+        private readonly Bounds barrierBounds;
         private readonly TextMesh advance, entrance;
         private CrossingPhase phase = (CrossingPhase)(-1);
 
         /// <summary>Builds the branch barrier and roadside gantries from runtime primitives.</summary>
-        internal RailCrossing(TrialCourse course, Material board, Material support)
+        internal RailCrossing(TrialCourse course, Material board, Material support, Vector3 shift = default)
         {
             Material red = course.Paint(0xff473f, true);
             Material cream = course.Paint(0xffefde, true);
-            barrier = course.Cube("Crossing barrier", BarrierCenter, BarrierSize, Quaternion.identity, red, true);
+            barrierBounds = new Bounds(BarrierCenter + shift, BarrierSize);
+            barrier = course.Cube("Crossing barrier", barrierBounds.center, BarrierSize, Quaternion.identity, red, true);
             for (int i = -2; i <= 2; i++)
                 course.Cube("Barrier stripe", new(i * 0.19f, 0, 0), new(0.065f, 1.02f, 1.02f),
                     Quaternion.identity, cream, parent: barrier.transform);
 
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             // Raise the advance board above the entrance text in the chase sightline.
-            Vector3 advancePosition = new(-84, 7.9f, 37);
-            BuildGantry(course, "Advance signal", -91.7f, -76.3f, advancePosition.y, advancePosition.z, support);
-            BuildGantry(course, "Fork signal", -94.3f, -73.6f, 4.4f, 17, support);
+            Vector3 advancePosition = new Vector3(-84, 7.9f, 37) + shift;
+            BuildGantry(course, "Advance signal", -91.7f + shift.x, -76.3f + shift.x,
+                advancePosition.y, advancePosition.z, support);
+            BuildGantry(course, "Fork signal", -94.3f + shift.x, -73.6f + shift.x, 4.4f + shift.y, 17 + shift.z, support);
             advance = BuildSignal(course, "Advance signal", "RAIL CROSSING", advancePosition, board, font);
-            entrance = BuildSignal(course, "Entrance signal", "CROSSING RIGHT", new(-88, 4.4f, 17), board, font);
-            Vector3 mainSign = new(-76.5f, 4.4f, 17);
+            entrance = BuildSignal(course, "Entrance signal", "CROSSING RIGHT", new Vector3(-88, 4.4f, 17) + shift, board, font);
+            Vector3 mainSign = new Vector3(-76.5f, 4.4f, 17) + shift;
             course.Cube("Switchback sign", mainSign, new(8.3f, 1.6f, 0.24f), Quaternion.identity, board);
             AddLabel(course, "Switchback direction", "SWITCHBACK LEFT", mainSign + Vector3.forward * 0.14f,
                 0.13f, font).color = new Color(0.5f, 1f, 1f);
+            if (shift != Vector3.zero)
+            {
+                Material track = course.Paint(0x858984);
+                for (int side = -1; side <= 1; side += 2)
+                    course.Cube("Crossing rail", shift + new Vector3(-90, 0.055f, -12 + side * 0.69f),
+                        new(25f, 0.035f, 0.16f), Quaternion.identity, track);
+            }
         }
 
         /// <summary>Resolves the schedule from active race seconds, rounding before the cycle wraps.</summary>
@@ -56,12 +65,14 @@ namespace DriftCircuit
         /// <summary>Changes both signs and the solid barrier, deferring a new closure while occupied.</summary>
         internal bool Closed => phase == CrossingPhase.Closed;
 
-        internal void Update(double elapsed, Bounds kartBounds, Bounds? rivalBounds = null)
+        /// <summary>Checks whether an active kart occupies the barrier's deck and width.</summary>
+        internal bool Occupies(Bounds kartBounds) => barrierBounds.Intersects(kartBounds);
+
+        /// <summary>Applies the schedule, holding the warning phase until the barrier is clear.</summary>
+        internal void Update(double elapsed, bool occupied)
         {
             CrossingPhase next = ScheduledPhase(elapsed);
-            if (next == CrossingPhase.Closed && phase != CrossingPhase.Closed &&
-                (barrierBounds.Intersects(kartBounds) ||
-                 (rivalBounds.HasValue && barrierBounds.Intersects(rivalBounds.Value))))
+            if (next == CrossingPhase.Closed && phase != CrossingPhase.Closed && occupied)
                 next = CrossingPhase.Closing;
             if (next == phase)
                 return;

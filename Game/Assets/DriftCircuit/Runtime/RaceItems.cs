@@ -147,6 +147,8 @@ namespace DriftCircuit
         /// <summary>Requires a shared straight on the active circuit and measures the entire patch against protected poses.</summary>
         internal static bool TryPlacement(TrialKart kart, CourseDefinition circuit, out Vector3 center, out Vector3 forward)
         {
+            if (circuit.Design != null)
+                return TryAuthoredRoadPlacement(kart, circuit, out center, out forward);
             Vector3 position = kart.Body.position;
             bool east, west;
             if (circuit == CourseDefinition.Tokyo)
@@ -171,6 +173,15 @@ namespace DriftCircuit
                 east = Mathf.Abs(position.z + -eastZ) <= 4.0f && position.x is >= -42f and <= -18f or >= 18f and <= 44f;
                 west = Mathf.Abs(position.z - westZ) <= 4.2f && position.x is >= -38f and <= 38f;
             }
+            else if (circuit == CourseDefinition.RedesignedDocks)
+            {
+                Vector3 grid = HarborRoute.Main[0].Center;
+                Vector3 bridge = HarborRoute.Main[9].Center;
+                east = Mathf.Abs(position.y - grid.y) < 1.4f && Mathf.Abs(position.z - grid.z) <= 4.5f
+                    && (position.x is >= -95f and <= -24f or >= 24f and <= 75f);
+                west = Mathf.Abs(position.y - bridge.y) < 1.4f && Mathf.Abs(position.z - bridge.z) <= 4.5f
+                    && position.x is >= -128f and <= 125f;
+            }
             else
             {
                 east = Mathf.Abs(position.z + 64f) <= 4.5f &&
@@ -179,7 +190,7 @@ namespace DriftCircuit
             }
             forward = east ? Vector3.right : Vector3.left;
             center = position - forward * 3.8f;
-            center.y = 0f;
+            center.y = west && circuit == CourseDefinition.RedesignedDocks ? HarborRoute.Main[9].Center.y : 0f;
             if ((!east && !west) || Vector3.Angle(kart.Body.rotation * Vector3.forward, forward) > 5f) return false;
             CourseDefinition targetCircuit = circuit ?? CourseDefinition.Docks;
             foreach (Checkpoint checkpoint in targetCircuit.Gates)
@@ -198,9 +209,47 @@ namespace DriftCircuit
             return true;
         }
 
+        /// <summary>Finds an aligned, level shared road for a ribbon and keeps its footprint clear of race poses.</summary>
+        private static bool TryAuthoredRoadPlacement(TrialKart kart, CourseDefinition circuit, out Vector3 center,
+            out Vector3 forward)
+        {
+            Vector3 position = kart.Body.position;
+            Vector3 direction = kart.Body.rotation * Vector3.forward;
+            center = default;
+            forward = default;
+            for (int i = 0; i < circuit.Main.Length; i++)
+            {
+                Station a = circuit.Main[i], b = circuit.Main[(i + 1) % circuit.Main.Length];
+                Vector3 edge = b.Center - a.Center;
+                float metres = edge.magnitude;
+                if (metres < 42f || Mathf.Abs(edge.y) > 0.35f || Vector3.Angle(direction, edge) > 5f)
+                    continue;
+                Vector3 tangent = edge / metres;
+                float along = Vector3.Dot(position - a.Center, tangent);
+                if (along < 20f || metres - along < 18f) continue;
+                Vector3 road = a.Center + tangent * along;
+                Vector3 side = Vector3.Cross(Vector3.up, tangent);
+                if (Mathf.Abs(position.y - road.y) > 1.3f ||
+                    Mathf.Abs(Vector3.Dot(position - road, side)) > Mathf.Min(a.Width, b.Width) - 2.2f)
+                    continue;
+                Vector3 drop = position - tangent * 3.8f;
+                drop.y = road.y;
+                bool protectedPose = Vector3.Distance(drop, circuit.Start) < 15f;
+                for (int gate = 0; gate < circuit.Gates.Length; gate++)
+                    protectedPose |= Vector3.Distance(drop, circuit.Gates[gate].Center) < 15f ||
+                        Vector3.Distance(drop, circuit.Respawn(gate).Position) < 15f;
+                if (protectedPose) continue;
+                center = drop;
+                forward = tangent;
+                return true;
+            }
+            return false;
+        }
+
         /// <summary>Both straights lie along x; closest rectangle point gives the true whole-patch clearance.</summary>
-        private static float DistanceToPatch(Vector3 center, Vector3 point) => new Vector2(
+        private static float DistanceToPatch(Vector3 center, Vector3 point) => new Vector3(
             Mathf.Max(0, Mathf.Abs(point.x - center.x) - 2f),
+            point.y - center.y,
             Mathf.Max(0, Mathf.Abs(point.z - center.z) - 1.5f)).magnitude;
 
         /// <summary>Predicts contact in a bounded future window, including arming and expiry at contact time.</summary>

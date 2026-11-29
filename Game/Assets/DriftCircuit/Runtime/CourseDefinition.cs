@@ -22,6 +22,7 @@ namespace DriftCircuit
     }
 
 
+    /// <summary>Defines a circuit's identity, ordered gates, road ribbons and surroundings.</summary>
     internal sealed class CourseDefinition
     {
         private static readonly Vector3 TokyoStart = new(4, 0.58f, -38);
@@ -104,6 +105,13 @@ namespace DriftCircuit
                 new("Quay Approach", new(-88, 0, 32), Vector3.back, 7.2f),
                 new("Finish", new(0, 0, -64), Vector3.right, 7.7f)
             }, DocksMain, DocksQuay, 3, "Loading yard", "Quay shortcut", DocksLandmarks());
+
+        internal static readonly CourseDefinition RedesignedDocks = new(
+            Docks.Id, Docks.Name, Docks.Revision + 1,
+            HarborRoute.Main[0].Center + new Vector3(4f, 0.58f, 0f), Vector3.right,
+            HarborRoute.RaceGates(), HarborRoute.Main, HarborRoute.Branch, HarborRoute.Branch.Length - 2,
+            "Harbor bridge and freight tunnel", "Harbor pilings", System.Array.Empty<Landmark>(),
+            routeBounds: true);
 
         private static readonly Station[] RustrailMain =
         {
@@ -245,9 +253,24 @@ namespace DriftCircuit
 
         internal enum Cup { City, Skyline }
 
-        public static readonly CourseDefinition[] All = { Tokyo, Viaduct, Docks, Rustrail };
-        public static readonly CourseDefinition[] Skyline = { Foundry, CyberGrave, SpireHull, ApexDescent };
-        public static readonly CourseDefinition[] AllCircuits = { Tokyo, Viaduct, Docks, Rustrail, Foundry, CyberGrave, SpireHull, ApexDescent };
+        internal static readonly CourseDefinition RedesignedTokyo = CityRouteDesigns.CreateTokyo(Tokyo);
+        internal static readonly CourseDefinition RedesignedViaduct = CityRouteDesigns.CreateViaduct(Viaduct);
+        internal static readonly CourseDefinition RedesignedRustrail = CityRouteDesigns.CreateRustrail(Rustrail);
+        internal static readonly CourseDefinition RedesignedFoundry = SkylineRouteDesigns.CreateFoundry(Foundry);
+        internal static readonly CourseDefinition RedesignedCyberGrave = SkylineRouteDesigns.CreateCyberGrave(CyberGrave);
+        internal static readonly CourseDefinition RedesignedSpireHull = SkylineRouteDesigns.CreateSpireHull(SpireHull);
+        internal static readonly CourseDefinition RedesignedApexDescent = SkylineRouteDesigns.CreateApexDescent(ApexDescent);
+
+        public static readonly CourseDefinition[] All = { RedesignedTokyo, RedesignedViaduct, RedesignedDocks, RedesignedRustrail };
+        // Stage 3 passed its driving gates, so Race Setup and online rooms serve the revised Skyline layouts.
+        // The earlier objects stay defined so their records keep loading under their original revisions.
+        public static readonly CourseDefinition[] Skyline =
+            { RedesignedFoundry, RedesignedCyberGrave, RedesignedSpireHull, RedesignedApexDescent };
+        public static readonly CourseDefinition[] AllCircuits =
+        {
+            RedesignedTokyo, RedesignedViaduct, RedesignedDocks, RedesignedRustrail,
+            RedesignedFoundry, RedesignedCyberGrave, RedesignedSpireHull, RedesignedApexDescent
+        };
 
         public readonly string Id, Name, MainName, ShortcutName;
         public readonly int Revision, ShortcutRejoin;
@@ -256,10 +279,13 @@ namespace DriftCircuit
         public readonly Station[] Main, Shortcut;
         public readonly Landmark[] Landmarks;
         public readonly Cup CircuitCup;
+        public readonly Bounds? RouteBounds;
+        public readonly RouteDesign Design;
 
         private CourseDefinition(string id, string name, int revision, Vector3 start, Vector3 startForward,
             Checkpoint[] gates, Station[] main, Station[] shortcut, int shortcutRejoin,
-            string mainName, string shortcutName, Landmark[] landmarks, Cup cup = Cup.City)
+            string mainName, string shortcutName, Landmark[] landmarks, Cup cup = Cup.City,
+            bool routeBounds = false, RouteDesign design = null)
         {
             Id = id;
             Name = name;
@@ -274,7 +300,23 @@ namespace DriftCircuit
             ShortcutName = shortcutName;
             Landmarks = landmarks;
             CircuitCup = cup;
+            Design = design;
+            if (routeBounds)
+            {
+                var bounds = new Bounds(main[0].Center, Vector3.zero);
+                foreach (Station station in main) bounds.Encapsulate(station.Center);
+                foreach (Station station in shortcut) bounds.Encapsulate(station.Center);
+                bounds.Expand(new Vector3(54f, 20f, 54f));
+                RouteBounds = bounds;
+            }
         }
+
+        /// <summary>Creates a replacement layout while retaining the previous layout's stable circuit identity.</summary>
+        internal CourseDefinition Redesign(Station[] main, Station[] branch, Checkpoint[] gates,
+            string mainName, string shortcutName, RouteDesign design) =>
+            new(Id, Name, Revision + 1, main[0].Center + Vector3.right * 4f + Vector3.up * 0.58f,
+                Vector3.right, gates, main, branch, branch.Length - 2, mainName, shortcutName,
+                System.Array.Empty<Landmark>(), CircuitCup, routeBounds: true, design: design);
 
         public (Vector3 Position, Vector3 Forward) Respawn(int lastGate)
         {

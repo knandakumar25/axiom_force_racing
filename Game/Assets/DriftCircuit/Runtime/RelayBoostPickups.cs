@@ -74,6 +74,8 @@ namespace DriftCircuit
 
         internal static Checkpoint[] GatesFor(CourseDefinition circuit)
         {
+            if (circuit == CourseDefinition.RedesignedDocks) return HarborRoute.Pickups;
+            if (circuit.Design != null) return circuit.Design.Pickups;
             if (circuit == CourseDefinition.Tokyo) return TokyoGates;
             if (circuit == CourseDefinition.Viaduct) return ViaductGates;
             if (circuit == CourseDefinition.CyberGrave) return CyberGraveGates;
@@ -86,6 +88,7 @@ namespace DriftCircuit
 
         internal static RaceItem[] ItemsFor(CourseDefinition circuit)
         {
+            if (circuit.Design != null) return new RaceItem[circuit.Design.Pickups.Length];
             if (circuit == CourseDefinition.Tokyo || circuit == CourseDefinition.Viaduct) return RandomThree;
             if (circuit == CourseDefinition.CyberGrave || circuit == CourseDefinition.SpireHull ||
                 circuit == CourseDefinition.ApexDescent) return RandomTwo;

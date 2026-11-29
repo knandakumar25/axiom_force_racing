@@ -44,8 +44,8 @@ namespace DriftCircuit
         /// <summary>Builds driveable surfaces, barriers, gate markers, and primitive landmarks.</summary>
         public void Build()
         {
-            List<Station> main = Sample(definition.Main, true);
-            List<Station> branch = Sample(definition.Shortcut, false);
+            List<Station> main = Sample(definition.Main, true, definition.RouteBounds.HasValue);
+            List<Station> branch = Sample(definition.Shortcut, false, definition.RouteBounds.HasValue);
             environment.BuildGround(main, branch);
             BuildRoad(definition.MainName, main, branch, true, road, cyan);
             BuildRoad(definition.ShortcutName, branch, main, false, shortcut, amber);
@@ -61,6 +61,19 @@ namespace DriftCircuit
             }
             for (int i = 0; i < definition.Gates.Length; i++)
                 BuildGate(i);
+
+            if (definition == CourseDefinition.RedesignedDocks)
+            {
+                BuildRedesignedHarbor(main, branch);
+                return;
+            }
+            if (definition.Design != null)
+            {
+                BuildDesignedSections(main, branch);
+                if (definition.Design.CrossingShift.HasValue)
+                    crossing = new RailCrossing(this, dark, rail, definition.Design.CrossingShift.Value);
+                return;
+            }
 
             // The first landmark was the render-only foundation. The terrain now covers it.
             for (int i = 1; i < definition.Landmarks.Length; i++)
@@ -112,6 +125,167 @@ namespace DriftCircuit
                 crossing = new RailCrossing(this, dark, rail);
         }
 
+        /// <summary>Places purpose-built structures on the sampled spans identified by the route design.</summary>
+        private void BuildDesignedSections(List<Station> main, List<Station> branch)
+        {
+            foreach (RouteSection section in definition.Design.Sections)
+            {
+                bool useBranch = section.Kind == RouteSectionKind.BranchTunnel;
+                Station[] authored = useBranch ? definition.Shortcut : definition.Main;
+                List<Station> road = useBranch ? branch : main;
+                int start = ClosestStation(road, authored[section.First].Center);
+                int limit = ClosestStation(road, authored[section.Last].Center);
+                for (int i = start; i < limit; i++)
+                {
+                    Station a = road[i], b = road[i + 1];
+                    Vector3 center = (a.Center + b.Center) * 0.5f;
+                    Vector3 delta = b.Center - a.Center;
+                    Quaternion heading = Quaternion.LookRotation(delta);
+                    Vector3 across = heading * Vector3.right;
+                    if (section.Kind == RouteSectionKind.Bridge && (i - start) % 6 == 0)
+                    {
+                        environment.Place("bridge-beam", center - Vector3.up * 0.8f,
+                            new(a.Width * 2 + 1.2f, 1.6f, 2.7f), heading);
+                        for (int side = -1; side <= 1; side += 2)
+                        {
+                            Vector3 foot = center + across * ((a.Width + 1.5f) * side);
+                            float ground = Mathf.Min(foot.y - 1f, environment.GroundHeight(foot.x, foot.z));
+                            environment.Place("bridge-pillar", new(foot.x, (ground + foot.y) / 2f, foot.z),
+                                new(1.6f, foot.y - ground, 1.7f), heading);
+                        }
+                    }
+                    else if (section.Kind is RouteSectionKind.Tunnel or RouteSectionKind.BranchTunnel)
+                    {
+                        Cube(section.Name + " roof", center + Vector3.up * 5f,
+                            new(a.Width * 2 + 2f, 0.6f, delta.magnitude + 0.6f), heading, dark, true);
+                        for (int side = -1; side <= 1; side += 2)
+                            Cube(section.Name + " wall", center + across * ((a.Width + 0.7f) * side) + Vector3.up * 2.3f,
+                                new(0.55f, 5.4f, delta.magnitude + 0.6f), heading, rail);
+                        if ((i - start) % 5 == 0)
+                        {
+                            Cube(section.Name + " ceiling lamps", center + Vector3.up * 4.58f,
+                                new(a.Width * 1.9f, 0.16f, 0.3f), heading, i == start ? amber : cyan);
+                            var fixture = new GameObject(section.Name + " light");
+                            fixture.transform.SetParent(root, false);
+                            fixture.transform.position = center + Vector3.up * 4.3f;
+                            Light light = fixture.AddComponent<Light>();
+                            light.type = LightType.Point;
+                            light.range = 18f;
+                            light.intensity = 2.6f;
+                            light.color = new Color(0.62f, 0.83f, 1f);
+                        }
+                    }
+                    else if (section.Kind == RouteSectionKind.WaterLane && (i - start) % 5 == 0)
+                    {
+                        for (int side = -1; side <= 1; side += 2)
+                            Cube(section.Name + " guide", center + across * ((a.Width - 0.6f) * side) + Vector3.up * 0.75f,
+                                new(0.65f, 0.20f, 0.92f), heading, cyan);
+                    }
+                    else if (section.Kind == RouteSectionKind.Landmark && (i - start) % 5 == 0)
+                    {
+                        Vector3 position = center + across * (a.Width + 10.5f);
+                        string model = section.Name switch
+                        {
+                            "Market stalls" => "shop",
+                            "Skyport terminal" => "office",
+                            "Drainage pylons" => "bridge-pillar",
+                            "Rail cutting" => "retaining-wall",
+                            "Furnace yards" => "vent",
+                            "Service cut" => "pipe",
+                            "Stacked salvage yards" => "salvage",
+                            "Spire terraces" => "office",
+                            "Fortress walls" => "castle-wall",
+                            "Mountain cut" => "rock",
+                            _ => "freight"
+                        };
+                        Vector3 size = model == "office" ? new(9, 10, 8) : new(6, 4, 6);
+                        var placement = new TrialScenery.Placement(model, position.x, position.z, size.x, size.y, size.z);
+                        if (ClearsRoute(placement, heading, main, true) && ClearsRoute(placement, heading, branch, false))
+                        {
+                            position.y = environment.GroundHeight(position.x, position.z) + size.y * 0.5f;
+                            environment.Place(model, position, size, heading);
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>Builds harbor structure using positions from the same sampled road ribbons as the karts.</summary>
+        private void BuildRedesignedHarbor(List<Station> main, List<Station> branch)
+        {
+            int waterStart = ClosestStation(main, HarborRoute.Main[HarborRoute.WaterStart].Center);
+            int waterEnd = ClosestStation(main, HarborRoute.Main[HarborRoute.WaterEnd].Center);
+            int bridgeStart = ClosestStation(main, HarborRoute.Main[HarborRoute.BridgeStart].Center);
+            int bridgeEnd = ClosestStation(main, HarborRoute.Main[HarborRoute.BridgeEnd].Center);
+            int tunnelStart = ClosestStation(main, HarborRoute.Main[HarborRoute.TunnelStart].Center);
+            int tunnelEnd = ClosestStation(main, HarborRoute.Main[HarborRoute.TunnelEnd].Center);
+
+            void BuildPier(Station station, Vector3 direction, float depth, Material marker)
+            {
+                Vector3 side = Vector3.Cross(Vector3.up, direction).normalized;
+                for (int sign = -1; sign <= 1; sign += 2)
+                {
+                    Vector3 edge = station.Center + side * (sign * (station.Width + 0.8f));
+                    Cube("Harbor piling", edge + Vector3.down * (depth / 2 - 0.6f),
+                        new(0.7f, depth, 0.7f), Quaternion.identity, dark);
+                    Cube("Harbor lane lamp", edge + Vector3.up * 0.9f,
+                        new(0.8f, 0.2f, 0.8f), Quaternion.identity, marker);
+                }
+            }
+
+            for (int i = waterStart; i < waterEnd; i += 5)
+                BuildPier(main[i], main[i + 1].Center - main[i].Center, 4f, cyan);
+            for (int i = 5; i < branch.Count - 5; i += 5)
+                BuildPier(branch[i], branch[i + 1].Center - branch[i].Center, 5f, amber);
+            for (int i = bridgeStart; i < bridgeEnd; i += 10)
+            {
+                Station station = main[i];
+                Vector3 heading = main[i + 1].Center - station.Center;
+                BuildPier(station, heading, station.Center.y + 3f, white);
+                environment.Place("bridge-beam", station.Center + Vector3.down * 0.85f,
+                    new(station.Width * 2 + 1.2f, 1.6f, 2.5f), Quaternion.LookRotation(heading));
+            }
+
+            for (int i = tunnelStart; i < tunnelEnd; i++)
+            {
+                Station a = main[i], b = main[i + 1];
+                Vector3 delta = b.Center - a.Center;
+                Vector3 center = (a.Center + b.Center) * 0.5f;
+                Quaternion rotation = Quaternion.LookRotation(delta);
+                Vector3 across = rotation * Vector3.right;
+                if (i == tunnelStart)
+                {
+                    for (int side = -1; side <= 1; side += 2)
+                        Cube("Freight tunnel portal guide", a.Center + across * (side * (a.Width - 0.3f)) + Vector3.up * 2.2f,
+                            new(0.24f, 4.4f, 0.28f), rotation, amber);
+                    Cube("Freight tunnel portal header", a.Center + Vector3.up * 4.45f,
+                        new(a.Width * 1.95f, 0.24f, 0.40f), rotation, amber);
+                }
+                Cube("Freight tunnel roof", center + Vector3.up * 5f,
+                    new(a.Width * 2 + 2f, 0.65f, delta.magnitude + 0.6f), rotation, dark, true);
+                for (int side = -1; side <= 1; side += 2)
+                    Cube("Freight tunnel wall", center + across * (side * (a.Width + 0.8f)) + Vector3.up * 2.3f,
+                        new(0.52f, 5.4f, delta.magnitude + 0.55f), rotation, rail);
+                if ((i - tunnelStart) % 5 != 0) continue;
+                Cube("Freight tunnel ceiling guide", center + Vector3.up * 4.6f,
+                    new(a.Width * 1.85f, 0.12f, 0.27f), rotation, i == tunnelStart ? amber : cyan);
+                var fixture = new GameObject("Freight tunnel light");
+                fixture.transform.SetParent(root, false);
+                fixture.transform.position = center + Vector3.up * 4.2f;
+                Light light = fixture.AddComponent<Light>();
+                light.type = LightType.Point;
+                light.range = 19f;
+                light.intensity = 2.5f;
+                light.color = new Color(0.45f, 0.85f, 1f);
+            }
+
+            for (int i = 0; i < 16; i++)
+            {
+                Vector3 center = definition.Start + new Vector3(i * 8.5f - 43f, 0.8f, -17f - (i % 2) * 5f);
+                environment.Place(i % 3 == 0 ? "freight" : "pallet", center, new(6f, 2.6f, 3.5f), Quaternion.identity);
+            }
+        }
+
         /// <summary>Places a scenery prop or stacks separate facade modules within one cleared footprint.</summary>
         private void PlaceDressing(TrialScenery.Placement placement, Quaternion rotation)
         {
@@ -159,11 +333,19 @@ namespace DriftCircuit
             return true;
         }
 
-        /// <summary>Applies the crossing phase when this circuit has a timed shortcut.</summary>
-        internal void UpdateCrossing(double elapsed, TrialKart kart, TrialKart rival = null)
+        /// <summary>Applies the timed crossing phase after checking the full active grid for occupancy.</summary>
+        internal void UpdateCrossing(double elapsed, IReadOnlyList<TrialKart> players, IReadOnlyList<TrialRival> rivals)
         {
-            if (crossing != null)
-                crossing.Update(elapsed, kart.PhysicsBounds, rival?.PhysicsBounds);
+            if (crossing == null) return;
+            bool occupied = false;
+            for (int i = 0; i < players.Count && !occupied; i++)
+                occupied = HoldsBarrier(players[i]);
+            for (int i = 0; i < rivals.Count && !occupied; i++)
+                occupied = HoldsBarrier(rivals[i].Kart);
+            crossing.Update(elapsed, occupied);
+
+            bool HoldsBarrier(TrialKart racer) =>
+                racer.Body.gameObject.activeInHierarchy && crossing.Occupies(racer.PhysicsBounds);
         }
 
         /// <summary>Toggles Route Beacon shortcut guidance markers along the branch.</summary>
@@ -189,15 +371,27 @@ namespace DriftCircuit
         /// <summary>Returns the sampled course centerline for the rival and input-driven play tests.</summary>
         internal static Vector3[] DrivingLine(CourseDefinition definition, bool takeShortcut)
         {
-            var stations = Sample(definition.Main, true);
+            var stations = Sample(definition.Main, true, definition.RouteBounds.HasValue);
             if (takeShortcut)
             {
                 int split = ClosestStation(stations, definition.Shortcut[0].Center);
-                int rejoin = ClosestStation(stations, definition.Shortcut[definition.ShortcutRejoin].Center);
-                var branch = Sample(definition.Shortcut, false);
-                Vector3 mergePoint = stations[rejoin].Center;
-                Vector3 forward = (stations[rejoin + 1].Center - mergePoint).normalized;
-                int merge = branch.FindIndex(s => Vector3.Dot(s.Center - mergePoint, forward) >= 0f);
+                var branch = Sample(definition.Shortcut, false, definition.RouteBounds.HasValue);
+                Vector3 authoredJoin = definition.Shortcut[definition.ShortcutRejoin].Center;
+                int rejoin = ClosestStation(stations, authoredJoin);
+                int merge;
+                if (definition.RouteBounds.HasValue)
+                {
+                    // Both routes share the next station. Splice on that shared stretch after the bends.
+                    Vector3 common = Vector3.Lerp(authoredJoin, definition.Shortcut[definition.ShortcutRejoin + 1].Center, 0.65f);
+                    rejoin = ClosestStation(stations, common);
+                    merge = ClosestStation(branch, stations[rejoin].Center);
+                }
+                else
+                {
+                    Vector3 mergePoint = stations[rejoin].Center;
+                    Vector3 forward = (stations[rejoin + 1].Center - mergePoint).normalized;
+                    merge = branch.FindIndex(s => Vector3.Dot(s.Center - mergePoint, forward) >= 0f);
+                }
                 if (merge >= 0)
                     branch.RemoveRange(merge, branch.Count - merge);
                 stations.RemoveRange(split, rejoin - split);
@@ -217,7 +411,7 @@ namespace DriftCircuit
         }
 
         /// <summary>Rounds the authored bends and samples the road for mesh and barrier construction.</summary>
-        private static List<Station> Sample(Station[] route, bool closed)
+        private static List<Station> Sample(Station[] route, bool closed, bool relaxedBends)
         {
             var corners = new List<Station>();
             for (int i = 0; i < route.Length; i++)
@@ -237,7 +431,8 @@ namespace DriftCircuit
                     corners.Add(current);
                     continue;
                 }
-                float inset = Mathf.Min(9f, Mathf.Min(incoming.magnitude, outgoing.magnitude) * 0.44f);
+                float inset = Mathf.Min(relaxedBends ? 22f : 9f,
+                    Mathf.Min(incoming.magnitude, outgoing.magnitude) * 0.44f);
                 Station start = Station.Lerp(current, previous, inset / incoming.magnitude);
                 Station end = Station.Lerp(current, next, inset / outgoing.magnitude);
                 for (int step = 0; step <= 5; step++)
@@ -320,7 +515,41 @@ namespace DriftCircuit
             var obj = new GameObject(name);
             obj.transform.SetParent(root, false);
             obj.AddComponent<MeshCollider>().sharedMesh = mesh;
+            if (definition.RouteBounds.HasValue)
+                BuildRailCollider(obj, vertices, barrierEdges);
             environment.BuildRoadView(obj, vertices, stations, barrierEdges, closed, surface, marking, rail);
+        }
+
+        /// <summary>Uses flush inward faces on elevated roads so pitched rail joints cannot catch a kart.</summary>
+        private void BuildRailCollider(GameObject road, Vector3[] edges, bool[] barrierEdges)
+        {
+            var points = new List<Vector3>(barrierEdges.Length * 4);
+            var faces = new List<int>(barrierEdges.Length * 6);
+            for (int i = 0; i < barrierEdges.Length; i++)
+            {
+                if (!barrierEdges[i]) continue;
+                bool left = i % 2 == 0;
+                int next = (i + 2) % edges.Length;
+                Vector3 a = left ? edges[i] : edges[next];
+                Vector3 b = left ? edges[next] : edges[i];
+                int first = points.Count;
+                points.Add(a - Vector3.up * 0.20f);
+                points.Add(a + Vector3.up * 0.77f);
+                points.Add(b - Vector3.up * 0.20f);
+                points.Add(b + Vector3.up * 0.77f);
+                faces.Add(first);
+                faces.Add(first + 1);
+                faces.Add(first + 2);
+                faces.Add(first + 2);
+                faces.Add(first + 1);
+                faces.Add(first + 3);
+            }
+            if (faces.Count == 0) return;
+            var railMesh = new Mesh { name = road.name + " collision rails" };
+            railMesh.SetVertices(points);
+            railMesh.SetTriangles(faces, 0);
+            owned.Add(railMesh);
+            road.AddComponent<MeshCollider>().sharedMesh = railMesh;
         }
 
         /// <summary>Leaves open edges at the split and merge so both branches can be driven.</summary>
@@ -334,6 +563,8 @@ namespace DriftCircuit
                 middle.x < split.x - 3f && Mathf.Abs(middle.z - split.z) < 5f;
             if (ridgeEntry || NearRoad(middle, other, otherClosed))
                 return false;
+            if (definition.RouteBounds.HasValue)
+                return true;
             Quaternion rotation = Quaternion.LookRotation(b - a);
             float length = Vector3.Distance(a, b);
             GameObject barrier = Cube("Barrier", middle + Vector3.up * 0.38f,

@@ -27,6 +27,7 @@ namespace DriftCircuit
         private float brakeLightTime;
         private bool braking;
         private float throttleIntent, brakeIntent, steerIntent;
+        private float gridLane;
         private bool yieldingIntent;
 
         public TrialKart Kart { get; }
@@ -57,6 +58,7 @@ namespace DriftCircuit
 
         public void Restart(Vector3 position, Vector3 forward)
         {
+            gridLane = Vector3.Dot(position - circuit.Start, Vector3.Cross(Vector3.up, circuit.StartForward));
             CrossingChoice = null;
             WaitingForCrossing = false;
             SelectLine(false, position);
@@ -107,18 +109,23 @@ namespace DriftCircuit
             IReadOnlyList<TrialRival> traffic = null)
         {
             Vector3 position = Kart.Body.position;
-            position.y = 0f;
-            if (circuit == CourseDefinition.Rustrail)
+            bool followsElevation = circuit.RouteBounds.HasValue;
+            position.y = followsElevation ? position.y - 0.58f : 0f;
+            Vector3 crossingShift = circuit.Design?.CrossingShift ?? Vector3.zero;
+            if (circuit == CourseDefinition.Rustrail || circuit.Design?.CrossingShift.HasValue == true)
             {
-                if (CrossingChoice.HasValue && position.z < -46f && position.x < -78f)
+                Vector3 approach = position - crossingShift;
+                if (CrossingChoice.HasValue && approach.z < -46f && approach.x < -78f)
                     CrossingChoice = null;
-                if (!CrossingChoice.HasValue && previousZ > 32f && position.z <= 32f &&
-                    position.x is > -91f and < -77f)
+                if (!CrossingChoice.HasValue && previousZ - crossingShift.z > 32f && approach.z <= 32f &&
+                    approach.x is > -91f and < -77f)
                 {
                     Bounds bounds = Kart.PhysicsBounds;
-                    float clearZ = RailCrossing.BarrierCenter.z - RailCrossing.BarrierSize.z * 0.5f
+                    float clearZ = RailCrossing.BarrierCenter.z + crossingShift.z - RailCrossing.BarrierSize.z * 0.5f
                         - Mathf.Max(bounds.extents.x, bounds.extents.z);
-                    CrossingChoice = CanTakeCrossing(Rules.Elapsed, CrossingDistance(position, clearZ), player.PhysicsBounds);
+                    Bounds playerInCrossingSpace = player.PhysicsBounds;
+                    playerInCrossingSpace.center -= crossingShift;
+                    CrossingChoice = CanTakeCrossing(Rules.Elapsed, CrossingDistance(position, clearZ), playerInCrossingSpace);
                     SelectLine(CrossingChoice.Value, position);
                 }
             }
@@ -136,7 +143,7 @@ namespace DriftCircuit
 
             Vector3 target = Project(segment, position, out float distance);
             progress = completedDistance + distance;
-            float lookAhead = LookAhead;
+            float lookAhead = followsElevation ? 11f : LookAhead;
             int ahead = segment;
             while (Vector3.Distance(target, EndOf(ahead)) < lookAhead)
             {
@@ -150,22 +157,34 @@ namespace DriftCircuit
             float along = Vector3.Dot(relative, circuit.StartForward);
             Vector3 side = Vector3.Cross(Vector3.up, circuit.StartForward);
             if (Mathf.Abs(Vector3.Dot(relative, side)) < 2f && along is > -19f and < 21f)
-                target -= side * GridOffset * Mathf.Clamp01(Mathf.Min((along + 19f) / 10f, (21f - along) / 15f));
+                target += side * (followsElevation ? gridLane : -GridOffset) *
+                    Mathf.Clamp01(Mathf.Min((along + 19f) / 10f, (21f - along) / 15f));
 
             Vector3 forward = Kart.Body.rotation * Vector3.forward;
-            float angle = Vector3.SignedAngle(forward, target - position, Vector3.up);
+            Vector3 aim = target - position;
+            if (followsElevation) aim.y = 0f;
+            float angle = Vector3.SignedAngle(forward, aim, Vector3.up);
             float speed = Kart.ForwardSpeed;
             bool waterfront = circuit == CourseDefinition.Docks && position.z < -60f && position.x is > 0f and < 49f;
             // The tangent at the look-ahead point reveals the bend before the kart turns into it.
-            float bend = Vector3.Angle(forward, EndOf(ahead) - line[ahead]);
-            float turn = Mathf.Max(Mathf.Abs(angle), bend * 0.75f);
-            float desired = Mathf.Lerp(waterfront ? 25f : 14f, 6f, turn / 37f);
+            Vector3 aheadTangent = EndOf(ahead) - line[ahead];
+            if (followsElevation) aheadTangent.y = 0f;
+            float bend = Vector3.Angle(forward, aheadTangent);
+            float turn = Mathf.Max(Mathf.Abs(angle), bend * (followsElevation ? 0.8f : 0.75f));
+            float desired = followsElevation ? Mathf.Lerp(25f, 8f, turn / 36f) :
+                Mathf.Lerp(waterfront ? 25f : 14f, 6f, turn / 37f);
+            if (followsElevation && Mathf.Abs(target.y - line[segment].y) > 0.75f)
+                desired = Mathf.Min(desired, 15f);
             // Allow the shared boost to accelerate on clear straights instead of braking
             // against its higher target. Retain a 25 m braking approach to the next bend.
             if (useItems && Kart.BoostActive && HasStraightAhead(25f))
                 desired = 34f;
             Vector3 origin = Kart.Body.position;
-            float playerLimit = TrafficSpeedLimit(player, origin, forward);
+            Vector3 lane = EndOf(segment) - line[segment];
+            float grade = followsElevation ? lane.y / Mathf.Max(0.1f, Vector3.ProjectOnPlane(lane, Vector3.up).magnitude) : 0f;
+            // Only the primary rival can collide with the player. Other rivals still yield to each other.
+            float playerLimit = followsElevation && traffic?.Count > 0 && traffic[0] != this
+                ? float.PositiveInfinity : TrafficSpeedLimit(player, origin, forward, grade);
             float clearanceSpeed = playerLimit;
             if (traffic != null)
             {
@@ -173,25 +192,28 @@ namespace DriftCircuit
                 {
                     TrialRival rival = traffic[i];
                     if (rival != this && rival.Rules.Phase == TrialPhase.Racing)
-                        clearanceSpeed = Mathf.Min(clearanceSpeed, TrafficSpeedLimit(rival.Kart, origin, forward));
+                        clearanceSpeed = Mathf.Min(clearanceSpeed, TrafficSpeedLimit(rival.Kart, origin, forward, grade));
                 }
             }
             bool yielding = desired > clearanceSpeed;
             desired = Mathf.Min(desired, clearanceSpeed);
+            float barrierZ = RailCrossing.BarrierCenter.z + crossingShift.z;
             WaitingForCrossing = CrossingChoice == true && crossing != null && crossing.Closed &&
-                position.x < -85f && Kart.PhysicsBounds.min.z > RailCrossing.BarrierCenter.z;
+                position.x < -85f + crossingShift.x && Kart.PhysicsBounds.min.z > barrierZ;
             if (WaitingForCrossing)
             {
                 float gapToBarrier = Kart.PhysicsBounds.min.z -
-                    (RailCrossing.BarrierCenter.z + RailCrossing.BarrierSize.z * 0.5f);
+                    (barrierZ + RailCrossing.BarrierSize.z * 0.5f);
                 desired = Mathf.Min(desired, Mathf.Sqrt(2f * 12f * Mathf.Max(0f, gapToBarrier - 1f)));
             }
-            float throttle = Mathf.Clamp01(desired / 25f + (desired - speed) * 0.16f);
-            float brakeMargin = yielding ? 0.35f : 0.55f;
+            float throttle = followsElevation
+                ? Mathf.Clamp01(desired / Kart.Driver.TopSpeed + (desired - speed) * 0.2f)
+                : Mathf.Clamp01(desired / 25f + (desired - speed) * 0.16f);
+            float brakeMargin = yielding ? 0.35f : followsElevation ? 0.8f : 0.55f;
             bool brake = speed > Mathf.Max(0.4f, desired + brakeMargin);
             throttleIntent = throttle;
             brakeIntent = brake ? 0.75f : 0f;
-            steerIntent = Mathf.Clamp(angle / 33f, -1f, 1f);
+            steerIntent = Mathf.Clamp(angle / (followsElevation ? 28f : 33f), -1f, 1f);
             yieldingIntent = yielding;
             // Keep a short brake tap visible in the chase view.
             brakeLightTime = brake ? 0.18f : Mathf.Max(0f, brakeLightTime - dt);
@@ -204,9 +226,10 @@ namespace DriftCircuit
                 NeedsRecovery = true;
         }
 
-        private static float TrafficSpeedLimit(TrialKart leader, Vector3 origin, Vector3 forward)
+        /// <summary>Caps approach speed using the leading kart's momentum and remaining bumper gap.</summary>
+        private static float TrafficSpeedLimit(TrialKart leader, Vector3 origin, Vector3 forward, float grade)
         {
-            float gap = leader.ClearanceAhead(origin, forward);
+            float gap = leader.ClearanceAhead(origin, forward, grade);
             float leadSpeed = Mathf.Max(0f, Vector3.Dot(leader.Body.linearVelocity, forward));
             return Mathf.Max(0f, leadSpeed + (gap - 2.4f) * 1.5f);
         }
@@ -308,7 +331,7 @@ namespace DriftCircuit
 
         private void RebaseLine(Vector3 position)
         {
-            position.y = 0f;
+            position.y = circuit.RouteBounds.HasValue ? position.y - 0.58f : 0f;
             segment = 0;
             float nearest = float.PositiveInfinity;
             for (int i = 0; i < segmentCount; i++)
