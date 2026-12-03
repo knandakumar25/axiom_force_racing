@@ -28,7 +28,7 @@ Open `Assets/DriftCircuit/Scenes/TrackSelect.unity` in Unity and enter Play Mode
 - **Sign In** opens Clerk browser authentication. **Online** hosts a room for the selected circuit or joins a four-character room. Type the code or choose its characters with the controller, then select **Use Code** and **Join Room**. The host starts the room race, then guests select **Enter Online Race**. **Leaderboard** shows ranks, driver names, and scores with Previous and Next controls when entries span multiple pages.
 - Each player's HUD is anchored to their camera viewport. Two players use side-by-side views. Three and four players use a 2×2 grid, with the lower-right quadrant vacant in three-player mode.
 
-The UI uses the Regular and Bold cuts of Chakra Petch by Cadson Demak. The fonts ship with their SIL Open Font License. [Font source](https://github.com/google/fonts/tree/main/ofl/chakrapetch) · [License](Game/Assets/DriftCircuit/Resources/Fonts/OFL.txt)
+The UI uses the Regular and Bold cuts of Chakra Petch by Cadson Demak. The fonts ship with their SIL Open Font License. [Font source](https://github.com/google/fonts/tree/main/ofl/chakrapetch) · [License](DriftCircuit/Assets/DriftCircuit/Resources/Fonts/OFL.txt)
 
 Little Tokyo–Skyport and Concrete Wards Viaduct Quick Races use a seeded random item pool across three `ITEM GATE` planes per circuit, weighted toward `Relay Boost` and `Slipstream Link` when trailing. Stratos Docks keeps six named item gates. Rustrail Junction Quick Race is item-free. The Docks rival follows the main route. On Rustrail, the rival decides once per approach before the fork. It takes the crossing when the scheduled opening leaves enough time to clear the whole kart at 6 m/s plus a one-second margin and the player is clear of the crossing approach. A rival delayed after committing waits behind a closed barrier without triggering stuck recovery. If the normal reset spot is occupied, the kart tries either side and waits if both are occupied. The race clock and completed checkpoints carry through a reset.
 
@@ -75,9 +75,9 @@ AI racers make physical contact with one another. They slow for traffic ahead an
 
 ### Optional Synty visuals
 
-With the Synty Student & Educator bundle imported under `Game/Assets/SyntyStudios/`, exit Play Mode and choose **Drift Circuit → Build Local Synty Visuals**. Unity resolves the exact prefab names below inside their pack's `Prefabs/` folder. The command reports missing or ambiguous selections together and publishes a replacement catalog only after all render-only assets are ready. It can be run again after reimporting the bundle.
+With the Synty Student & Educator bundle imported under `DriftCircuit/Assets/SyntyStudios/`, exit Play Mode and choose **Drift Circuit → Build Local Synty Visuals**. Unity resolves the exact prefab names below inside their pack's `Prefabs/` folder. The command reports missing or ambiguous selections together and publishes a replacement catalog only after all render-only assets are ready. It can be run again after reimporting the bundle.
 
-The generated URP materials and prefabs live under `Game/Assets/DriftCircuitLocal/`. Keep both that folder and the licensed vendor folder local. A checkout without the catalog still builds the sky, terrain, harbor water, and textured roads with project materials. It uses simple models for the vehicles and landmarks. Local players, rivals, and remote racers share the vehicle setup.
+The generated URP materials and prefabs live under `DriftCircuit/Assets/DriftCircuitLocal/`. Keep both that folder and the licensed vendor folder local. A checkout without the catalog still builds the sky, terrain, harbor water, and textured roads with project materials. It uses simple models for the vehicles and landmarks. Local players, rivals, and remote racers share the vehicle setup.
 
 | Driver | Synty pack | Prefab |
 | --- | --- | --- |
@@ -186,7 +186,7 @@ unity open ./Game
 
 Use the Windows Unity CLI for Editor operations, imports and Unity tests. Unity Package Manager resolves the project's dependencies on first open. The project uses URP, the Input System and Unity Pipeline. The manifest also includes Unity Analytics, Cloud Diagnostics and Push Notifications.
 
-Tripo DCC Bridge 1.0.14 is an optional local Editor plugin. Download the [official Unity Bridge ZIP](https://www.tripo3d.ai/blog/tripo-dcc-bridge-for-unity) and extract its package folder to `Game/Packages/com.tripo3d.unitybridge/` if you need it. The directory should directly contain the vendor's `package.json`. Git excludes the vendor files, so each checkout can install the plugin locally. See [HANDOFF.md](../HANDOFF.md#drift-circuit) for the Windows certificate workaround if package resolution fails.
+Tripo DCC Bridge 1.0.14 is an optional local Editor plugin. Download the [official Unity Bridge ZIP](https://www.tripo3d.ai/blog/tripo-dcc-bridge-for-unity) and extract its package folder to `DriftCircuit/Packages/com.tripo3d.unitybridge/` if you need it. The directory should directly contain the vendor's `package.json`. Git excludes the vendor files, so each checkout can install the plugin locally. See [HANDOFF.md](../HANDOFF.md#drift-circuit) for the Windows certificate workaround if package resolution fails.
 
 ## Development services
 
@@ -223,7 +223,7 @@ The export setup still needs a working official Unity image pull, a supported Li
 
 | Path | Contents |
 | --- | --- |
-| `Game/` | Unity assets, packages and project settings |
+| `DriftCircuit/` | Unity assets, packages and project settings |
 | `backend/` | Express API, SQL migrations and tests |
 | `tools/` | Shared website smoke launcher and media tooling |
 | `unity/` and `export/` | Headless Editor image recipe and opt-in exporter |

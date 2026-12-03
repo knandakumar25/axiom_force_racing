@@ -5,6 +5,7 @@
 *.lic
 *.ulf
 *.alf
+/unity-license/
 *.keystore
 *.jks
 *.p12
@@ -14,33 +15,33 @@
 services-config.json
 
 # Unity and build outputs
-/Game/[Ll]ibrary/
-/Game/[Tt]emp/
-/Game/[Oo]bj/
-/Game/[Ll]ogs/
-/Game/[Uu]ser[Ss]ettings/
-/Game/[Mm]emoryCaptures/
-/Game/[Rr]ecordings/
-/Game/[Bb]uild/
-/Game/[Bb]uilds/
+/DriftCircuit/[Ll]ibrary/
+/DriftCircuit/[Tt]emp/
+/DriftCircuit/[Oo]bj/
+/DriftCircuit/[Ll]ogs/
+/DriftCircuit/[Uu]ser[Ss]ettings/
+/DriftCircuit/[Mm]emoryCaptures/
+/DriftCircuit/[Rr]ecordings/
+/DriftCircuit/[Bb]uild/
+/DriftCircuit/[Bb]uilds/
 /[Bb]uild/
 /[Bb]uilds/
-/Game/*.csproj
-/Game/*.sln
-/Game/*.slnx
-/Game/sysinfo.txt
-/Game/Assets/InitTestScene*
-/Game/ProjectSettings/SceneTemplateSettings.json
+/DriftCircuit/*.csproj
+/DriftCircuit/*.sln
+/DriftCircuit/*.slnx
+/DriftCircuit/sysinfo.txt
+/DriftCircuit/Assets/InitTestScene*
+/DriftCircuit/ProjectSettings/SceneTemplateSettings.json
 *.user
 *.userprefs
 *.suo
 
 # Optional vendor downloads and generated licensed art
-/Game/Assets/SyntyStudios/
-/Game/Assets/SyntyStudios.meta
-/Game/Assets/DriftCircuitLocal/
-/Game/Assets/DriftCircuitLocal.meta
-/Game/Packages/com.tripo3d.unitybridge/
+/DriftCircuit/Assets/SyntyStudios/
+/DriftCircuit/Assets/SyntyStudios.meta
+/DriftCircuit/Assets/DriftCircuitLocal/
+/DriftCircuit/Assets/DriftCircuitLocal.meta
+/DriftCircuit/Packages/com.tripo3d.unitybridge/
 
 # Tool caches and local editor settings
 node_modules/
@@ -51,7 +52,7 @@ __pycache__/
 .vs/
 .idea/
 /.vscode/
-/Game/.vscode/
+/DriftCircuit/.vscode/
 /graphify-out/
 /.validation/
 /test-results/

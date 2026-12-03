@@ -59,14 +59,12 @@ services:
   export:
     profiles: ["export"]
     shm_size: 8gb
-    build:
-      context: ./unity
-      args:
-        UNITY_ACCEPT_EDITOR_TERMS: ${UNITY_ACCEPT_EDITOR_TERMS:-}
+    image: unityci/editor:${GAMECI_IMAGE_TAG:-ubuntu-6000.3.29f1-linux-il2cpp-4}
     platform: linux/amd64
     working_dir: /workspace
     volumes:
       - .:/workspace
+      - ./unity-license:/root/.local/share/unity3d/Unity
     entrypoint: ["/bin/sh", "/workspace/export/export.sh"]
     environment:
       GITHUB_ACTIONS: ${GITHUB_ACTIONS:-false}
