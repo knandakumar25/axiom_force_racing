@@ -64,6 +64,7 @@ public sealed class TimeTrialPlayTests
     [UnityTearDown]
     public IEnumerator UnloadTrial()
     {
+        Time.captureDeltaTime = 0f;
         if (trial)
             yield return SceneManager.UnloadSceneAsync(trial.gameObject.scene);
         GameApp.RecordDirectoryOverride = null;
@@ -2063,6 +2064,9 @@ public sealed class TimeTrialPlayTests
         File.WriteAllText(oldPath, oldRecord);
 
         yield return LoadScene(GameApp.MenuScenePath);
+        // One physics step per frame. Unity applies queued gamepad input once a frame, so on slow
+        // frames the scripted driver would steer several steps late and leave the Ridge ramp.
+        Time.captureDeltaTime = Time.fixedDeltaTime;
         // Race Setup now serves the stage 3 layout, so the retained revision 2 layout starts directly.
         trial.StartCircuit(circuit);
         Assert.That(trial.Circuit, Is.SameAs(circuit));
