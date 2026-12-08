@@ -1,0 +1,56 @@
+bounds (-11.84 6.00 1.58) (331.93 42.00 333.51)
+branch 00 (-61.59 0.08 51.32) width 8.00 bank 0.00
+branch 01 (-23.69 0.00 64.74) width 5.50 bank 0.00
+branch 02 (29.21 0.00 64.74) width 5.50 bank 0.00
+branch 03 (79.75 -5.00 31.58) width 5.50 bank 0.00
+branch 04 (84.48 -5.00 3.16) width 5.50 bank 0.00
+branch 05 (84.48 -5.00 -43.43) width 5.50 bank 0.00
+branch 06 (49.74 -3.00 -68.69) width 5.50 bank 0.00
+branch 07 (-34.74 0.08 -60.01) width 5.50 bank 0.00
+branch 08 (-68.69 0.08 -41.85) width 8.00 bank 0.00
+branch 09 (-95.54 0.00 -64.74) width 8.00 bank 0.00
+gate 00 Ward Approach (119.22 0.00 -94.87) (0.00 0.00 1.00) 7.72
+gate 01 Upper Viaduct (-24.29 17.00 40.27) (-1.00 0.00 0.00) 7.72
+gate 02 Drainage (-90.80 0.00 81.07) (0.00 0.00 -1.00) 7.72
+gate 03 Wards Return (-95.54 0.00 -80.95) (0.00 0.00 -1.00) 7.72
+gate 04 Finish (0.00 0.00 -138.17) (1.00 0.00 0.00) 7.72
+id concrete-wards-viaduct rev 2 cup City name Concrete Wards Viaduct
+items None,None,None
+landmarks 0
+main 00 (0.00 0.00 -138.17) width 8.00 bank 0.00
+main 01 (88.43 0.00 -138.17) width 8.00 bank 0.00
+main 02 (119.22 0.00 -115.28) width 8.00 bank 0.00
+main 03 (119.22 0.00 -71.85) width 8.00 bank 0.00
+main 04 (127.12 5.00 -38.69) width 8.00 bank 0.00
+main 05 (127.12 14.00 17.37) width 8.00 bank 0.00
+main 06 (96.33 17.00 40.27) width 8.00 bank 0.00
+main 07 (-115.28 17.00 40.27) width 8.00 bank 0.00
+main 08 (-150.81 11.00 72.64) width 8.00 bank 0.00
+main 09 (-150.81 4.00 117.65) width 8.00 bank 0.00
+main 10 (-126.33 0.00 141.33) width 8.00 bank 0.00
+main 11 (-77.38 0.00 141.33) width 8.00 bank 0.00
+main 12 (-60.01 0.00 117.65) width 8.00 bank 0.00
+main 13 (-90.80 0.00 93.96) width 8.00 bank 0.00
+main 14 (-90.80 0.00 68.69) width 8.00 bank 0.00
+main 15 (-61.59 0.08 51.32) width 8.00 bank 0.00
+main 16 (-15.79 0.08 51.32) width 8.00 bank 0.00
+main 17 (15.79 0.08 30.79) width 8.00 bank 0.00
+main 18 (45.01 0.08 10.26) width 8.00 bank 0.00
+main 19 (45.01 0.08 -19.74) width 8.00 bank 0.00
+main 20 (17.37 0.08 -41.85) width 8.00 bank 0.00
+main 21 (-68.69 0.08 -41.85) width 8.00 bank 0.00
+main 22 (-95.54 0.00 -64.74) width 8.00 bank 0.00
+main 23 (-95.54 0.00 -94.75) width 8.00 bank 0.00
+main 24 (-131.07 0.00 -106.59) width 8.00 bank 0.00
+main 25 (-105.80 0.00 -138.17) width 8.00 bank 0.00
+main 26 (-37.90 0.00 -138.17) width 8.00 bank 0.00
+pickup 00 ITEM GATE (31.84 0.00 -138.17) (1.00 0.00 0.00) 7.72
+pickup 01 ITEM GATE (30.73 17.00 40.27) (-1.00 0.00 0.00) 7.72
+pickup 02 ITEM GATE (-59.63 0.00 -138.17) (1.00 0.00 0.00) 7.72
+routes Upper viaduct and floodway | Covered service tunnel
+section 00 Bridge Upper viaduct 4-9
+section 01 WaterLane Floodway 16-21
+section 02 Landmark Drainage pylons 11-15
+section 03 BranchTunnel Service tunnel 2-6
+start (4.00 0.58 -138.17) forward (1.00 0.00 0.00) rejoin 8
+water 0 crossing none

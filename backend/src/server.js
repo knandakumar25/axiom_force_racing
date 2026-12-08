@@ -14,7 +14,7 @@ import { createPool, waitForDatabase } from './db.js';
 import { purgeExpired } from './lib/tokens.js';
 import { processClerkDeletions } from './lib/accountDeletion.js';
 import { deleteClerkUser } from './lib/clerk.js';
-import { attachRaceRelay } from './lib/raceRelay.js';
+import { attachRaceRelay } from './lib/racing/raceRelay.js';
 import { migrate } from './migrate.js';
 
 const config = loadConfig();

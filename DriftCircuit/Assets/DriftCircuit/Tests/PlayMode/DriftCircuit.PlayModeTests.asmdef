@@ -1,5 +1,12 @@
 {
     "name": "DriftCircuit.PlayModeTests",
-    "references": ["DriftCircuit", "Unity.InputSystem"],
-    "optionalUnityReferences": ["TestAssemblies"]
+    "references": [
+        "DriftCircuit",
+        "Unity.InputSystem",
+        "DriftCircuit.Core",
+        "DriftCircuit.Online"
+    ],
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ]
 }

@@ -1,0 +1,271 @@
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+
+namespace DriftCircuit
+{
+    /// <summary>
+    /// The game's single component and entry point. It owns the menu state, the account and online
+    /// controllers and, while racing, one <see cref="RaceSession"/>, and passes Unity's callbacks on
+    /// to them. <see cref="Rules"/> is null exactly when the menu is showing.
+    /// </summary>
+    public sealed class GameApp : MonoBehaviour
+    {
+        public const string ScenePath = "Assets/DriftCircuit/Scenes/LittleTokyoSkyportTimeTrial.unity";
+
+        public const string MenuScenePath = "Assets/DriftCircuit/Scenes/TrackSelect.unity";
+        internal const string GhostPreference = "DriftCircuit.ShowGhost";
+        internal const string BeaconPreference = "DriftCircuit.ShowBeacon";
+        internal static string RecordDirectoryOverride { get; set; }
+        internal static IRacingSaveStore SaveStoreOverride { get; set; }
+        /// <summary>Test seam: ignores the optional local art catalog, as on a machine without it.</summary>
+        internal static bool VisualsDisabledOverride { get; set; }
+
+        [SerializeField] private bool startAtTrackSelect;
+        private readonly RaceSetup setup = new();
+        private RaceSettings settings;
+        private TrialRecordStore records;
+        private IRacingSaveStore saveStore;
+        private TimeTrialRecorder recorder;
+        private TrialVisualCatalog visuals;
+        private TrialInput input;
+        private RaceHud hud;
+        private AccountController account;
+        private OnlineRaceController online;
+        private RaceSession session;
+        // Kept after a race ends, so it reports the last race's player count in the menu.
+        private int playerCount = 1;
+
+        internal CourseDefinition[] SetupCircuits => setup.Circuits;
+        internal int SelectedCircuitIndex => setup.SelectedCircuitIndex;
+        internal SetupRaceType RaceType => setup.RaceType;
+        internal int SetupPlayerCount => setup.PlayerCount;
+        internal DriverProfile DriverAt(int slot) => setup.DriverAt(slot);
+        internal DriverProfile P1Driver => setup.DriverAt(0);
+        internal DriverProfile P2Driver => setup.DriverAt(1);
+        internal DriverProfile QuickRaceRival => setup.QuickRaceRival;
+        internal IRacingSaveStore SaveStore => saveStore;
+
+        internal CourseDefinition Circuit => session?.Circuit;
+        internal RaceItems Items => session?.Items;
+        internal bool ItemsEnabled => session?.ItemsEnabled ?? false;
+        internal Kart[] PlayerKarts => session?.PlayerKarts ?? System.Array.Empty<Kart>();
+        internal Kart PlayerKart => session?.PlayerKarts[0];
+        internal Kart Player2Kart => session != null && session.PlayerKarts.Length >= 2 ? session.PlayerKarts[1] : null;
+        internal TrialRules Player2Rules => session?.Player2Rules;
+        internal int PlayerCount => playerCount;
+        internal bool TwoPlayerMode => playerCount >= 2;
+        internal IReadOnlyList<AiDriver> AiRivals => session?.AiRivals ?? System.Array.Empty<AiDriver>();
+        internal AiDriver Rival => AiRivals.Count > 0 ? AiRivals[0] : null;
+        internal RaceResult? RaceResult => session?.Result;
+        public TrialRules Rules => session?.Rules;
+        public Rigidbody KartBody => PlayerKart?.Body;
+        public bool BoostReady => PlayerKart?.BoostReady ?? false;
+        public bool BoostActive => PlayerKart?.BoostActive ?? false;
+
+        /// <summary>Test seam: advances the race by exactly one fixed step; the caller simulates physics.</summary>
+        internal void StepRace() => FixedUpdate();
+
+        /// <summary>Test seam: player one's latched item press.</summary>
+        internal bool ItemRequested
+        {
+            get => session?.PlayerOneItemRequested ?? false;
+            set { if (session != null) session.PlayerOneItemRequested = value; }
+        }
+
+        /// <summary>Creates the services and HUD, then shows the menu or the scene's circuit.</summary>
+        private void Awake()
+        {
+            visuals = VisualsDisabledOverride ? null : Resources.Load<TrialVisualCatalog>(TrialVisualCatalog.ResourceName);
+            input = new TrialInput();
+            records = new TrialRecordStore(RecordDirectoryOverride ??
+                Path.Combine(Application.persistentDataPath, "time-trial-records"));
+            saveStore = SaveStoreOverride ?? new HttpRacingSaveStore();
+            settings = new RaceSettings();
+            recorder = new TimeTrialRecorder(records, saveStore);
+            hud = new RaceHud(transform, TogglePause, Retry, OpenTrackSelect, this);
+            account = new AccountController(saveStore, hud, () => this && isActiveAndEnabled, () => session == null);
+            online = new OnlineRaceController(saveStore, hud, circuit => StartCircuit(circuit, online: true));
+            if (startAtTrackSelect)
+                OpenTrackSelect();
+            else
+                StartCircuit(CourseDefinition.Tokyo);
+            _ = account.RestoreSessionAsync();
+        }
+
+        /// <summary>Starts whatever Race Setup currently describes.</summary>
+        internal void StartSelectedRace()
+        {
+            StartCircuit(setup.SelectedCircuit, setup.RaceType == SetupRaceType.QuickRace,
+                players: setup.RaceType == SetupRaceType.LocalSplit ? setup.PlayerCount : 1);
+        }
+
+        /// <summary>Creates a solo time trial, 10-racer Quick Race, 2-4P split-screen race, or online race.</summary>
+        internal void StartCircuit(CourseDefinition definition, bool quickRace = false, bool online = false, int players = 1)
+        {
+            if (session != null) return;
+            this.online.CancelPendingStart();
+            playerCount = players;
+            session = new RaceSession(definition, quickRace, online, players, transform, setup, settings, input,
+                recorder, visuals);
+            hud.ShowCircuit(definition.Name, quickRace, session.Viewports, session.ItemsEnabled, online);
+            session.BeginCountdown();
+            session.RefreshHud(hud);
+        }
+
+        /// <summary>Releases the current race before showing the menu.</summary>
+        private void OpenTrackSelect()
+        {
+            session?.End();
+            session = null;
+            online.CancelPendingStart();
+            hud.ShowSetup(this, records, settings.ShowGhost, settings.ShowBeacon);
+            account.RefreshStatus();
+        }
+
+        /// <summary>Menu action: shows another cup.</summary>
+        internal void ChooseCup(CourseDefinition.Cup cup)
+        {
+            setup.ChooseCup(cup);
+            hud.UpdateSetup(this, records);
+        }
+
+        /// <summary>Menu action: selects a circuit.</summary>
+        internal void ChooseCircuit(int index)
+        {
+            setup.ChooseCircuit(index);
+            hud.UpdateSetup(this, records);
+        }
+
+        /// <summary>Menu action: time trial, Quick Race or local split screen.</summary>
+        internal void ChooseRaceType(SetupRaceType type)
+        {
+            setup.RaceType = type;
+            hud.UpdateSetup(this, records);
+        }
+
+        /// <summary>Menu action: number of split-screen players.</summary>
+        internal void ChoosePlayerCount(int count)
+        {
+            setup.PlayerCount = count;
+            hud.UpdateSetup(this, records);
+        }
+
+        /// <summary>Menu action: next driver for a slot.</summary>
+        internal void CycleDriver(int slot)
+        {
+            setup.CycleDriver(slot);
+            hud.UpdateSetup(this, records);
+        }
+
+        internal void OpenOnlineModal() => hud.ShowOnlineModal();
+        internal void HostOnlineRoom() => online.Host(setup.SelectedCircuit, P1Driver);
+        internal void JoinOnlineRoom(string code) => online.Join(code, P1Driver);
+        internal void StartOnlineRace() => online.StartRace();
+        internal void ToggleAuth() => account.ToggleAuth();
+        internal void ShowLeaderboard() => account.ShowLeaderboard();
+
+        /// <summary>Menu action: toggles the ghost and uploads both preferences.</summary>
+        internal void ToggleGhost()
+        {
+            settings.ToggleGhost();
+            hud.ShowGhostPreference(settings.ShowGhost);
+            _ = saveStore.SyncSettingsAsync(settings.ShowGhost, settings.ShowBeacon);
+        }
+
+        /// <summary>Menu action: toggles the route beacon and uploads both preferences.</summary>
+        internal void ToggleBeacon()
+        {
+            settings.ToggleBeacon();
+            hud.ShowBeaconPreference(settings.ShowBeacon);
+            _ = saveStore.SyncSettingsAsync(settings.ShowGhost, settings.ShowBeacon);
+        }
+
+        /// <summary>Starts reading devices when the game is active.</summary>
+        private void OnEnable() => input.Enable();
+
+        /// <summary>Restores the caller's time scale if a paused race is disabled or unloaded.</summary>
+        private void OnDisable()
+        {
+            ItemRequested = false;
+            input?.Disable();
+            online?.ReleaseKeyboard();
+            session?.ReleasePause();
+        }
+
+        /// <summary>Releases runtime meshes, materials, connections and actions when leaving the scene.</summary>
+        private void OnDestroy()
+        {
+            input?.Dispose();
+            online?.Dispose();
+            (saveStore as System.IDisposable)?.Dispose();
+            session?.ReleaseResources();
+        }
+
+        /// <summary>Reads frame-edge button actions, including the actions used during pause.</summary>
+        private void Update()
+        {
+            online.Pump(session == null);
+            if (session?.Mode == RaceMode.Online)
+                session.ApplyRemotes(online.Remotes);
+            online.CaptureRoomCode(hud.EditingRoomCode, input.DeleteCharacter.WasPressedThisFrame());
+
+            // Latch an edge for exactly one racing physics step. Menu/countdown edges are discarded.
+            session?.LatchItems();
+
+            if (session == null || Rules.Phase == TrialPhase.Paused || Rules.Phase == TrialPhase.Finished)
+                UpdateMenuInput();
+            else if (input.Pause.WasPressedThisFrame())
+                TogglePause();
+            else if (Rules.Phase == TrialPhase.Racing)
+                session.LatchResets();
+
+            // A menu button above may have started or ended the race.
+            if (session == null)
+            {
+                account.Poll(Time.unscaledDeltaTime);
+                return;
+            }
+            if (Rules.Phase == TrialPhase.Racing)
+            {
+                session.AdvanceGoBanner(Time.deltaTime);
+                if (session.Mode == RaceMode.Online)
+                    online.SendState(Time.deltaTime, PlayerKart, Rules, P1Driver.Id);
+            }
+            session.RefreshHud(hud);
+        }
+
+        /// <summary>Keyboard and gamepad navigation for the menu, pause and results screens.</summary>
+        private void UpdateMenuInput()
+        {
+            if (Rules?.Phase == TrialPhase.Paused)
+                session.CancelReleasedDrifts();
+            bool cancel = input.Cancel.WasPressedThisFrame();
+            if (Rules?.Phase == TrialPhase.Paused && (cancel || input.Pause.WasPressedThisFrame()))
+                TogglePause();
+            else if (session == null && cancel && hud.CloseSetupDialog())
+                online.CancelPendingStart();
+            else
+            {
+                Vector2 direction = Vector2.zero;
+                if (input.MenuUp.WasPressedThisFrame()) direction = Vector2.up;
+                else if (input.MenuDown.WasPressedThisFrame()) direction = Vector2.down;
+                else if (input.MenuLeft.WasPressedThisFrame()) direction = Vector2.left;
+                else if (input.MenuRight.WasPressedThisFrame()) direction = Vector2.right;
+                bool confirm = input.Confirm.WasPressedThisFrame();
+                if (direction != Vector2.zero || confirm)
+                    hud.Navigate(direction, confirm);
+            }
+            hud.UpdateFocusMarker();
+        }
+
+        /// <summary>Steps the race at the physics rate.</summary>
+        private void FixedUpdate() => session?.FixedStep();
+
+        /// <summary>Follows the interpolated bodies after frame motion has settled.</summary>
+        private void LateUpdate() => session?.LateFrame(settings.ShowGhost);
+
+        private void TogglePause() => session.TogglePause();
+        private void Retry() => session.Retry();
+    }
+}

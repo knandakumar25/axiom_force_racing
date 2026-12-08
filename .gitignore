@@ -31,6 +31,8 @@ services-config.json
 /DriftCircuit/*.slnx
 /DriftCircuit/sysinfo.txt
 /DriftCircuit/Assets/InitTestScene*
+# Output of a failing snapshot test; the baselines beside it are kept.
+/DriftCircuit/Assets/DriftCircuit/Tests/Snapshots~/*.actual.txt
 /DriftCircuit/ProjectSettings/SceneTemplateSettings.json
 *.user
 *.userprefs
@@ -59,3 +61,6 @@ __pycache__/
 /playwright-report/
 .DS_Store
 Thumbs.db
+
+# Snapshots built with the licensed local art are only meaningful on a machine that has it.
+/DriftCircuit/Assets/DriftCircuit/Tests/Snapshots~/*-art*.txt

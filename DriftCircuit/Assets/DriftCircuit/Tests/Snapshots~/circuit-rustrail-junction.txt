@@ -1,0 +1,49 @@
+bounds (-34.17 8.50 -17.09) (423.09 37.00 381.10)
+branch 00 (-177.71 0.00 39.06) width 8.00 bank 0.00
+branch 01 (-183.57 0.00 26.36) width 3.60 bank 0.00
+branch 02 (-183.57 0.00 -8.79) width 3.60 bank 0.00
+branch 03 (-177.71 0.00 -28.32) width 8.00 bank 0.00
+branch 04 (-177.71 0.00 -34.17) width 8.00 bank 0.00
+gate 00 Rail Yard (134.25 0.00 -126.83) (0.03 0.00 1.00) 7.72
+gate 01 Trestle (-15.48 17.00 83.00) (-1.00 0.00 0.00) 7.72
+gate 02 Crossing Approach (-195.75 0.44 85.22) (0.56 0.00 -0.83) 7.72
+gate 03 Cutting Exit (-186.50 0.00 -114.40) (0.00 0.00 -1.00) 7.72
+gate 04 Finish (0.00 0.00 -180.64) (1.00 0.00 0.00) 7.72
+id rustrail-junction rev 2 cup City name Rustrail Junction
+items 
+landmarks 0
+main 00 (0.00 0.00 -180.64) width 8.00 bank 0.00
+main 01 (95.69 0.00 -180.64) width 8.00 bank 0.00
+main 02 (133.77 0.00 -145.49) width 8.00 bank 0.00
+main 03 (134.75 0.00 -107.41) width 8.00 bank 0.00
+main 04 (102.52 3.00 -86.90) width 8.00 bank 0.00
+main 05 (103.50 8.00 -35.15) width 8.00 bank 0.00
+main 06 (141.58 13.00 -12.69) width 8.00 bank 0.00
+main 07 (150.37 16.00 41.99) width 8.00 bank 0.00
+main 08 (117.17 17.00 83.00) width 8.00 bank 0.00
+main 09 (-124.01 17.00 83.00) width 8.00 bank 0.00
+main 10 (-150.37 13.00 102.52) width 8.00 bank 0.00
+main 11 (-185.52 7.00 146.46) width 8.00 bank 0.00
+main 12 (-218.72 1.00 119.12) width 8.00 bank 0.00
+main 13 (-177.71 0.00 58.59) width 8.00 bank 0.00
+main 14 (-177.71 0.00 39.06) width 8.00 bank 0.00
+main 15 (-177.71 0.00 29.29) width 8.00 bank 0.00
+main 16 (-169.90 0.00 20.50) width 8.00 bank 0.00
+main 17 (-146.46 0.00 24.41) width 8.00 bank 0.00
+main 18 (-138.65 0.00 14.65) width 8.00 bank 0.00
+main 19 (-146.46 0.00 0.98) width 8.00 bank 0.00
+main 20 (-162.09 0.00 0.00) width 8.00 bank 0.00
+main 21 (-165.99 0.00 -9.76) width 8.00 bank 0.00
+main 22 (-177.71 0.00 -20.50) width 8.00 bank 0.00
+main 23 (-177.71 0.00 -28.32) width 8.00 bank 0.00
+main 24 (-177.71 0.00 -34.17) width 8.00 bank 0.00
+main 25 (-186.50 0.00 -84.95) width 8.00 bank 0.00
+main 26 (-186.50 0.00 -141.58) width 8.00 bank 0.00
+main 27 (-145.49 0.00 -180.64) width 8.00 bank 0.00
+main 28 (-41.01 0.00 -180.64) width 8.00 bank 0.00
+routes Hillside switchbacks and rail cutting | Timed rail crossing
+section 00 Bridge Rail trestle 6-11
+section 01 Landmark Rail cutting 23-26
+section 02 Landmark Loading sidings 0-4
+start (4.00 0.58 -180.64) forward (1.00 0.00 0.00) rejoin 3
+water  crossing (-93.57 0.00 20.79)

@@ -136,11 +136,11 @@ namespace DriftCircuit.EditModeTests
             }
         }
 
-        private static TrialKart CreateKart(GameObject obj, DriverProfile driver)
+        private static Kart CreateKart(GameObject obj, DriverProfile driver)
         {
             var body = obj.AddComponent<Rigidbody>();
             var collider = obj.AddComponent<BoxCollider>();
-            return new TrialKart(body, collider, driver);
+            return new Kart(body, collider, driver);
         }
     }
 }

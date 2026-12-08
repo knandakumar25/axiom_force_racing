@@ -1,0 +1,53 @@
+bounds (-7.89 8.10 11.65) (304.37 47.00 337.45)
+branch 00 (-55.64 9.90 153.38) width 8.00 bank 0.00
+branch 01 (-42.10 7.20 127.07) width 5.50 bank 0.00
+branch 02 (-23.31 4.50 115.04) width 5.50 bank 0.00
+branch 03 (-15.04 1.80 98.49) width 5.50 bank 0.00
+branch 04 (-9.77 0.00 70.68) width 5.50 bank 0.00
+branch 05 (6.77 -0.90 48.87) width 5.50 bank 0.00
+branch 06 (27.82 -0.90 46.62) width 8.00 bank 0.00
+branch 07 (27.82 -3.60 15.04) width 8.00 bank 0.00
+gate 00 Transfer Rise (112.03 7.20 -71.43) (-0.05 0.00 1.00) 9.22
+gate 01 Open-Air Bridge (-19.10 21.60 63.91) (-1.00 0.00 0.00) 7.72
+gate 02 Descent Split (-116.95 13.82 140.86) (0.73 0.00 0.69) 7.72
+gate 03 Transit Bore (-50.50 -5.40 -9.02) (-1.00 0.00 0.00) 7.72
+gate 04 Spire Return (-122.16 0.00 -92.99) (-0.58 0.00 -0.82) 7.72
+gate 05 Finish (0.00 0.00 -130.07) (1.00 0.00 0.00) 7.72
+id spire-outer-hull rev 2 cup Skyline name Spire Outer Hull
+items None,None
+landmarks 0
+main 00 (0.00 0.00 -130.07) width 8.00 bank 0.00
+main 01 (79.70 0.00 -130.07) width 9.50 bank 0.00
+main 02 (103.76 1.80 -114.28) width 9.50 bank 0.00
+main 03 (112.78 5.40 -86.46) width 9.50 bank 0.00
+main 04 (111.28 9.00 -56.39) width 9.50 bank 0.00
+main 05 (105.26 12.60 -26.32) width 9.50 bank 0.00
+main 06 (117.29 16.20 6.01) width 8.00 bank 0.00
+main 07 (117.29 18.90 36.84) width 8.00 bank 0.00
+main 08 (92.48 21.60 63.91) width 8.00 bank 0.00
+main 09 (-106.77 21.60 63.91) width 8.00 bank 0.00
+main 10 (-133.08 18.90 90.98) width 8.00 bank 0.00
+main 11 (-133.08 15.30 125.56) width 8.00 bank 0.00
+main 12 (-103.76 12.60 153.38) width 8.00 bank 0.00
+main 13 (-55.64 9.90 153.38) width 8.00 bank 0.00
+main 14 (-24.06 7.20 130.82) width 8.00 bank 0.00
+main 15 (29.32 5.40 130.82) width 8.00 bank 0.00
+main 16 (56.39 2.70 102.25) width 8.00 bank 0.00
+main 17 (56.39 0.00 66.92) width 8.00 bank 0.00
+main 18 (27.82 -0.90 46.62) width 8.00 bank 0.00
+main 19 (27.82 -3.60 15.04) width 8.00 bank 0.00
+main 20 (4.51 -5.40 -9.02) width 8.00 bank 0.00
+main 21 (-84.21 -5.40 -9.02) width 8.00 bank 0.00
+main 22 (-112.78 -3.60 -33.83) width 8.00 bank 0.00
+main 23 (-112.78 0.00 -79.70) width 8.00 bank 0.00
+main 24 (-130.82 0.00 -105.26) width 8.00 bank 0.00
+main 25 (-109.02 0.00 -130.07) width 8.00 bank 0.00
+main 26 (-33.08 0.00 -130.07) width 8.00 bank 0.00
+pickup 00 ITEM GATE (30.29 0.00 -130.07) (1.00 0.00 0.00) 8.29
+pickup 01 ITEM GATE (6.80 21.60 63.91) (-1.00 0.00 0.00) 7.72
+routes Alternating ramps and transit bore | Lower transfer ramp
+section 00 Bridge Open-air transfer bridge 6-10
+section 01 Tunnel Transit bore 19-22
+section 02 Landmark Spire terraces 1-7
+start (4.00 0.58 -130.07) forward (1.00 0.00 0.00) rejoin 6
+water  crossing none

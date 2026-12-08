@@ -1,0 +1,70 @@
+step 0100 ai00 -3.60 0.58 -164.10 item None used 0 gate 0 lap 0
+step 0100 ai01 -3.60 0.58 -160.90 item None used 0 gate 0 lap 0
+step 0100 ai02 -7.40 0.58 -164.10 item None used 0 gate 0 lap 0
+step 0100 ai03 -7.40 0.58 -160.90 item None used 0 gate 0 lap 0
+step 0100 ai04 -11.20 0.58 -164.10 item None used 0 gate 0 lap 0
+step 0100 ai05 -11.20 0.58 -160.90 item None used 0 gate 0 lap 0
+step 0100 p1 4.00 0.58 -164.10 item None used 0
+step 0100 p2 4.00 0.58 -160.90 item None used 0
+step 0100 p3 0.20 0.58 -164.10 item None used 0
+step 0100 p4 0.20 0.58 -160.90 item None used 0
+step 0200 ai00 -0.51 0.50 -164.10 item None used 0 gate 0 lap 0
+step 0200 ai01 3.36 0.50 -160.92 item None used 0 gate 0 lap 0
+step 0200 ai02 -5.01 0.50 -164.10 item None used 0 gate 0 lap 0
+step 0200 ai03 -3.05 0.50 -160.90 item None used 0 gate 0 lap 0
+step 0200 ai04 -9.59 0.50 -164.10 item None used 0 gate 0 lap 0
+step 0200 ai05 -7.62 0.50 -160.90 item None used 0 gate 0 lap 0
+step 0200 p1 10.62 0.50 -164.10 item None used 0
+step 0200 p2 4.00 0.50 -160.90 item None used 0
+step 0200 p3 1.94 0.50 -164.10 item None used 0
+step 0200 p4 0.20 0.50 -160.90 item None used 0
+step 0300 ai00 14.03 0.50 -163.99 item None used 0 gate 0 lap 0
+step 0300 ai01 46.42 0.50 -162.58 item RelayBoost used 0 gate 0 lap 0
+step 0300 ai02 9.17 0.50 -163.84 item None used 0 gate 0 lap 0
+step 0300 ai03 36.00 0.50 -162.72 item RelayBoost used 0 gate 0 lap 0
+step 0300 ai04 4.23 0.50 -164.06 item None used 0 gate 0 lap 0
+step 0300 ai05 30.98 0.50 -162.49 item RelayBoost used 0 gate 0 lap 0
+step 0300 p1 56.16 0.50 -164.10 item RelayBoost used 0
+step 0300 p2 4.00 0.50 -160.90 item None used 0
+step 0300 p3 16.48 0.50 -164.01 item None used 0
+step 0300 p4 0.20 0.50 -160.90 item None used 0
+step 0400 ai00 40.57 0.50 -164.31 item RelayBoost used 0 gate 0 lap 0
+step 0400 ai01 76.76 0.50 -141.13 item RelayBoost used 0 gate 0 lap 0
+step 0400 ai02 37.08 0.50 -162.45 item RelayBoost used 0 gate 0 lap 0
+step 0400 ai03 71.15 0.50 -150.05 item RelayBoost used 0 gate 0 lap 0
+step 0400 ai04 32.15 0.50 -162.48 item RelayBoost used 0 gate 0 lap 0
+step 0400 ai05 67.17 0.50 -153.80 item RelayBoost used 0 gate 0 lap 0
+step 0400 p1 86.63 0.50 -132.80 item RelayBoost used 0
+step 0400 p2 4.00 0.50 -160.90 item None used 0
+step 0400 p3 43.02 0.50 -164.40 item None used 0
+step 0400 p4 0.20 0.50 -160.90 item None used 0
+step 0500 ai00 68.31 0.50 -155.98 item RelayBoost used 0 gate 0 lap 0
+step 0500 ai01 77.42 0.50 -100.59 item RelayBoost used 0 gate 1 lap 0
+step 0500 ai02 71.65 0.50 -149.18 item RelayBoost used 0 gate 0 lap 0
+step 0500 ai03 80.78 0.50 -111.17 item RelayBoost used 0 gate 1 lap 0
+step 0500 ai04 67.56 0.50 -153.39 item RelayBoost used 0 gate 0 lap 0
+step 0500 ai05 81.21 0.50 -116.19 item RelayBoost used 0 gate 1 lap 0
+step 0500 p1 75.24 0.50 -84.94 item RelayBoost used 0
+step 0500 p2 4.00 0.50 -160.90 item None used 0
+step 0500 p3 66.35 0.50 -163.04 item None used 0
+step 0500 p4 0.20 0.50 -160.90 item None used 0
+step 0600 ai00 82.94 0.50 -128.14 item RelayBoost used 0 gate 0 lap 0
+step 0600 ai01 60.13 0.50 -65.39 item RelayBoost used 0 gate 1 lap 0
+step 0600 ai02 80.41 0.50 -109.84 item RelayBoost used 0 gate 1 lap 0
+step 0600 ai03 62.53 0.50 -76.34 item RelayBoost used 0 gate 1 lap 0
+step 0600 ai04 81.15 0.50 -115.36 item RelayBoost used 0 gate 1 lap 0
+step 0600 ai05 64.73 0.50 -80.81 item RelayBoost used 0 gate 1 lap 0
+step 0600 p1 55.62 0.50 -57.35 item RelayBoost used 0
+step 0600 p2 4.00 0.50 -160.90 item None used 0
+step 0600 p3 68.24 0.50 -160.73 item None used 0
+step 0600 p4 0.20 0.50 -160.90 item None used 0
+step 0700 ai00 77.27 0.50 -96.01 item RelayBoost used 0 gate 1 lap 0
+step 0700 ai01 80.93 0.50 -40.65 item RelayBoost used 0 gate 1 lap 0
+step 0700 ai02 61.93 0.50 -74.65 item RelayBoost used 0 gate 1 lap 0
+step 0700 ai03 68.59 0.50 -46.49 item RelayBoost used 0 gate 1 lap 0
+step 0700 ai04 63.97 0.50 -79.42 item RelayBoost used 0 gate 1 lap 0
+step 0700 ai05 64.84 0.50 -50.69 item RelayBoost used 0 gate 1 lap 0
+step 0700 p1 55.24 0.50 -57.27 item RelayBoost used 0
+step 0700 p2 4.00 0.50 -160.90 item None used 0
+step 0700 p3 68.24 0.50 -160.73 item None used 0
+step 0700 p4 0.20 0.50 -160.90 item None used 0

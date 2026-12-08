@@ -1,0 +1,52 @@
+bounds (-5.05 6.50 14.70) (339.78 49.00 406.87)
+branch 00 (-147.95 15.00 152.54) width 8.00 bank 0.00
+branch 01 (-147.95 14.00 166.32) width 5.50 bank 0.00
+branch 02 (-124.05 12.00 175.51) width 5.50 bank 0.00
+branch 03 (-86.38 7.00 167.24) width 5.50 bank 0.00
+branch 04 (-49.62 1.00 154.38) width 5.50 bank 0.00
+branch 05 (-25.73 -3.00 140.59) width 5.50 bank 0.00
+branch 06 (-22.05 -5.00 127.73) width 8.00 bank 0.00
+branch 07 (-53.30 -7.00 92.81) width 9.50 bank 0.00
+gate 00 Stacked Salvage (113.59 4.71 -80.11) (-0.72 0.00 0.69) 9.22
+gate 01 Exposed Ridge (-43.19 21.00 79.03) (-1.00 0.00 0.00) 7.72
+gate 02 Ridge Split (-116.19 19.41 93.15) (-0.86 0.00 0.52) 7.72
+gate 03 Flooded Trench (-80.35 -8.00 1.47) (-0.74 0.00 -0.67) 9.22
+gate 04 Salvage Return (-143.85 -1.84 -111.52) (-0.03 0.00 -1.00) 9.22
+gate 05 Finish (0.00 0.00 -161.73) (1.00 0.00 0.00) 7.72
+id cyber-grave-circuit rev 3 cup Skyline name Cyber Grave Circuit
+items None,None
+landmarks 0
+main 00 (0.00 0.00 -161.73) width 8.00 bank 0.00
+main 01 (90.05 0.00 -161.73) width 8.00 bank 0.00
+main 02 (127.73 0.00 -135.08) width 9.50 bank 0.00
+main 03 (127.73 3.00 -93.73) width 9.50 bank 0.00
+main 04 (102.92 6.00 -69.84) width 9.50 bank 0.00
+main 05 (108.43 9.00 -25.73) width 9.50 bank 0.00
+main 06 (129.57 14.00 -0.92) width 9.50 bank 0.00
+main 07 (137.84 18.00 42.27) width 8.00 bank 5.00
+main 08 (109.35 21.00 79.03) width 8.00 bank 5.00
+main 09 (17.46 21.00 79.03) width 8.00 bank 5.00
+main 10 (-92.81 21.00 79.03) width 8.00 bank 5.00
+main 11 (-136.92 18.00 105.68) width 8.00 bank 5.00
+main 12 (-147.95 15.00 152.54) width 8.00 bank 0.00
+main 13 (-112.11 9.00 191.14) width 8.00 bank 0.00
+main 14 (-57.89 4.00 191.14) width 8.00 bank 0.00
+main 15 (-22.05 0.00 166.32) width 8.00 bank 0.00
+main 16 (-22.05 -5.00 127.73) width 8.00 bank 0.00
+main 17 (-53.30 -7.00 92.81) width 9.50 bank 0.00
+main 18 (-71.68 -8.00 52.38) width 9.50 bank 0.00
+main 19 (-59.73 -8.00 20.22) width 9.50 bank 0.00
+main 20 (-100.16 -8.00 -16.54) width 9.50 bank 0.00
+main 21 (-134.16 -8.00 -50.54) width 9.50 bank 0.00
+main 22 (-143.35 -4.00 -94.65) width 9.50 bank 0.00
+main 23 (-144.27 0.00 -125.89) width 9.50 bank 0.00
+main 24 (-102.92 0.00 -161.73) width 8.00 bank 0.00
+main 25 (-40.43 0.00 -161.73) width 8.00 bank 0.00
+pickup 00 ITEM GATE (35.12 0.00 -161.73) (1.00 0.00 0.00) 7.72
+pickup 01 ITEM GATE (-29.96 21.00 79.03) (-1.00 0.00 0.00) 7.72
+routes Salvage yards, ridge and flooded trench | Ridge ramp
+section 00 Bridge Exposed ridge 7-11
+section 01 WaterLane Flooded salvage trench 17-23
+section 02 Landmark Stacked salvage yards 2-7
+start (4.00 0.58 -161.73) forward (1.00 0.00 0.00) rejoin 6
+water -3.5 crossing none

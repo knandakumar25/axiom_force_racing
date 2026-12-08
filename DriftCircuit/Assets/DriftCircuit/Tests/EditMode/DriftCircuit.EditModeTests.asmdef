@@ -1,6 +1,14 @@
 {
     "name": "DriftCircuit.EditModeTests",
-    "references": ["DriftCircuit"],
-    "includePlatforms": ["Editor"],
-    "optionalUnityReferences": ["TestAssemblies"]
+    "references": [
+        "DriftCircuit",
+        "DriftCircuit.Core",
+        "DriftCircuit.Online"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ]
 }

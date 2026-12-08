@@ -1,0 +1,7 @@
+{
+    "name": "DriftCircuit.Online",
+    "rootNamespace": "DriftCircuit",
+    "references": [
+        "DriftCircuit.Core"
+    ]
+}

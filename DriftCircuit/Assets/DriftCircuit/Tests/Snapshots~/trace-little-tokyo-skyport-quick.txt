@@ -1,0 +1,70 @@
+step 0100 ai00 4.00 0.58 -128.61 item None used 0 gate 0 lap 0
+step 0100 ai01 0.20 0.58 -131.81 item None used 0 gate 0 lap 0
+step 0100 ai02 0.20 0.58 -128.61 item None used 0 gate 0 lap 0
+step 0100 ai03 -3.60 0.58 -131.81 item None used 0 gate 0 lap 0
+step 0100 ai04 -3.60 0.58 -128.61 item None used 0 gate 0 lap 0
+step 0100 ai05 -7.40 0.58 -131.81 item None used 0 gate 0 lap 0
+step 0100 ai06 -7.40 0.58 -128.61 item None used 0 gate 0 lap 0
+step 0100 ai07 -11.20 0.58 -131.81 item None used 0 gate 0 lap 0
+step 0100 ai08 -11.20 0.58 -128.61 item None used 0 gate 0 lap 0
+step 0100 p1 4.00 0.58 -131.81 item None used 0
+step 0200 ai00 9.63 0.50 -128.87 item None used 0 gate 0 lap 0
+step 0200 ai01 6.96 0.50 -131.66 item None used 0 gate 0 lap 0
+step 0200 ai02 4.98 0.50 -128.70 item None used 0 gate 0 lap 0
+step 0200 ai03 0.56 0.50 -131.81 item None used 0 gate 0 lap 0
+step 0200 ai04 0.26 0.50 -128.61 item None used 0 gate 0 lap 0
+step 0200 ai05 -4.00 0.50 -131.81 item None used 0 gate 0 lap 0
+step 0200 ai06 -5.12 0.50 -128.61 item None used 0 gate 0 lap 0
+step 0200 ai07 -8.63 0.50 -131.81 item None used 0 gate 0 lap 0
+step 0200 ai08 -9.55 0.50 -128.61 item None used 0 gate 0 lap 0
+step 0200 p1 10.62 0.50 -131.81 item None used 0
+step 0300 ai00 49.62 0.50 -130.77 item None used 1 gate 0 lap 0
+step 0300 ai01 39.83 0.50 -133.33 item None used 1 gate 0 lap 0
+step 0300 ai02 40.19 0.50 -130.38 item RelayBoost used 0 gate 0 lap 0
+step 0300 ai03 34.19 0.50 -130.39 item FluxRibbon used 0 gate 0 lap 0
+step 0300 ai04 29.53 0.50 -128.68 item PulseShield used 0 gate 0 lap 0
+step 0300 ai05 24.46 0.50 -130.56 item None used 0 gate 0 lap 0
+step 0300 ai06 21.41 0.50 -129.37 item None used 0 gate 0 lap 0
+step 0300 ai07 17.14 0.50 -131.05 item None used 0 gate 0 lap 0
+step 0300 ai08 16.51 0.50 -129.28 item None used 0 gate 0 lap 0
+step 0300 p1 56.16 0.50 -131.81 item FluxRibbon used 0
+step 0400 ai00 87.45 0.50 -116.84 item None used 1 gate 0 lap 0
+step 0400 ai01 71.78 0.50 -128.70 item None used 1 gate 0 lap 0
+step 0400 ai02 81.72 0.50 -120.69 item RelayBoost used 0 gate 0 lap 0
+step 0400 ai03 76.33 0.50 -124.17 item FluxRibbon used 0 gate 0 lap 0
+step 0400 ai04 68.04 0.50 -124.92 item PulseShield used 0 gate 0 lap 0
+step 0400 ai05 66.85 0.50 -127.63 item SlipstreamLink used 0 gate 0 lap 0
+step 0400 ai06 55.89 0.50 -126.79 item SignalTap used 0 gate 0 lap 0
+step 0400 ai07 57.69 0.50 -129.67 item FluxRibbon used 0 gate 0 lap 0
+step 0400 ai08 48.35 0.50 -127.84 item None used 1 gate 0 lap 0
+step 0400 p1 99.59 0.50 -112.24 item FluxRibbon used 0
+step 0500 ai00 95.02 0.50 -84.12 item None used 1 gate 1 lap 0
+step 0500 ai01 95.77 0.50 -108.74 item None used 1 gate 0 lap 0
+step 0500 ai02 96.07 0.50 -89.88 item RelayBoost used 0 gate 1 lap 0
+step 0500 ai03 96.74 0.50 -96.77 item FluxRibbon used 0 gate 0 lap 0
+step 0500 ai04 94.35 0.50 -99.77 item PulseShield used 0 gate 0 lap 0
+step 0500 ai05 94.96 0.50 -104.41 item SlipstreamLink used 0 gate 0 lap 0
+step 0500 ai06 90.26 0.50 -109.69 item SignalTap used 0 gate 0 lap 0
+step 0500 ai07 92.00 0.50 -111.19 item FluxRibbon used 0 gate 0 lap 0
+step 0500 ai08 86.24 0.50 -114.72 item None used 1 gate 0 lap 0
+step 0500 p1 89.37 0.50 -65.99 item FluxRibbon used 0
+step 0600 ai00 75.11 0.50 -55.20 item None used 1 gate 1 lap 0
+step 0600 ai01 93.56 0.50 -78.17 item None used 1 gate 1 lap 0
+step 0600 ai02 77.02 0.50 -60.44 item RelayBoost used 0 gate 1 lap 0
+step 0600 ai03 80.66 0.50 -65.70 item FluxRibbon used 0 gate 1 lap 0
+step 0600 ai04 79.01 0.50 -66.79 item PulseShield used 0 gate 1 lap 0
+step 0600 ai05 84.76 0.50 -70.37 item SlipstreamLink used 0 gate 1 lap 0
+step 0600 ai06 87.11 0.50 -75.54 item SignalTap used 0 gate 1 lap 0
+step 0600 ai07 89.84 0.50 -75.91 item FluxRibbon used 0 gate 1 lap 0
+step 0600 ai08 91.71 0.50 -81.81 item None used 1 gate 1 lap 0
+step 0600 p1 68.79 0.50 -39.02 item FluxRibbon used 0
+step 0700 ai00 89.25 0.50 -25.34 item None used 1 gate 1 lap 0
+step 0700 ai01 76.59 0.50 -51.47 item None used 1 gate 1 lap 0
+step 0700 ai02 83.56 0.50 -29.71 item RelayBoost used 0 gate 1 lap 0
+step 0700 ai03 76.00 0.50 -37.14 item FluxRibbon used 0 gate 1 lap 0
+step 0700 ai04 74.23 0.50 -41.20 item PulseShield used 0 gate 1 lap 0
+step 0700 ai05 74.79 0.50 -46.09 item SlipstreamLink used 0 gate 1 lap 0
+step 0700 ai06 72.25 0.50 -48.00 item SignalTap used 0 gate 1 lap 0
+step 0700 ai07 74.95 0.50 -51.15 item FluxRibbon used 0 gate 1 lap 0
+step 0700 ai08 74.45 0.50 -56.60 item None used 1 gate 1 lap 0
+step 0700 p1 102.39 0.63 -9.78 item FluxRibbon used 0

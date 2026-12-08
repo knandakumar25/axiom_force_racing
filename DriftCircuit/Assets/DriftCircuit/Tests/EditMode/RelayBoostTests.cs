@@ -6,9 +6,9 @@ using UnityEngine;
 public sealed class RelayBoostTests
 {
     private GameObject obj;
-    private TrialKart kart;
+    private Kart kart;
     private TrialRules rules;
-    private RelayBoostPickups pickups;
+    private ItemPickups pickups;
 
     /// <summary>Creates a disposable kart and starts its independent valid-lap clock.</summary>
     [SetUp]
@@ -17,11 +17,11 @@ public sealed class RelayBoostTests
         obj = new GameObject("Relay test kart");
         var body = obj.AddComponent<Rigidbody>();
         body.useGravity = false;
-        kart = new TrialKart(body, obj.AddComponent<BoxCollider>());
+        kart = new Kart(body, obj.AddComponent<BoxCollider>());
         kart.Place(new(18, 0.58f, -64), Vector3.right);
         rules = new TrialRules(CourseDefinition.Docks.Gates, body.position);
         rules.Tick(3, body.position);
-        pickups = new RelayBoostPickups();
+        pickups = new ItemPickups();
         pickups.Sample(kart, rules);
     }
 
@@ -39,7 +39,7 @@ public sealed class RelayBoostTests
     [TestCase(18, 22, -64, 1.31f, false)]
     [TestCase(18, 22, -64, 0.14f, false)]
     public void SweptGateLimits(float from, float to, float z, float y, bool expected) =>
-        Assert.That(RelayBoostPickups.Crossed(RelayBoostPickups.Gates[0], new(from, y, z), new(to, y, z)), Is.EqualTo(expected));
+        Assert.That(ItemPickups.Crossed(PickupLayouts.Gates[0], new(from, y, z), new(to, y, z)), Is.EqualTo(expected));
 
     /// <summary>Each gate is spent even with a full slot; only an ordered valid lap restores it.</summary>
     [Test]
@@ -87,7 +87,7 @@ public sealed class RelayBoostTests
     [Test]
     public void IndependentRacersAndCountdownSuppression()
     {
-        var other = new RelayBoostPickups();
+        var other = new ItemPickups();
         rules.Restart(kart.Body.position);
         CrossFirstGate();
         Assert.That(kart.RelayBoostHeld, Is.False);
@@ -115,7 +115,7 @@ public sealed class RelayBoostTests
         pickups.Sample(kart, rules);
         Assert.That(kart.RelayBoostHeld, Is.True);
         Assert.That(kart.ItemsCollected, Is.EqualTo(2));
-        Assert.That(RelayBoostPickups.Crossed(RelayBoostPickups.Gates[1], new(18, 0.58f, 62),
+        Assert.That(ItemPickups.Crossed(PickupLayouts.Gates[1], new(18, 0.58f, 62),
             new(22, 0.58f, 62)), Is.False);
     }
 

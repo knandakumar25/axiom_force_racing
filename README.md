@@ -205,7 +205,6 @@ docker compose up -d --wait db backend
 | Backend tests | `docker compose exec -T backend npm test` |
 | Browser smoke test | `./tools/website-smoke.ps1` |
 | Standalone C# tools | `docker compose run --rm csharp --info` |
-| Python and FFmpeg | Opt-in `cutscene` service |
 
 Unity checks the saved session against the racing API on startup and updates Track Select when the check finishes. If the access token has expired, Unity rotates and saves the token pair, then retries the request. When the API is unavailable, time trials, records and preferences still work locally. Set `AXIOM_RACING_API_URL` to point Unity at a different API.
 
@@ -217,7 +216,7 @@ Fresh browser sign-in requires an approval frontend connected to the **racing** 
 
 The targets are Windows, Linux, Web, Android, macOS and iOS. The local Docker export service is opt-in and requires an explicit owner request and target. It is excluded from GitHub Actions and regular test runs.
 
-The export setup still needs a working official Unity image pull, a supported Linux host with a reachable floating license server, a matching Unity project version and target build profiles. The official Linux container excludes iOS, which needs a separately approved native Mac workflow. See [export/README.md](export/README.md) for target details.
+No export has been run with the current setup, so it is unverified. The Docker service builds Linux, Windows, Web and Android; macOS and iOS need a separately approved native Mac workflow. See [export/README.md](export/README.md).
 
 ## Repository layout
 

@@ -162,7 +162,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 831b114927a146d498576c1fc7228daf, type: 3}
   m_Name:
-  m_EditorClassIdentifier: DriftCircuit::DriftCircuit.TimeTrial
+  m_EditorClassIdentifier: DriftCircuit::DriftCircuit.GameApp
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

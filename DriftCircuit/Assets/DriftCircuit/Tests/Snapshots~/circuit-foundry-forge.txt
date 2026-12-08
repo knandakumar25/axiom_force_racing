@@ -1,0 +1,51 @@
+bounds (2.65 7.50 20.44) (304.55 47.00 374.95)
+branch 00 (-104.46 0.00 -73.43) width 8.00 bank 0.00
+branch 01 (-99.92 0.00 -89.32) width 5.50 bank 0.00
+branch 02 (-104.46 0.00 -108.25) width 5.50 bank 0.00
+branch 03 (-109.76 0.00 -122.63) width 5.50 bank 0.00
+branch 04 (-102.19 0.00 -140.04) width 8.00 bank 0.00
+branch 05 (-36.33 0.00 -140.04) width 8.00 bank 0.00
+gate 00 Furnace Yard (105.97 0.00 -104.64) (0.00 0.00 1.00) 7.72
+gate 01 Casting Bridge (-33.31 13.00 90.08) (-1.00 0.00 0.00) 7.72
+gate 02 Service Cut (-104.37 18.80 141.07) (0.04 0.00 1.00) 7.72
+gate 03 Machinery Tunnel (-7.30 -6.00 17.41) (-1.00 0.00 0.00) 7.72
+gate 04 Foundry Exit (-104.46 -1.88 -54.57) (0.00 0.00 -1.00) 7.72
+gate 05 Finish (0.00 0.00 -140.04) (1.00 0.00 0.00) 7.72
+id foundry-forge rev 2 cup Skyline name Foundry Forge
+items 
+landmarks 0
+main 00 (0.00 0.00 -140.04) width 8.00 bank 0.00
+main 01 (79.48 0.00 -140.04) width 8.00 bank 0.00
+main 02 (105.97 0.00 -119.60) width 8.00 bank 0.00
+main 03 (105.97 0.00 -90.84) width 8.00 bank 0.00
+main 04 (84.78 0.00 -71.15) width 8.00 bank 0.00
+main 05 (84.78 0.00 -37.85) width 8.00 bank 0.00
+main 06 (118.84 0.00 -12.87) width 9.50 bank 0.00
+main 07 (127.93 5.00 21.19) width 9.50 bank 0.00
+main 08 (127.93 11.00 63.58) width 9.50 bank 0.00
+main 09 (102.19 13.00 90.08) width 9.50 bank 0.00
+main 10 (14.38 13.00 90.08) width 8.00 bank 0.00
+main 11 (-80.99 13.00 90.08) width 8.00 bank 0.00
+main 12 (-105.22 16.00 117.33) width 8.00 bank 0.00
+main 13 (-103.70 21.00 159.72) width 8.00 bank 0.00
+main 14 (-68.88 21.00 180.91) width 8.00 bank 0.00
+main 15 (-12.11 20.00 180.91) width 8.00 bank 0.00
+main 16 (36.33 12.00 156.69) width 8.00 bank 0.00
+main 17 (59.04 5.00 114.30) width 8.00 bank 0.00
+main 18 (76.45 1.00 78.72) width 8.00 bank 0.00
+main 19 (76.45 -6.00 40.12) width 8.00 bank 0.00
+main 20 (55.26 -6.00 17.41) width 8.00 bank 0.00
+main 21 (-54.50 -6.00 17.41) width 8.00 bank 0.00
+main 22 (-84.78 -6.00 -5.30) width 8.00 bank 0.00
+main 23 (-104.46 -4.00 -33.31) width 8.00 bank 0.00
+main 24 (-104.46 0.00 -73.43) width 8.00 bank 0.00
+main 25 (-122.63 0.00 -103.70) width 8.00 bank 0.00
+main 26 (-102.19 0.00 -140.04) width 8.00 bank 0.00
+main 27 (-36.33 0.00 -140.04) width 8.00 bank 0.00
+routes Casting bridge and machinery tunnel | Factory bypass
+section 00 Bridge Casting bridge 8-12
+section 01 Tunnel Machinery tunnel 19-23
+section 02 Landmark Furnace yards 1-6
+section 03 Landmark Service cut 12-15
+start (4.00 0.58 -140.04) forward (1.00 0.00 0.00) rejoin 4
+water  crossing none

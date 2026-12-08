@@ -18,7 +18,7 @@ public sealed class TrialRulesTests
     public void QuickRacePlacesUseFixedStepFinishTimes(double playerTime, double? rivalTime,
         int playerPlace, int rivalPlace)
     {
-        var result = new QuickRaceResult(playerTime, rivalTime);
+        var result = new RaceResult(playerTime, rivalTime);
         Assert.That(result.PlayerPlace, Is.EqualTo(playerPlace));
         Assert.That(result.RivalPlace, Is.EqualTo(rivalPlace));
         Assert.That(result.PlayerTime, Is.EqualTo(playerTime));
@@ -40,10 +40,10 @@ public sealed class TrialRulesTests
         double elapsed, float distance, bool occupied, bool expected)
     {
         Bounds player = new(occupied ? new Vector3(-90, 0.58f, 4) : Vector3.zero, new Vector3(1.46f, 0.71f, 2.45f));
-        Assert.That(TrialRival.CanTakeCrossing(elapsed, distance, player), Is.EqualTo(expected));
+        Assert.That(AiDriver.CanTakeCrossing(elapsed, distance, player), Is.EqualTo(expected));
         // Bounds touching the decision or barrier end still occupy the approach.
         player.center = new Vector3(-84, 0.58f, 33);
-        Assert.That(TrialRival.CanTakeCrossing(0, 47, player), Is.False);
+        Assert.That(AiDriver.CanTakeCrossing(0, 47, player), Is.False);
     }
 
     /// <summary>Checks both sides of the phase boundaries and the recurring cycle.</summary>

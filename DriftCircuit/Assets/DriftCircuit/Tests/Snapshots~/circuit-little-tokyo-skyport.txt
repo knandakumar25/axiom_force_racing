@@ -1,0 +1,57 @@
+bounds (-9.14 3.50 25.97) (315.15 41.00 366.36)
+branch 00 (-32.92 0.00 182.15) width 8.00 bank 0.00
+branch 01 (-4.39 0.00 166.06) width 5.50 bank 0.00
+branch 02 (-14.63 0.00 148.50) width 5.50 bank 0.00
+branch 03 (-21.95 0.00 127.29) width 5.50 bank 0.00
+branch 04 (-13.90 0.00 111.92) width 5.50 bank 0.00
+branch 05 (0.00 0.00 110.46) width 8.00 bank 0.00
+branch 06 (0.00 -7.00 67.30) width 8.00 bank 0.00
+gate 00 Market (95.83 0.00 -94.77) (0.00 0.00 1.00) 7.72
+gate 01 Transit Bridge (-25.72 14.00 92.17) (-1.00 0.00 0.00) 7.72
+gate 02 Terminal (-59.74 0.00 182.15) (1.00 0.00 0.00) 7.72
+gate 03 Baggage Tunnel (-15.43 -7.00 14.98) (-0.72 0.00 -0.70) 7.72
+gate 04 Market Return (-125.68 0.00 -118.04) (0.78 0.00 -0.62) 7.72
+gate 05 Finish (0.00 0.00 -130.21) (1.00 0.00 0.00) 7.72
+id little-tokyo-skyport rev 2 cup City name Little Tokyo–Skyport
+items None,None,None
+landmarks 0
+main 00 (0.00 0.00 -130.21) width 8.00 bank 0.00
+main 01 (65.84 0.00 -130.21) width 8.00 bank 0.00
+main 02 (95.83 0.00 -110.46) width 8.00 bank 0.00
+main 03 (95.83 0.00 -81.93) width 8.00 bank 0.00
+main 04 (74.62 0.00 -62.18) width 8.00 bank 0.00
+main 05 (74.62 0.00 -35.84) width 8.00 bank 0.00
+main 06 (108.27 0.00 -14.63) width 8.00 bank 0.00
+main 07 (121.43 1.00 21.95) width 8.00 bank 0.00
+main 08 (121.43 10.00 68.03) width 8.00 bank 0.00
+main 09 (100.22 14.00 92.17) width 8.00 bank 0.00
+main 10 (-96.56 14.00 92.17) width 8.00 bank 0.00
+main 11 (-122.16 9.00 116.31) width 8.00 bank 0.00
+main 12 (-122.16 2.00 159.47) width 8.00 bank 0.00
+main 13 (-89.98 0.00 182.15) width 8.00 bank 0.00
+main 14 (-32.92 0.00 182.15) width 8.00 bank 0.00
+main 15 (14.63 0.00 173.37) width 8.00 bank 0.00
+main 16 (45.35 0.00 152.16) width 8.00 bank 0.00
+main 17 (45.35 0.00 123.63) width 8.00 bank 0.00
+main 18 (16.83 0.00 111.92) width 8.00 bank 0.00
+main 19 (0.00 0.00 110.46) width 8.00 bank 0.00
+main 20 (0.00 -7.00 67.30) width 8.00 bank 0.00
+main 21 (0.00 -7.00 29.99) width 8.00 bank 0.00
+main 22 (-27.07 -7.00 3.66) width 8.00 bank 0.00
+main 23 (-85.59 -7.00 3.66) width 8.00 bank 0.00
+main 24 (-111.19 -3.00 -24.14) width 8.00 bank 0.00
+main 25 (-111.19 0.00 -55.60) width 8.00 bank 0.00
+main 26 (-139.72 0.00 -82.66) width 8.00 bank 0.00
+main 27 (-139.72 0.00 -106.80) width 8.00 bank 0.00
+main 28 (-110.46 0.00 -130.21) width 8.00 bank 0.00
+main 29 (-33.65 0.00 -130.21) width 8.00 bank 0.00
+pickup 00 ITEM GATE (24.36 0.00 -130.21) (1.00 0.00 0.00) 7.72
+pickup 01 ITEM GATE (17.57 14.00 92.17) (-1.00 0.00 0.00) 7.72
+pickup 02 ITEM GATE (-100.44 -4.68 -12.47) (-0.68 0.00 -0.74) 7.72
+routes Market, transit bridge and baggage tunnel | Apron service road
+section 00 Bridge Transit bridge 7-11
+section 01 Tunnel Baggage tunnel 20-24
+section 02 Landmark Market stalls 1-5
+section 03 Landmark Skyport terminal 12-17
+start (4.00 0.58 -130.21) forward (1.00 0.00 0.00) rejoin 5
+water  crossing none

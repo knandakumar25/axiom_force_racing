@@ -1,16 +1,11 @@
 /**
  * Runtime settings for the accounts API, read once from environment variables.
  *
- * Every value the Django `core/settings.py` read is kept under the same variable name, so the
- * existing `.env` and `docker-compose.yml` keep working. Two things changed on purpose
- * (owner decision, 2026-11-15):
- *
- * - The token signing key comes from `JWT_SIGNING_KEY`. Django used a key written into the
- *   source; there is no fallback now, and `loadConfig` throws when it is missing or short.
- * - The third-party sign-in settings are gone with those routes.
+ * Key names are listed in `.env.example`; `compose.yaml` passes them to the container. The token
+ * signing key has no fallback: `loadConfig` throws when `JWT_SIGNING_KEY` is missing or short.
  *
  * `loadConfig` never touches the network or the database, so tests can build as many configs as
- * they like (the Node equivalent of Django's `override_settings`).
+ * they like.
  */
 
 /**
@@ -25,8 +20,8 @@ function intSetting(raw, fallback) {
 }
 
 /**
- * Parse a seconds value into milliseconds, falling back to `fallbackSeconds` (Django used
- * `float(os.environ.get(..., '10'))` with a 10-second fallback for both Clerk and Resend).
+ * Parse a seconds value into milliseconds, falling back to `fallbackSeconds` when the value is
+ * missing, not a number or not positive.
  * @param {string | number | undefined} raw
  * @param {number} fallbackSeconds
  * @returns {number}
@@ -44,7 +39,7 @@ export function secondsToMs(raw, fallbackSeconds) {
  *
  * @typedef {object} Config
  * @property {{host: string, port: number, database: string, user: string, password: string}} db
- * @property {number} port HTTP port (8000, as Django's dev server used)
+ * @property {number} port HTTP port inside the container (8000)
  * @property {string} jwtSigningKey HS256 key for access and refresh tokens
  * @property {number} accessTtlSeconds access token lifetime (1 hour)
  * @property {number} refreshTtlSeconds refresh token lifetime (7 days)
@@ -73,7 +68,7 @@ export function secondsToMs(raw, fallbackSeconds) {
  * @property {number} gameWritesPerUserPerMinute game save writes per user per minute (2026-11-18)
  * @property {number} leaderboardPerIpPerMinute public leaderboard reads per IP per minute
  * @property {number} maxConcurrentHashes password hashes allowed to run at once
- * @property {string} trustedProxyHost host name of the reverse proxy (nginx) whose
+ * @property {string} trustedProxyHost host name of the reverse proxy whose
  *   X-Forwarded-For is trusted; any other caller's header is ignored
  * @property {string[]} trustedProxyAddresses extra trusted proxy addresses (tests use loopback)
  */
@@ -81,8 +76,7 @@ export function loadConfig(env = process.env, { requireSigningKey = true } = {})
   const signingKey = env.JWT_SIGNING_KEY ?? '';
   if (requireSigningKey && signingKey.length < 32) {
     throw new Error(
-      'JWT_SIGNING_KEY must be set to a random value of at least 32 characters (see .env.example). '
-      + 'The old Django key was written into the source and is no longer used.',
+      'JWT_SIGNING_KEY must be set to a random value of at least 32 characters (see .env.example).',
     );
   }
   const issuer = (env.CLERK_ISSUER ?? '').replace(/\/+$/, '');
@@ -98,7 +92,7 @@ export function loadConfig(env = process.env, { requireSigningKey = true } = {})
     jwtSigningKey: signingKey,
     accessTtlSeconds: 60 * 60,
     refreshTtlSeconds: 7 * 24 * 60 * 60,
-    // Django 6's default for pbkdf2_sha256. Tests lower it; verification always reads the
+    // Work factor for pbkdf2_sha256. Tests lower it; verification always reads the
     // count stored in the hash, so old and new hashes both keep working.
     passwordIterations: intSetting(env.PASSWORD_ITERATIONS, 1_200_000),
     frontendUrl: env.FRONTEND_URL ?? 'http://localhost:5173',
@@ -127,14 +121,14 @@ export function loadConfig(env = process.env, { requireSigningKey = true } = {})
     gameWritesPerUserPerMinute: intSetting(env.GAME_WRITES_PER_USER_PER_MINUTE, 120),
     leaderboardPerIpPerMinute: intSetting(env.LEADERBOARD_PER_IP_PER_MINUTE, 30),
     maxConcurrentHashes: intSetting(env.MAX_CONCURRENT_HASHES, 4),
-    // Issue 2: only the nginx container's X-Forwarded-For counts (Compose service `website`).
+    // Only the trusted proxy's X-Forwarded-For counts (default host name `website`).
     trustedProxyHost: env.TRUSTED_PROXY_HOST ?? 'website',
     trustedProxyAddresses: (env.TRUSTED_PROXY_ADDRESSES ?? '').split(',').map((a) => a.trim()).filter(Boolean),
   });
 }
 
 /**
- * Return a copy of `config` with some values replaced (the test-time `override_settings`).
+ * Return a copy of `config` with some values replaced (used by tests).
  * @param {Readonly<Config>} config
  * @param {Partial<Config>} overrides
  * @returns {Readonly<Config>}

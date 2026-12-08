@@ -6,7 +6,7 @@ using UnityEngine;
 public sealed class RaceItemTests
 {
     private GameObject floor, first, second;
-    private TrialKart owner, target;
+    private Kart owner, target;
     private RaceItems items;
 
     /// <summary>Uses disposable native bodies over a real ground collider for grounded prediction checks.</summary>
@@ -32,58 +32,58 @@ public sealed class RaceItemTests
     }
 
     /// <summary>Creates a kart on the non-ground layer so its collider cannot satisfy another's grounding ray.</summary>
-    private static TrialKart MakeKart(out GameObject obj)
+    private static Kart MakeKart(out GameObject obj)
     {
         obj = new GameObject("Item test kart") { layer = 2 };
         var body = obj.AddComponent<Rigidbody>(); body.useGravity = false;
-        return new TrialKart(body, obj.AddComponent<BoxCollider>());
+        return new Kart(body, obj.AddComponent<BoxCollider>());
     }
 
     /// <summary>Places without a physical sweep and explicitly synchronizes subsequent ground queries.</summary>
-    private static void Put(TrialKart kart, Vector3 position, Vector3 forward, float speed)
+    private static void Put(Kart kart, Vector3 position, Vector3 forward, float speed)
     { kart.Place(position, forward); kart.Body.linearVelocity = forward * speed; Physics.SyncTransforms(); }
 
     /// <summary>All six gates enforce direction, stationary suppression, swept width and height constraints.</summary>
     [TestCase(0)] [TestCase(1)] [TestCase(2)] [TestCase(3)] [TestCase(4)] [TestCase(5)]
     public void EveryGateHasSweptBounds(int index)
     {
-        Checkpoint gate = RelayBoostPickups.Gates[index];
+        Checkpoint gate = PickupLayouts.Gates[index];
         Vector3 side = Vector3.Cross(Vector3.up, gate.Forward);
         Vector3 from = gate.Center - gate.Forward * 60 + Vector3.up * 0.58f;
         Vector3 to = gate.Center + gate.Forward * 60 + Vector3.up * 0.58f;
-        Assert.That(RelayBoostPickups.Crossed(gate, from, to), Is.True);
-        Assert.That(RelayBoostPickups.Crossed(gate, to, from), Is.False);
-        Assert.That(RelayBoostPickups.Crossed(gate, from, from), Is.False);
-        Assert.That(RelayBoostPickups.Crossed(gate, from + side * 7.8f, to + side * 7.8f), Is.False);
-        Assert.That(RelayBoostPickups.Crossed(gate, from + Vector3.up, to + Vector3.up), Is.False);
-        Assert.That(RelayBoostPickups.Crossed(gate, from - Vector3.up, to - Vector3.up), Is.False);
+        Assert.That(ItemPickups.Crossed(gate, from, to), Is.True);
+        Assert.That(ItemPickups.Crossed(gate, to, from), Is.False);
+        Assert.That(ItemPickups.Crossed(gate, from, from), Is.False);
+        Assert.That(ItemPickups.Crossed(gate, from + side * 7.8f, to + side * 7.8f), Is.False);
+        Assert.That(ItemPickups.Crossed(gate, from + Vector3.up, to + Vector3.up), Is.False);
+        Assert.That(ItemPickups.Crossed(gate, from - Vector3.up, to - Vector3.up), Is.False);
     }
 
     /// <summary>Each gate/racer has an independent allowance; full slots spend it and Retry restores it.</summary>
     [TestCase(0)] [TestCase(1)] [TestCase(2)] [TestCase(3)] [TestCase(4)] [TestCase(5)]
     public void EveryGateKeepsFullSlotsAndIndependentHistory(int index)
     {
-        Checkpoint gate = RelayBoostPickups.Gates[index];
+        Checkpoint gate = PickupLayouts.Gates[index];
         var rules = new TrialRules(CourseDefinition.Docks.Gates, owner.Body.position); rules.Tick(3, owner.Body.position);
-        var pickups = new RelayBoostPickups(); var other = new RelayBoostPickups();
+        var pickups = new ItemPickups(); var other = new ItemPickups();
         owner.CollectItem(RaceItem.PulseShield);
         Cross(pickups, owner, rules, gate);
         Assert.That(owner.HeldItem, Is.EqualTo(RaceItem.PulseShield));
         owner.ConsumeItem(); Cross(pickups, owner, rules, gate);
         Assert.That(owner.HeldItem, Is.EqualTo(RaceItem.None));
         Cross(other, target, rules, gate);
-        Assert.That(target.HeldItem, Is.EqualTo(RelayBoostPickups.Items[index]));
+        Assert.That(target.HeldItem, Is.EqualTo(PickupLayouts.Items[index]));
         // Only an ordered lap, rather than driving the gate again or recovering, renews the allowance.
         foreach (Checkpoint checkpoint in CourseDefinition.Docks.Gates)
         { rules.Rebase(checkpoint.Center - checkpoint.Forward); rules.Tick(0.02, checkpoint.Center + checkpoint.Forward); }
         Cross(pickups, owner, rules, gate);
-        Assert.That(owner.HeldItem, Is.EqualTo(RelayBoostPickups.Items[index]));
+        Assert.That(owner.HeldItem, Is.EqualTo(PickupLayouts.Items[index]));
         owner.ClearItems(); pickups.Restart(); Cross(pickups, owner, rules, gate);
-        Assert.That(owner.HeldItem, Is.EqualTo(RelayBoostPickups.Items[index]));
+        Assert.That(owner.HeldItem, Is.EqualTo(PickupLayouts.Items[index]));
     }
 
     /// <summary>Isolates a single gate crossing, including the recovery generation rebase.</summary>
-    private static void Cross(RelayBoostPickups pickups, TrialKart kart, TrialRules rules, Checkpoint gate)
+    private static void Cross(ItemPickups pickups, Kart kart, TrialRules rules, Checkpoint gate)
     {
         Put(kart, gate.Center - gate.Forward + Vector3.up * 0.58f, gate.Forward, 10);
         pickups.Sample(kart, rules);
@@ -318,7 +318,7 @@ public sealed class RaceItemTests
         var lights = new Material(Shader.Find("Hidden/InternalErrorShader"));
         try
         {
-            var rival = new TrialRival(CourseDefinition.Docks, owner, lights);
+            var rival = new AiDriver(CourseDefinition.Docks, owner, lights);
             int before = owner.ItemsUsed;
             rival.ActivateItem(target, items);
             Assert.That(owner.ItemsUsed - before, Is.EqualTo(used ? 1 : 0));
@@ -499,14 +499,14 @@ public sealed class RaceItemTests
         foreach (CourseDefinition circuit in CourseDefinition.Skyline)
         {
             Assert.That(circuit.CircuitCup, Is.EqualTo(CourseDefinition.Cup.Skyline));
-            Assert.That(TrialCourse.DrivingLine(circuit, false).Length, Is.GreaterThan(10));
-            Assert.That(TrialCourse.DrivingLine(circuit, true).Length, Is.GreaterThan(10));
+            Assert.That(TrackBuilder.DrivingLine(circuit, false).Length, Is.GreaterThan(10));
+            Assert.That(TrackBuilder.DrivingLine(circuit, true).Length, Is.GreaterThan(10));
             Assert.That(circuit.Respawn(-1).Position, Is.EqualTo(circuit.Start));
         }
-        Assert.That(RelayBoostPickups.GatesFor(CourseDefinition.Foundry), Is.Empty);
-        Assert.That(RelayBoostPickups.GatesFor(CourseDefinition.CyberGrave).Length, Is.EqualTo(2));
-        Assert.That(RelayBoostPickups.GatesFor(CourseDefinition.SpireHull).Length, Is.EqualTo(2));
-        Assert.That(RelayBoostPickups.GatesFor(CourseDefinition.ApexDescent).Length, Is.EqualTo(2));
+        Assert.That(PickupLayouts.GatesFor(CourseDefinition.Foundry), Is.Empty);
+        Assert.That(PickupLayouts.GatesFor(CourseDefinition.CyberGrave).Length, Is.EqualTo(2));
+        Assert.That(PickupLayouts.GatesFor(CourseDefinition.SpireHull).Length, Is.EqualTo(2));
+        Assert.That(PickupLayouts.GatesFor(CourseDefinition.ApexDescent).Length, Is.EqualTo(2));
     }
 
     /// <summary>
@@ -536,7 +536,7 @@ public sealed class RaceItemTests
     /// <summary>Length of a closed main driving line in metres, including the closing segment.</summary>
     private static float LineLength(CourseDefinition circuit)
     {
-        Vector3[] line = TrialCourse.DrivingLine(circuit, false);
+        Vector3[] line = TrackBuilder.DrivingLine(circuit, false);
         float total = 0f;
         for (int i = 0; i < line.Length; i++)
             total += Vector3.Distance(line[i], line[(i + 1) % line.Length]);

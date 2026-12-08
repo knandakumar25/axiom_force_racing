@@ -1,0 +1,95 @@
+using System;
+using System.Threading.Tasks;
+using UnityEngine;
+
+namespace DriftCircuit
+{
+    /// <summary>
+    /// Drives the account controls on Race Setup: session restore, browser sign-in and polling,
+    /// and the leaderboard. Replies that arrive after the app has gone away are dropped.
+    /// </summary>
+    internal sealed class AccountController
+    {
+        private readonly IRacingSaveStore store;
+        private readonly RaceHud hud;
+        private readonly Func<bool> alive;
+        private readonly Func<bool> inMenu;
+        private float pollTimer;
+        private bool pollBusy;
+
+        /// <summary>Creates the controller.</summary>
+        /// <param name="alive">False once the owning component is destroyed or disabled.</param>
+        /// <param name="inMenu">True while no race is running.</param>
+        internal AccountController(IRacingSaveStore store, RaceHud hud, Func<bool> alive, Func<bool> inMenu)
+        {
+            this.store = store;
+            this.hud = hud;
+            this.alive = alive;
+            this.inMenu = inMenu;
+        }
+
+        /// <summary>Writes the current account state to the menu.</summary>
+        internal void RefreshStatus() =>
+            hud.ShowAccountStatus(store.StatusText, store.IsSignedIn, store.SignInPending);
+
+        /// <summary>Updates the visible account controls once the saved session has been checked.</summary>
+        internal async Task RestoreSessionAsync()
+        {
+            await store.TryRestoreSessionAsync();
+            if (alive() && inMenu())
+                RefreshStatus();
+        }
+
+        /// <summary>The sign-in button: signs out, cancels a pending sign-in, or opens the browser.</summary>
+        internal async void ToggleAuth()
+        {
+            if (store.IsSignedIn)
+            {
+                store.SignOut();
+            }
+            else if (store.SignInPending)
+            {
+                await store.CancelBrowserSignInAsync();
+            }
+            else
+            {
+                string authUrl = await store.StartBrowserSignInAsync();
+                if (alive() && !string.IsNullOrEmpty(authUrl))
+                    Application.OpenURL(authUrl);
+            }
+            if (alive())
+                RefreshStatus();
+        }
+
+        /// <summary>Opens the leaderboard dialog and fills it when the reply arrives.</summary>
+        internal async void ShowLeaderboard()
+        {
+            int request = hud.OpenLeaderboard();
+            LeaderboardEntry[] entries = await store.FetchLeaderboardAsync();
+            if (alive() && inMenu())
+                hud.UpdateLeaderboard(request, entries);
+        }
+
+        /// <summary>While a browser sign-in is pending, asks about it every two unscaled seconds.</summary>
+        internal void Poll(float unscaledDelta)
+        {
+            if (store.SignInPending && !pollBusy && (pollTimer += unscaledDelta) >= 2f)
+            {
+                pollTimer = 0f;
+                _ = PollOnceAsync();
+            }
+        }
+
+        /// <summary>One poll request; only one is in flight at a time.</summary>
+        private async Task PollOnceAsync()
+        {
+            pollBusy = true;
+            try
+            {
+                if (await store.PollBrowserSignInAsync() && alive())
+                    RefreshStatus();
+            }
+            finally { pollBusy = false; }
+        }
+    }
+}

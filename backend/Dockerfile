@@ -1,13 +1,13 @@
 # syntax=docker/dockerfile:1
-# Axiom Force accounts API (Express.js on Node 26), replacing the Django backend on 2026-11-15.
+# Drift Circuit racing API (Express.js on Node 26).
 #
-# Build context is ./backend (see docker-compose.yml). Stages:
+# Build context is ./backend (see ../compose.yaml). Stages:
 #   deps     - production packages only (npm ci --omit=dev)
 #   dev      - adds the test packages; the target Compose runs, so
 #              `docker compose exec -T backend npm test` works in the running container
 #   runtime  - production image: production packages and source, nothing else
 # Both final targets run as the image's unprivileged `node` user. Start-up applies the SQL
-# migrations, then serves on port 8000 (the port nginx, the game and the website already use).
+# migrations, then serves on port 8000 (Compose publishes it on 127.0.0.1:8001).
 FROM node:26.13.1-alpine3.23 AS base
 WORKDIR /app
 ENV NODE_ENV=production
@@ -43,6 +43,6 @@ FROM runtime AS dev
 USER root
 COPY --link --from=dev-deps /app/node_modules ./node_modules
 COPY --link test ./test
-# Playwright helpers (tools/playwright/README.md): throwaway test API and loopback proxy.
+# Browser-test helpers (scripts/README.md): throwaway test API and loopback proxy.
 COPY --link scripts ./scripts
 USER node
