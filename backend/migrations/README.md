@@ -13,6 +13,7 @@ Ordered SQL migrations support Django-created account tables and fresh PostgreSQ
 | [0003_token_families.sql](./0003_token_families.sql) | Adds refresh `family`, fills old rows from `jti`, makes it non-null and indexes it. |
 | [0004_account_deletion.sql](./0004_account_deletion.sql) | Creates `accounts_clerkdeletion` (Clerk user id, attempts, queued/next-attempt times, last error): the retry queue for deleting a deleted account's Clerk identity. Added 2026-11-18. |
 | [0005_game_saves.sql](./0005_game_saves.sql) | Drops the old global `game_state`/`game_sessions` tables (old saves discarded on the owner's instruction, after a backup) and creates per-account saves: `game_slot` (owned by `user_id`, `revision`), `game_slot_doc`, `game_slot_receipt` and `game_account_doc`. Added 2026-11-18. |
+| [0006_trial_board_index.sql](./0006_trial_board_index.sql) | Indexes `game_slot_doc (doc_key)` for the per-track leaderboard. Added 2026-12-08. |
 
 ## Invariants
 

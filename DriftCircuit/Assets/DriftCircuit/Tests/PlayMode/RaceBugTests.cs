@@ -260,6 +260,28 @@ public sealed class RaceBugTests
         Assert.That(missing, Is.Empty);
     }
 
+    /// <summary>On the grid, the finish gantry's header is above the chase camera's view on every circuit.</summary>
+    [UnityTest]
+    public IEnumerator FinishHeaderStaysOutOfTheStartingView()
+    {
+        var blocked = new List<string>();
+        foreach (CourseDefinition circuit in CourseDefinition.AllCircuits)
+        {
+            yield return Race(circuit);
+            trial.TogglePause();
+            trial.Retry();
+            yield return null;
+            Transform header = trial.GetComponentsInChildren<Transform>().First(t => t.name == "Finish header");
+            Vector3 underside = header.position - Vector3.up * header.lossyScale.y * 0.5f;
+            Vector3 seen = Camera.main.WorldToViewportPoint(underside);
+            if (seen.z > 0f && seen.y < 1f)
+                blocked.Add($"{circuit.Name}: {seen.y:0.00} of the view height");
+            Physics.simulationMode = simulationMode;
+            yield return SceneManager.UnloadSceneAsync(trial.gameObject.scene);
+        }
+        Assert.That(blocked, Is.Empty);
+    }
+
     /// <summary>Starts a race on the served menu scene and steps it past the countdown.</summary>
     private IEnumerator Race(CourseDefinition circuit, bool quickRace = false, int players = 1, bool online = false)
     {

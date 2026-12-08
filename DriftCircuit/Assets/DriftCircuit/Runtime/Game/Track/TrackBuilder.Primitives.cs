@@ -7,6 +7,8 @@ namespace DriftCircuit
     // Gates, item gates and the shared painted-box helpers.
     internal sealed partial class TrackBuilder
     {
+        private const float FinishHeaderHeight = 8.2f;
+
         /// <summary>Places a gantry and a road marking at the rules engine's gate plane.</summary>
         private void BuildGate(int index)
         {
@@ -48,10 +50,13 @@ namespace DriftCircuit
             Vector3 right = Vector3.Cross(Vector3.up, gate.Forward);
             Quaternion rotation = Quaternion.LookRotation(gate.Forward);
             float width = gate.HalfWidth;
+            // The grid lines up just past the finish gate with the chase cameras still behind it. Its
+            // header is high enough to stay out of their view; the other gates are lower.
+            float header = finish ? FinishHeaderHeight : 3.75f;
             for (int side = -1; side <= 1; side += 2)
-                Cube(gate.Name + " pylon", gate.Center + right * width * side + Vector3.up * 1.9f,
-                    new(0.34f, 3.8f, 0.42f), rotation, marker);
-            Cube(gate.Name + " header", gate.Center + Vector3.up * 3.75f, new(width * 2, 0.23f, 0.4f), rotation, marker);
+                Cube(gate.Name + " pylon", gate.Center + right * width * side + Vector3.up * ((header + 0.05f) / 2f),
+                    new(0.34f, header + 0.05f, 0.42f), rotation, marker);
+            Cube(gate.Name + " header", gate.Center + Vector3.up * header, new(width * 2, 0.23f, 0.4f), rotation, marker);
             if (finish)
             {
                 for (int stripe = 0; stripe < 12; stripe++)

@@ -6,6 +6,7 @@
  * game client (`RacingApiClient`, `TrialRecord`) and with rows already stored.
  */
 import { HttpError } from '../errors.js';
+import { MIN_TOTAL_SECONDS } from './trialFloors.js';
 
 /** Stable `game_slot.character` value of the Drift Circuit slot. */
 export const RACING_SLOT = 'drift_circuit';
@@ -24,7 +25,8 @@ export function validateTrialRecord({ key, schemaVersion = 1, value }) {
       || !Number.isInteger(value.Revision) || value.Revision < 1 || value.Revision > 2_147_483_647
       || key !== `trial_${value.Circuit.replaceAll('-', '_')}_r${value.Revision}`
       || !Number.isFinite(value.BestLap) || value.BestLap <= 0
-      || !Number.isFinite(value.BestTotal) || value.BestTotal <= value.BestLap) {
+      || !Number.isFinite(value.BestTotal) || value.BestTotal <= value.BestLap
+      || value.BestTotal < (MIN_TOTAL_SECONDS[key] ?? 0)) {
     throw new HttpError(400, { detail: 'A trial document must contain version-one best times for its circuit revision.' });
   }
 }
@@ -43,7 +45,8 @@ export function mergeTrialRecord(current, incoming) {
 
 /**
  * The public board of one circuit layout: each active account's fastest three-lap total, fastest
- * first. Times are reported by the game and are not verified. Only usernames and times are returned.
+ * first. Times are reported by the game and are not verified; totals too quick to have been driven
+ * are left out, including any stored before they were refused. Only usernames and times are returned.
  * @param {import('pg').Pool} pool
  * @param {unknown} key a trial document key from the query string
  * @param {number} [limit]
@@ -59,9 +62,10 @@ export async function trialLeaderboard(pool, key, limit = 50) {
        JOIN game_slot s ON s.id = d.slot_id
        JOIN accounts_user u ON u.id = s.user_id
       WHERE d.doc_key = $1 AND s.character = $2 AND u.is_active
+        AND (d.value->>'BestTotal')::double precision >= $4
       GROUP BY u.id, u.username
       ORDER BY best, u.username
-      LIMIT $3`, [key, RACING_SLOT, limit]);
+      LIMIT $3`, [key, RACING_SLOT, limit, MIN_TOTAL_SECONDS[key] ?? 0]);
   return rows.rows.map((r, i) => ({ rank: i + 1, username: r.username, time: r.best }));
 }
 

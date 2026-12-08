@@ -15,7 +15,7 @@ Choose a driver, race three laps through the gates in order, drift to earn a boo
 | Local Split | 2 to 4 on one screen | fills a field of 10 | on circuits with item gates | none |
 | Online room | one per machine | none | none | none |
 
-Signed-in players sync records and preferences. Each circuit has a leaderboard of best three-lap totals, which the server does not verify.
+Signed-in players sync records and preferences. Each circuit has a leaderboard of best three-lap totals, which the server does not verify beyond refusing totals too quick to be possible.
 
 ## Circuits
 

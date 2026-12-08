@@ -10,6 +10,7 @@ import request from 'supertest';
 
 import { deleteAccount } from '../src/lib/accountDeletion.js';
 import { MAX_DOC_BYTES } from '../src/lib/gameSaves.js';
+import { MIN_TOTAL_SECONDS } from '../src/lib/racing/trialFloors.js';
 import { issueTokenPair } from '../src/lib/tokens.js';
 import { baseConfig, makeApp, makeUser, pool, useDatabase } from './helpers.js';
 
@@ -301,6 +302,24 @@ describe('Account documents and leaderboard', () => {
     for (const query of ['?trial=world', '?trial=trial_x_r1&trial=trial_y_r1']) {
       assert.equal((await get(query)).status, 400, query);
     }
+  });
+
+  it('refuses and hides totals too quick to have been driven', async () => {
+    const { app, auth, user } = await player('alpha');
+    const slot = await request(app).post('/api/game/slots/').set(auth).send({ character: 'drift_circuit' });
+    const key = 'trial_stratos_docks_r2';
+    const value = (BestTotal) => ({ Version: 1, Circuit: 'stratos-docks', Revision: 2, BestLap: 1, BestTotal });
+    const send = (total) => request(app).post(`/api/game/slots/${slot.body.id}/commit/`).set(auth)
+      .send({ expectRevision: 0, docs: [{ key, value: value(total) }] });
+    assert.equal((await send(MIN_TOTAL_SECONDS[key] - 0.5)).status, 400);
+
+    // A time stored before the floor existed stays in the account but is not ranked.
+    await pool.query('INSERT INTO game_slot_doc (slot_id, doc_key, value) VALUES ($1, $2, $3)',
+      [slot.body.id, key, value(5)]);
+    const board = () => request(makeApp().app).get(`/api/game/leaderboard/?trial=${key}`);
+    assert.deepEqual((await board()).body, []);
+    await pool.query('UPDATE game_slot_doc SET value = $1', [value(MIN_TOTAL_SECONDS[key])]);
+    assert.deepEqual((await board()).body, [{ rank: 1, username: user.username, time: MIN_TOTAL_SECONDS[key] }]);
   });
 
   it('account deletion removes every save row for that account only', async () => {
