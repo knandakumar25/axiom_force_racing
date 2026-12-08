@@ -15,8 +15,8 @@ namespace DriftCircuit
                 bool useBranch = section.Kind == RouteSectionKind.BranchTunnel;
                 Station[] authored = useBranch ? definition.Shortcut : definition.Main;
                 List<Station> road = useBranch ? branch : main;
-                int start = ClosestStation(road, authored[section.First].Center);
-                int limit = ClosestStation(road, authored[section.Last].Center);
+                int start = RouteSampler.ClosestStation(road, authored[section.First].Center);
+                int limit = RouteSampler.ClosestStation(road, authored[section.Last].Center);
                 for (int i = start; i < limit; i++)
                 {
                     Station a = road[i], b = road[i + 1];
@@ -140,12 +140,12 @@ namespace DriftCircuit
         /// <summary>Builds harbor structure using positions from the same sampled road ribbons as the karts.</summary>
         private void BuildRedesignedHarbor(List<Station> main, List<Station> branch)
         {
-            int waterStart = ClosestStation(main, HarborRoute.Main[HarborRoute.WaterStart].Center);
-            int waterEnd = ClosestStation(main, HarborRoute.Main[HarborRoute.WaterEnd].Center);
-            int bridgeStart = ClosestStation(main, HarborRoute.Main[HarborRoute.BridgeStart].Center);
-            int bridgeEnd = ClosestStation(main, HarborRoute.Main[HarborRoute.BridgeEnd].Center);
-            int tunnelStart = ClosestStation(main, HarborRoute.Main[HarborRoute.TunnelStart].Center);
-            int tunnelEnd = ClosestStation(main, HarborRoute.Main[HarborRoute.TunnelEnd].Center);
+            int waterStart = RouteSampler.ClosestStation(main, HarborRoute.Main[HarborRoute.WaterStart].Center);
+            int waterEnd = RouteSampler.ClosestStation(main, HarborRoute.Main[HarborRoute.WaterEnd].Center);
+            int bridgeStart = RouteSampler.ClosestStation(main, HarborRoute.Main[HarborRoute.BridgeStart].Center);
+            int bridgeEnd = RouteSampler.ClosestStation(main, HarborRoute.Main[HarborRoute.BridgeEnd].Center);
+            int tunnelStart = RouteSampler.ClosestStation(main, HarborRoute.Main[HarborRoute.TunnelStart].Center);
+            int tunnelEnd = RouteSampler.ClosestStation(main, HarborRoute.Main[HarborRoute.TunnelEnd].Center);
 
             void BuildPier(Station station, Vector3 direction, float depth, Material marker)
             {

@@ -20,10 +20,10 @@ namespace DriftCircuit
         internal RaceCameras(CourseDefinition circuit, TrackBuilder course, Transform raceRoot,
             List<Object> owned, int players)
         {
-            course.Environment.ApplyLighting();
+            course.Environment.Atmosphere.Apply();
             checkSmoothedPath = circuit.RouteBounds.HasValue;
             views = new Transform[players];
-            float? waterHeight = circuit == CourseDefinition.RedesignedDocks ? HarborRoute.WaterHeight : circuit.Design?.WaterHeight;
+            float? waterHeight = CircuitProfile.For(circuit).WaterHeight;
             int waterMask = waterHeight.HasValue ? HarborCamera.BuildVolume(raceRoot, owned) : 0;
             harborViews = waterHeight.HasValue ? new HarborCamera[players] : null;
             Viewports = SplitScreenLayout.For(players);

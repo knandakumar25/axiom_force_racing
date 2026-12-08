@@ -501,8 +501,8 @@ public sealed class RaceItemTests
         foreach (CourseDefinition circuit in CourseDefinition.Skyline)
         {
             Assert.That(circuit.CircuitCup, Is.EqualTo(CourseDefinition.Cup.Skyline));
-            Assert.That(TrackBuilder.DrivingLine(circuit, false).Length, Is.GreaterThan(10));
-            Assert.That(TrackBuilder.DrivingLine(circuit, true).Length, Is.GreaterThan(10));
+            Assert.That(RouteSampler.DrivingLine(circuit, false).Length, Is.GreaterThan(10));
+            Assert.That(RouteSampler.DrivingLine(circuit, true).Length, Is.GreaterThan(10));
             Assert.That(circuit.Respawn(-1).Position, Is.EqualTo(circuit.Start));
         }
         Assert.That(PickupLayouts.GatesFor(CourseDefinition.Foundry), Is.Empty);
@@ -538,7 +538,7 @@ public sealed class RaceItemTests
     /// <summary>Length of a closed main driving line in metres, including the closing segment.</summary>
     private static float LineLength(CourseDefinition circuit)
     {
-        Vector3[] line = TrackBuilder.DrivingLine(circuit, false);
+        Vector3[] line = RouteSampler.DrivingLine(circuit, false);
         float total = 0f;
         for (int i = 0; i < line.Length; i++)
             total += Vector3.Distance(line[i], line[(i + 1) % line.Length]);

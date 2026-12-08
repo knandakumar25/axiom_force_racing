@@ -1,13 +1,13 @@
 # Architecture
 
-State on 2026-12-08, during the restructure.
+State on 2026-12-08, after the restructure. Decisions are recorded in [adr/](adr/).
 
 ## Unity assemblies
 
 | Folder under `DriftCircuit/Assets/DriftCircuit/Runtime/` | Assembly | Holds | May use |
 |---|---|---|---|
 | `Core/` | `DriftCircuit.Core` | Circuits, race rules, drivers, item data, record files | UnityEngine only |
-| `Online/` | `DriftCircuit.Online` | Account save stores and the race room client | Core |
+| `Online/` | `DriftCircuit.Online` | Account sign-in session (`RacingApiSession`), save stores and the race room client | Core |
 | `Game/` | `DriftCircuit` | Everything that builds or runs the game | Core, Online |
 
 ## Game assembly
@@ -17,10 +17,15 @@ State on 2026-12-08, during the restructure.
 | `App/` | `GameApp` (the only scene component), `RaceSetup`, `RaceSettings`, `AccountController`, `OnlineRaceController` |
 | `Race/` | `RaceSession` (one race), `Racer`, `RaceMode`, `TimeTrialRecorder` |
 | `Karts/`, `AI/`, `Items/` | `Kart`, `KartFactory`, ghost; `AiDriver`; item pickups and effects |
-| `Track/`, `Environment/` | `TrackBuilder`, `RailCrossing`; lighting, terrain, road look, scenery |
-| `Cameras/`, `Input/`, `UI/` | Chase cameras and split screen; actions; `RaceHud` |
+| `Track/` | `TrackBuilder` (road, gates, structures), `RouteSampler`, `RailCrossing` |
+| `Environment/` | `TrialEnvironment` (road finish, terrain, props), `CircuitAtmosphere` (sky and lights), `TrialScenery`, `SceneryProfile` |
+| `Cameras/`, `Input/`, `UI/` | Chase cameras and split screen; actions; `RaceHud`, `MenuFocus`, `RouteMapView`, `UiKit` |
 
-`TrackBuilder`, `TrialEnvironment`, `RaceHud` and `HttpRacingSaveStore` are partial classes split by file into responsibilities; they are still single classes.
+`TrackBuilder`, `TrialEnvironment`, `RaceHud` and `HttpRacingSaveStore` are still partial classes split by file. Their parts share the same materials, widgets or request state, so separating them further would mostly pass that state back and forth.
+
+## Per-circuit settings
+
+`CircuitProfile` (Core) holds what a layout needs: pickups, ribbon straights, rail crossing, water, overcast light and a few road details. `SceneryProfile` (Game) holds each circuit's planting and roadside props. Add settings there rather than testing for a circuit in game code. Two exceptions remain, both for hand-built test layouts: `TrialScenery.BuildSetPieces` and the ridge ramp in `RouteSampler`.
 
 ## How a frame runs
 
@@ -34,7 +39,7 @@ State on 2026-12-08, during the restructure.
 
 Race Setup serves the redesigned layout of each circuit (`CourseDefinition.AllCircuits`). The earlier layouts (`CourseDefinition.Tokyo`, `Viaduct`, `Docks`, `Rustrail`, `Foundry`, `CyberGrave`, `SpireHull`, `ApexDescent`) are kept for tests (owner decision, 2026-12-08). Players cannot select them.
 
-Both layouts of a circuit share its ID. Choose per-circuit scenery or lighting by `circuit.Id`, not by comparing objects, or the served layout misses it. Structures placed at fixed coordinates (`TrialScenery.BuildSetPieces`, the earlier layouts' landmarks) still apply to the earlier layouts only.
+Both layouts of a circuit share its ID. Key scenery and lighting on `circuit.Id`, not on the layout object, or the served layout misses it. Structures placed at fixed coordinates (`TrialScenery.BuildSetPieces`, the earlier layouts' landmarks) still apply to the earlier layouts only.
 
 ## Race end
 

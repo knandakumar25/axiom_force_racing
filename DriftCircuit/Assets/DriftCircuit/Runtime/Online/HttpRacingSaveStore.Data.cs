@@ -20,7 +20,7 @@ namespace DriftCircuit
         {
             if (!IsSignedIn || circuit == null || record == null)
                 return false;
-            TokenSession account = session;
+            TokenSession account = auth.Current;
             try
             {
                 SlotSummary slot = await EnsureSlotAsync(account);
@@ -37,15 +37,15 @@ namespace DriftCircuit
                     string body = $"{{\"expectRevision\":{slot.revision.ToString(CultureInfo.InvariantCulture)},\"token\":\"{token}\"," +
                         $"\"receipt\":{{\"kind\":\"trial_record\",\"value\":{{\"key\":\"{key}\"}}}}," +
                         $"\"docs\":[{{\"key\":\"{key}\",\"schemaVersion\":1,\"value\":{json}}}]}}";
-                    using HttpResponseMessage response = await SendAuthorizedAsync(account, HttpMethod.Post, path, body);
-                    if (session != account || (!response.IsSuccessStatusCode && response.StatusCode != HttpStatusCode.Conflict))
+                    using HttpResponseMessage response = await auth.SendAuthorizedAsync(account, HttpMethod.Post, path, body);
+                    if (auth.Current != account || (!response.IsSuccessStatusCode && response.StatusCode != HttpStatusCode.Conflict))
                         return false;
                     var result = JsonUtility.FromJson<CommitResponse>(await response.Content.ReadAsStringAsync());
-                    if (session != account || result?.slot?.id != slot.id || result.slot.revision <= slot.revision)
+                    if (auth.Current != account || result?.slot?.id != slot.id || result.slot.revision <= slot.revision)
                         return false;
                     if (response.IsSuccessStatusCode)
                     {
-                        StatusText = SessionStatus("Synced");
+                        auth.ShowStatus("Synced");
                         return true;
                     }
                     if (result.error != "revision_conflict")
@@ -79,7 +79,7 @@ namespace DriftCircuit
         {
             if (!IsSignedIn)
                 return Task.FromResult(false);
-            pendingSettings = WriteSettingsAsync(pendingSettings, session, showGhost, showBeacon);
+            pendingSettings = WriteSettingsAsync(pendingSettings, auth.Current, showGhost, showBeacon);
             return pendingSettings;
         }
 
@@ -87,13 +87,13 @@ namespace DriftCircuit
         private async Task<bool> WriteSettingsAsync(Task<bool> previous, TokenSession account, bool showGhost, bool showBeacon)
         {
             await previous;
-            if (session != account)
+            if (auth.Current != account)
                 return false;
             try
             {
                 string json = JsonUtility.ToJson(new SettingsPayload { showGhost = showGhost, showBeacon = showBeacon });
-                using HttpResponseMessage res = await SendAuthorizedAsync(account, HttpMethod.Put, "/api/game/account-docs/user_settings/", json);
-                return session == account && res.IsSuccessStatusCode;
+                using HttpResponseMessage res = await auth.SendAuthorizedAsync(account, HttpMethod.Put, "/api/game/account-docs/user_settings/", json);
+                return auth.Current == account && res.IsSuccessStatusCode;
             }
             catch
             {
@@ -125,7 +125,7 @@ namespace DriftCircuit
         /// <summary>Reads the dedicated slot and its current revision, creating it if absent.</summary>
         private async Task<SlotSummary> EnsureSlotAsync(TokenSession account)
         {
-            using HttpResponseMessage listRes = await SendAuthorizedAsync(account, HttpMethod.Get, "/api/game/slots/", null);
+            using HttpResponseMessage listRes = await auth.SendAuthorizedAsync(account, HttpMethod.Get, "/api/game/slots/", null);
             if (!listRes.IsSuccessStatusCode)
                 return null;
             string listJson = await listRes.Content.ReadAsStringAsync();
@@ -142,7 +142,7 @@ namespace DriftCircuit
             }
             if (existing != null)
                 return existing;
-            using HttpResponseMessage createRes = await SendAuthorizedAsync(account, HttpMethod.Post, "/api/game/slots/", $"{{\"character\":\"{RacingSlot}\"}}");
+            using HttpResponseMessage createRes = await auth.SendAuthorizedAsync(account, HttpMethod.Post, "/api/game/slots/", $"{{\"character\":\"{RacingSlot}\"}}");
             if (!createRes.IsSuccessStatusCode)
                 return null;
             var created = JsonUtility.FromJson<SlotSummary>(await createRes.Content.ReadAsStringAsync());

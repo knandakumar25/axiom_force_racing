@@ -44,10 +44,10 @@ namespace DriftCircuit
             var trim = new RoadMesh();
             int count = stations.Count;
             int segments = closed ? count : count - 1;
-            int rejoin = closed ? segments : TrackBuilder.ClosestStation(stations, circuit.Shortcut[circuit.ShortcutRejoin].Center);
-            int split = closed ? TrackBuilder.ClosestStation(stations, circuit.Shortcut[0].Center) : 0;
-            bool descent = closed && circuit == CourseDefinition.ApexDescent;
-            int outerMerge = descent ? TrackBuilder.ClosestStation(stations, circuit.Shortcut[circuit.ShortcutRejoin].Center) : -1;
+            int rejoin = closed ? segments : RouteSampler.ClosestStation(stations, circuit.Shortcut[circuit.ShortcutRejoin].Center);
+            int split = closed ? RouteSampler.ClosestStation(stations, circuit.Shortcut[0].Center) : 0;
+            bool descent = closed && CircuitProfile.For(circuit).MarksOuterMerge;
+            int outerMerge = descent ? RouteSampler.ClosestStation(stations, circuit.Shortcut[circuit.ShortcutRejoin].Center) : -1;
             var roadVertices = new Vector3[(segments + 1) * 2];
             var uv = new Vector2[roadVertices.Length];
             var faces = new int[segments * 6];

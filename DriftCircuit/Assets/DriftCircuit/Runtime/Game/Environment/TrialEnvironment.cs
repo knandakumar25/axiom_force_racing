@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 namespace DriftCircuit
 {
-    /// <summary>Owns a circuit's palette, render-only ground, road finish, and race lighting.</summary>
+    /// <summary>Owns a circuit's palette, render-only ground, road finish and props.</summary>
     internal sealed partial class TrialEnvironment
     {
         private readonly CourseDefinition circuit;
@@ -25,13 +25,14 @@ namespace DriftCircuit
 
         private Vector3[,] terrainPoints;
 
-        private SceneLighting previous;
+        /// <summary>The race's sky, fog and lights.</summary>
+        internal CircuitAtmosphere Atmosphere { get; }
 
         /// <summary>Limits camera effects to the horizontal footprint of a localized water surface.</summary>
         internal Bounds? WaterRegion { get; private set; }
 
         /// <summary>Groups the horizon, light, haze, and ground colors authored for a circuit.</summary>
-        private readonly struct Look
+        internal readonly struct Look
         {
             public readonly uint Sky, Horizon, Sun, Ground;
             public readonly float Pitch, Yaw, Intensity, Haze, Relief;
@@ -63,6 +64,7 @@ namespace DriftCircuit
                 "spire-outer-hull" => new(0x4684b9, 0xd1dfdf, 0xffdba9, 0x627c70, 30, 55, 1.5f, 0.0046f, 16, true),
                 _ => new(0x438fc1, 0xc9e1dc, 0xffebbb, 0x658450, 53, -45, 1.65f, 0.0039f, 43)
             };
+            Atmosphere = new CircuitAtmosphere(circuit, course, look, owned);
         }
 
         /// <summary>Places the local render-only model or uses simple pieces made from project materials.</summary>
@@ -116,7 +118,7 @@ namespace DriftCircuit
         }
 
         /// <summary>Creates a render object's transform in circuit coordinates.</summary>
-        private static GameObject Child(Transform parent, string name)
+        internal static GameObject Child(Transform parent, string name)
         {
             var child = new GameObject(name);
             child.transform.SetParent(parent, false);
@@ -124,6 +126,6 @@ namespace DriftCircuit
         }
 
         /// <summary>Converts an authored RGB value into a Unity color.</summary>
-        private static Color Rgb(uint rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
+        internal static Color Rgb(uint rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
     }
 }

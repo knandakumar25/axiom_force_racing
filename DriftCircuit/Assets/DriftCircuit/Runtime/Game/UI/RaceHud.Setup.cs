@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using static DriftCircuit.UiKit;
 
 namespace DriftCircuit
 {
@@ -16,8 +17,6 @@ namespace DriftCircuit
         private readonly Button[] circuitButtons = new Button[4], driverButtons = new Button[4];
 
         private readonly Button[] cupButtons = new Button[2], typeButtons = new Button[3], countButtons = new Button[3];
-
-        private readonly List<RectTransform> routeLines = new();
 
         private readonly Text[] boardRanks = new Text[BoardPageSize];
 
@@ -39,9 +38,7 @@ namespace DriftCircuit
 
         private Text ghostState, beaconState, boardStatus, onlineStatus, roomCodeText, startOnlineLabel;
 
-        private RectTransform routeMap;
-
-        private CourseDefinition drawnCircuit;
+        private RouteMapView routeMap;
 
         private LeaderboardEntry[] boardEntries = Array.Empty<LeaderboardEntry>();
         private Text boardTrack;
@@ -86,7 +83,7 @@ namespace DriftCircuit
 
             RectTransform preview = Section("Circuit preview", card, 366, 112, 432, 474);
             circuitName = TextAt("Selected circuit", preview, 20, 10, 392, 49, 27, Color.white, bold: true);
-            routeMap = Panel("Route map", preview, TopLeft, new(20, -70), new(392, 190), Background);
+            routeMap = new RouteMapView(Panel("Route map", preview, TopLeft, new(20, -70), new(392, 190), Background));
             routes = TextAt("Routes", preview, 20, 270, 392, 52, 17, Muted, TextAnchor.UpperLeft);
             Panel("Records divider", preview, TopLeft, new(20, -333), new(392, 1), Line);
             TextAt("Best lap label", preview, 20, 344, 180, 22, 16, Aqua, bold: true).text = "BEST LAP";
@@ -197,7 +194,7 @@ namespace DriftCircuit
             UpdateSetup(trial, records);
             ShowGhostPreference(ghost);
             ShowBeaconPreference(beacon);
-            SetButtons(setupButtons, circuitButtons[trial.SelectedCircuitIndex]);
+            focus.SetButtons(setupButtons, circuitButtons[trial.SelectedCircuitIndex]);
         }
 
         public void UpdateSetup(GameApp trial, TrialRecordStore records)
@@ -229,8 +226,7 @@ namespace DriftCircuit
                 ButtonLabel(driverButtons[i]).text = $"{(rival ? "Rival" : $"P{i + 1}")}  /  {profile.DisplayName}";
             }
             driverStats.text = $"{trial.P1Driver.Role}\n{trial.P1Driver.StatSummary.Replace("  HDL", "\nHDL")}";
-            if (drawnCircuit != selected)
-                DrawRouteMap(selected);
+            routeMap.Show(selected);
 
             circuitName.text = selected.Name;
             routes.text = $"Main   {selected.MainName}\nShortcut   {selected.ShortcutName}";

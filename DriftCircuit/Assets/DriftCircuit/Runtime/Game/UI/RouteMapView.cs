@@ -2,14 +2,25 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using static DriftCircuit.UiKit;
 
 namespace DriftCircuit
 {
-    // The small route drawing on Race Setup.
-    internal sealed partial class RaceHud
+    /// <summary>The small route drawing on Race Setup.</summary>
+    internal sealed class RouteMapView
     {
-        private void DrawRouteMap(CourseDefinition circuit)
+        private readonly RectTransform routeMap;
+        private readonly List<RectTransform> routeLines = new();
+        private CourseDefinition drawnCircuit;
+
+        /// <param name="panel">The panel the route is drawn in; its color fills the gap under a bridge.</param>
+        internal RouteMapView(RectTransform panel) => routeMap = panel;
+
+        /// <summary>Draws a circuit's two routes, replacing the previous drawing.</summary>
+        internal void Show(CourseDefinition circuit)
         {
+            if (drawnCircuit == circuit)
+                return;
             foreach (RectTransform line in routeLines)
                 UnityEngine.Object.Destroy(line.gameObject);
             routeLines.Clear();

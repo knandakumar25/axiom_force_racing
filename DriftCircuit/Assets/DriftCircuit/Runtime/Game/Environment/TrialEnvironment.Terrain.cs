@@ -12,7 +12,8 @@ namespace DriftCircuit
         {
             this.main = main;
             this.branch = branch;
-            if (circuit == CourseDefinition.RedesignedDocks)
+            GroundKind ground = CircuitProfile.For(circuit).Ground;
+            if (ground == GroundKind.OpenHarbor)
             {
                 Material foundation = course.Paint(0x7b8175);
                 course.Cube("Loading yard quay", new(0, -2.4f, circuit.Start.z + 20f), new(305, 4.5f, 86),
@@ -22,7 +23,7 @@ namespace DriftCircuit
                 BuildWater(HarborRoute.WaterHeight, 650f, translucent: true);
                 return;
             }
-            if (circuit == CourseDefinition.Docks)
+            if (ground == GroundKind.Quay)
                 BuildHarbor();
             else
                 BuildTerrain();
@@ -46,7 +47,7 @@ namespace DriftCircuit
         /// <summary>Measures the actual ground triangle or quay elevation at a prop's position.</summary>
         internal float GroundHeight(float x, float z)
         {
-            if (circuit == CourseDefinition.Docks)
+            if (CircuitProfile.For(circuit).Ground == GroundKind.Quay)
                 return x is >= -97 and <= 101 && z is >= -76 and <= 76 ? -0.35f : -2.7f;
             int ix = terrainAxis.BinarySearch(x), iz = terrainAxis.BinarySearch(z);
             ix = Mathf.Clamp(ix >= 0 ? ix : ~ix - 1, 0, terrainAxis.Count - 2);

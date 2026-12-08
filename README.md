@@ -1,6 +1,6 @@
 # Axiom Force: Drift Circuit
 
-A 3D arcade kart racer set in the Axiom Force world of Los Angeles in 2157. Its race loop centers on drifting for boost, choosing shortcuts and timing power-ups. The [game outline](GAME_OUTLINE.md) proposes eight circuits across the City and Skyline Cups. There is no story campaign, dialogue or narrative cutscene.
+A 3D arcade kart racer set in the Axiom Force world of Los Angeles in 2157. Its race loop centers on drifting for boost, choosing shortcuts and timing power-ups. It has eight circuits across the City and Skyline Cups; see the [game outline](GAME_OUTLINE.md). There is no story campaign, dialogue or narrative cutscene.
 
 The offline time trial runs for three laps on any of these circuits.
 
@@ -120,60 +120,17 @@ The generated URP materials and prefabs live under `DriftCircuit/Assets/DriftCir
 
 Road texture UVs follow the sampled road distance. The race builds the shoulders, curbs, reflectors, and route markings from the same banked edges. It shares the sky and lighting across every split-screen camera and restores the menu settings on return to Track Select. The service tunnel roof keeps its original collision box for driving and camera obstruction.
 
-The environment overhaul moved Cyber Grave's Ridge ramp and Apex Bastion's Outer descent to **revision 2**. The route redesign below replaces both layouts with revision 3. Times and ghosts from each earlier revision stay in their own record files.
-
-Chase-camera contact sheets, the four-player Docks capture, and the collider and render comparisons are saved locally under `.validation/environment-overhaul/`.
+An earlier environment pass moved Cyber Grave's Ridge ramp and Apex Bastion's Outer descent to **revision 2**. The route redesign below replaces both layouts with revision 3. Times and ghosts from each earlier revision stay in their own record files.
 
 ### Route redesign
 
 All eight circuits have new layouts, each at least 1.5 times its previous main route and about 1.2–1.3 km per lap, with one branch that rejoins the main route. Race Setup serves the new layout of every circuit. Each keeps its circuit ID and advances its record revision by one: City Cup circuits and Foundry Forge and Spire Outer Hull are revision 2, and Cyber Grave and Apex Bastion are revision 3. Earlier times and ghosts stay under their earlier revisions. The route data in `HarborRoute.cs`, `CityRouteDesigns.cs` and `SkylineRouteDesigns.cs` drives the road, gates, item gates, AI lines, recovery and map. The route preview marks the upper deck wherever roads cross at different heights. The relay checks each guest's supported layout against the room revision. Existing record filenames and cloud document keys include the revision.
 
-Every main route completed three clean laps in the fixed-step virtual gamepad probe, with laps of 76–85 s. Each branch merged without a reset, and nine AI rivals finished on every circuit. The final Unity run covered 157 Edit Mode and Play Mode tests, and all passed after the two retained revision 2 Skyline tests were changed to start those layouts directly.
+Known layout and AI gaps are listed in the [game outline](GAME_OUTLINE.md#known-gaps).
 
-[Local route captures and verification](.validation/route-redesign/)
+### Run the tests
 
-#### Route redesign follow-ups
-
-These are known gaps to come back to. None of them blocks a race.
-
-- **Apex Bastion AI recovery.** All nine rivals finish, but recoveries are uneven: one rival needs 7, and the slowest takes 353 s. Find where they leave the road and ease that section or the AI line.
-- **Spire Outer Hull climb.** The new climbing sweep still has a small right-left flick at sketch station 5 (`140, 14, -35` in `SkylineRouteDesigns.CreateSpireHull`). Moving it east (x ≈ 150) should remove it; rerun the driving probes afterwards.
-- **Skyline driving tests.** The Skyline Cup driving, branch and AI checks exist only as `.validation/route-redesign/` probe scripts. Add Play Mode tests like the Stratos Docks driving gate.
-
-### Run the Unity tests
-
-With the project open in the licensed Windows Editor, run these commands from the repository root. Poll the second command until the run finishes.
-
-```powershell
-unity command --project-path ./DriftCircuit test run --mode all --async-tests true --timeout 1800
-unity command --project-path ./DriftCircuit test status
-```
-
-The Play Mode suite uses virtual keyboard, gamepad and mouse input. It drives the City Cup time trials and the two revised Skyline Cup circuits through the main route, shortcut, and main route over three laps. It also checks Race Setup actions, controller reachability, mouse selection, modal focus, delayed account and leaderboard responses, and keyboard and controller room-code entry. The Docks time trial requires at least 22 m/s on the waterfront and compares the yard and quay times from Quay Approach to Finish. Rustrail tests cover the crossing schedule, the branch barrier, checkpoint recovery, the timed route comparison, and ghost playback after Retry.
-
-The Race Setup redesign was checked in the Windows Unity Editor at 1280×720, 1280×800, 1920×1080, and 2560×1080 with one to four players. Checks covered text and panel bounds, directional navigation, and a four-player HUD that resized during an active race. The local evidence folder has Race Setup, four-player HUD, pause, and results captures at each size. [Layout checks](.validation/drift-circuit-ui/layout-checks.txt) · [Captures](.validation/drift-circuit-ui/)
-
-The final D: Editor run passed **118 Edit Mode and 35 Play Mode tests**, with zero new Console errors or warnings. The AI contact regression passed. Cyber Grave also passed its shortcut timing assertion at 14.52 s versus 14.98 s and 14.94 s on the main route. [Test results](.validation/drift-circuit-ui/final-tests.json) · [Console](.validation/drift-circuit-ui/final-console.json)
-
-Rustrail Quick Race tests cover scheduled route decisions, both committed routes, approach occupancy, closure deferral with either kart or both, delayed entry, recovery before the fork, pause, Retry, and return to Track Select. A virtual gamepad drives both player routes and compares all four seeded record files byte for byte and checks the Ghost preference. A separate run requires the rival to finish three laps within 200 seconds with zero recoveries and no player driving input.
-
-Docks Quick Race tests cover the shared GO step, physical contact, pause, occupied and stuck recovery, both finish orders, a shared first, Retry, and return to Track Select. A virtual gamepad drives the player through the yard, quay, and yard and compares all four seeded time-trial record files byte for byte. A separate run checks that the rival completes three loading-yard laps within 175 seconds with zero recoveries while the player provides no driving input.
-
-The environment overhaul passed **108 Edit Mode and 30 Play Mode tests**. The final Unity Console check found zero errors or warnings. The two revision 2 routes completed their controller and AI runs. A bundle-free checkout completed the three-lap Docks run and replayed its ghost. Local evidence is in `.validation/environment-overhaul/`.
-
-The earlier Synty visual pass passed **108 Edit Mode and 28 Play Mode tests**, plus **183 backend tests**. A checkout without the bundle or catalog passed the driving and recovery smoke test. That Unity Console check found zero new errors or warnings. Local evidence is in `.validation/synty-visuals/`.
-
-The final Skyline Cup and Browser Sign-In Windows Unity CLI run passed **103 Edit Mode cases and 27 Play Mode tests** (`130/130` combined, `700.25s`), with zero new Console errors or warnings (cursors 201–244). Backend tests passed 182/182. Evidence is saved locally in `.validation/skyline-auth/`.
-
-The earlier City Cup Quick Races, Route Beacon, ItemPool, and Racing API Client Windows Unity CLI run passed **102 Edit Mode cases and 26 Play Mode tests** (`128/128` combined, `696.12s`), with zero Console errors or warnings. The Docks gamepad completed yard, quay, and yard in 142.02 seconds, collecting 15 items and using 15 across all five item types. The unaided rival finished in 141.60 seconds with zero recoveries, collecting 2 items, using 1, and reaching 34.00 m/s under boost. Rustrail Quick Race retained a 172.04-second gamepad finish. Evidence is saved locally in `.validation/city-cup-api/`.
-
-The earlier Signal Tap and Slipstream Link Windows Unity CLI run passed **99 Edit Mode cases and 25 Play Mode tests** (`124/124` combined, `694.8s`), with zero new Console errors or warnings (cursors 208–233). The Docks gamepad completed yard, quay, and yard in 142.54 seconds, collecting 15 items and using 15 across all five item types. The unaided rival finished in 141.60 seconds with zero recoveries, collecting 2 items, using 1, reaching 34.00 m/s under boost, and retaining Pulse Shield without an incoming threat. Both Quick Races preserved all four seeded record files byte for byte and the Ghost preference. Rustrail Quick Race retained a 171.96-second gamepad finish. Backend tests passed 182/182. Evidence is saved locally in `.validation/signal-slipstream/`.
-
-The earlier Flux Ribbon and Pulse Shield Windows Unity CLI run passed **92 Edit Mode cases and 24 Play Mode tests** (`116/116` combined, `690.99s`), with zero new Console errors or warnings (cursors 149–174). The Docks gamepad completed yard, quay, and yard in 141.96 seconds, collecting 9 items and using 9 across all three item types. The unaided rival finished in 141.60 seconds with zero recoveries, collecting 2 items, using 1, reaching 34.00 m/s under boost, and retaining Pulse Shield without an incoming threat. Both Quick Races preserved all four seeded record files byte for byte and the Ghost preference. Rustrail Quick Race retained a 171.94-second gamepad finish. Backend tests passed 182/182. Staged tests and 1280×720 captures in `.validation/flux-shield/` cover swept ribbon arming/expiry, placement limits, grip loss with preserved steering/braking/boost, shield absorption and immunity, rival threat prediction and rejection/retention, pause/recovery/Retry cleanup, and HUD timers. The static scan retains only the four previously documented DefaultVolumeProfile.asset references.
-
-The earlier Relay Boost Windows Unity CLI run passed **38 Edit Mode cases and 22 Play Mode tests**, with zero new Console errors or warnings (cursors 39–64). The Docks gamepad completed yard, quay, and yard in 142.40 seconds, collecting four items and using three. The unaided rival finished in 134.24 seconds with zero recoveries, collecting and using six items and reaching 34 m/s under boost. Both Quick Races preserved all four seeded record files byte for byte and the Ghost preference. Rustrail Quick Race retained a 171.96-second gamepad finish and a 150.34-second unaided rival finish. Backend tests passed 182/182. Relay Boost tests cover swept direction and width/height limits, fast passage, per-lap and independent allowances, full slots, recovery/Retry, one-shot keyboard/gamepad input, phase suppression, same-step pickup/use, shared drift/item duration, braking, rival eligibility and sustained acceleration. Pickup and HUD captures, isolated EGM review, and full results are saved locally in `.validation/relay-boost/`. The static scan retains only the four previously documented DefaultVolumeProfile.asset references.
-
-The earlier Rustrail time-trial milestone passed 9 Edit Mode and 9 Play Mode tests with zero new Console errors or warnings. Rustrail's virtual gamepad run finished in 171.72 seconds. From Crossing Approach to Finish, the crossing took 15.40 seconds and each switchback took 20.74 seconds. Chase captures showed the advance signal from 34 metres before the fork at 43 km/h, a pass through the crossing during CLOSING, and an open switchback with the barrier down. Retry replayed the saved Rustrail ghost. The other three record files matched their starting contents.
+See [docs/TESTING.md](docs/TESTING.md) for the commands, what each suite covers and the snapshot baselines. The code layout is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and the main decisions in [docs/adr/](docs/adr/).
 
 ## Local setup
 
@@ -183,9 +140,9 @@ Install the official Unity CLI and the Unity Editor version named in `DriftCircu
 unity open ./DriftCircuit
 ```
 
-Use the Windows Unity CLI for Editor operations, imports and Unity tests. Unity Package Manager resolves the project's dependencies on first open. The project uses URP, the Input System and Unity Pipeline. The manifest also includes Unity Analytics, Cloud Diagnostics and Push Notifications.
+Use the Windows Unity CLI for Editor operations, imports and Unity tests. Unity Package Manager resolves the project's dependencies on first open. The project uses URP, the Input System and Unity Pipeline.
 
-Tripo DCC Bridge 1.0.14 is an optional local Editor plugin. Download the [official Unity Bridge ZIP](https://www.tripo3d.ai/blog/tripo-dcc-bridge-for-unity) and extract its package folder to `DriftCircuit/Packages/com.tripo3d.unitybridge/` if you need it. The directory should directly contain the vendor's `package.json`. Git excludes the vendor files, so each checkout can install the plugin locally. See [HANDOFF.md](../HANDOFF.md#drift-circuit) for the Windows certificate workaround if package resolution fails.
+Tripo DCC Bridge 1.0.14 is an optional local Editor plugin. Download the [official Unity Bridge ZIP](https://www.tripo3d.ai/blog/tripo-dcc-bridge-for-unity) and extract its package folder to `DriftCircuit/Packages/com.tripo3d.unitybridge/` if you need it. The directory should directly contain the vendor's `package.json`. Git excludes the vendor files, so each checkout can install the plugin locally. If package resolution fails on a certificate error, see the workspace handoff notes.
 
 ## Development services
 
@@ -209,7 +166,7 @@ Unity checks the saved session against the racing API on startup and updates Tra
 
 While signed in, a new personal best uploads to the account's `drift_circuit` slot under its circuit and route revision. The API keeps the fastest lap and the fastest total independently and keeps the driver, checkpoints and ghost data from the fastest total. If a record exceeds the API's 256 KiB document limit, Unity uploads it without the ghost poses and keeps the full local replay. Toggling Ghost or Route Beacon uploads the two preferences. The Online menu uses the racing backend's WebSocket relay to host or join rooms.
 
-Fresh browser sign-in requires an approval frontend connected to the **racing** API. The shared website started by `../axiom_force_website/start.ps1` serves the Drift Circuit outline and proxies `/api/` to the **original game** accounts API. To test fresh racing sign-in locally, use an approval frontend routed to port 8001 and configure the racing API's `FRONTEND_URL` and `CLERK_AUTHORIZED_PARTIES` for that frontend. The racing API and PostgreSQL data remain separate from the original game's services.
+Fresh browser sign-in requires an approval frontend connected to the **racing** API. The shared website started by `../axiom_force_website/start.ps1` shows a Drift Circuit page (its text still describes the earlier outline stage) and proxies `/api/` to the **original game** accounts API. To test fresh racing sign-in locally, use an approval frontend routed to port 8001 and configure the racing API's `FRONTEND_URL` and `CLERK_AUTHORIZED_PARTIES` for that frontend. The racing API and PostgreSQL data remain separate from the original game's services.
 
 ## Exports
 
@@ -223,10 +180,10 @@ No export has been run with the current setup, so it is unverified. The Docker s
 | --- | --- |
 | `DriftCircuit/` | Unity assets, packages and project settings |
 | `backend/` | Express API, SQL migrations and tests |
-| `tools/` | Shared website smoke launcher and media tooling |
+| `tools/` | Asset reference check and the shared website smoke launcher |
 | `unity/` and `export/` | Headless Editor image recipe and opt-in exporter |
 | `AGENTS.md` and agent-specific instructions | Project workflows and rules |
-| `HANDOFF.md` and `MEMORY.MD` | Current setup and decisions |
+| `docs/` | Project facts, architecture, decisions and testing |
 
 Commit Unity source assets together with their `.meta` files, the package manifests and project settings. Git excludes generated caches, local credentials, build outputs and the local Tripo download. The Docker build contexts each include only the inputs needed by that image.
 

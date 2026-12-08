@@ -54,8 +54,8 @@ namespace DriftCircuit
         /// <summary>Builds driveable surfaces, barriers, gate markers, and primitive landmarks.</summary>
         public void Build()
         {
-            List<Station> main = Sample(definition.Main, true, definition.RouteBounds.HasValue);
-            List<Station> branch = Sample(definition.Shortcut, false, definition.RouteBounds.HasValue);
+            List<Station> main = RouteSampler.Sample(definition.Main, true, definition.RouteBounds.HasValue);
+            List<Station> branch = RouteSampler.Sample(definition.Shortcut, false, definition.RouteBounds.HasValue);
             environment.BuildGround(main, branch);
             BuildRoad(definition.MainName, main, branch, true, road, cyan);
             BuildRoad(definition.ShortcutName, branch, main, false, shortcut, amber);
@@ -72,7 +72,8 @@ namespace DriftCircuit
             for (int i = 0; i < definition.Gates.Length; i++)
                 BuildGate(i);
 
-            if (definition == CourseDefinition.RedesignedDocks)
+            CircuitProfile profile = CircuitProfile.For(definition);
+            if (profile.Ground == GroundKind.OpenHarbor)
             {
                 BuildRedesignedHarbor(main, branch);
                 return;
@@ -81,8 +82,8 @@ namespace DriftCircuit
             {
                 BuildDesignedSections(main, branch);
                 PlaceRoadsideDressing(main, branch);
-                if (definition.Design.CrossingShift.HasValue)
-                    crossing = new RailCrossing(this, dark, rail, definition.Design.CrossingShift.Value);
+                if (profile.CrossingShift.HasValue)
+                    crossing = new RailCrossing(this, dark, rail, profile.CrossingShift.Value);
                 return;
             }
 
@@ -124,16 +125,16 @@ namespace DriftCircuit
                     block.GetComponent<Renderer>().enabled = !replaced;
                 }
             }
-            if (definition == CourseDefinition.Viaduct)
-                environment.LightServiceTunnel();
+            if (profile.LightsServiceTunnel)
+                environment.Atmosphere.LightServiceTunnel();
             foreach (TrialScenery.Placement placement in TrialScenery.Dressing(definition))
             {
                 Quaternion rotation = Quaternion.Euler(0, placement.Yaw, 0);
                 if (ClearsRoute(placement, rotation, main, true) && ClearsRoute(placement, rotation, branch, false))
                     PlaceDressing(placement, rotation);
             }
-            if (definition == CourseDefinition.Rustrail || definition == CourseDefinition.Foundry)
-                crossing = new RailCrossing(this, dark, rail);
+            if (profile.CrossingShift.HasValue)
+                crossing = new RailCrossing(this, dark, rail, profile.CrossingShift.Value);
         }
 
         /// <summary>Applies the timed crossing phase after checking the full active grid for occupancy.</summary>

@@ -36,6 +36,8 @@ namespace DriftCircuit
         public bool NeedsRecovery { get; private set; }
         internal bool? CrossingChoice { get; private set; }
         internal bool WaitingForCrossing { get; private set; }
+        /// <summary>Brake pressure chosen by the last decision; read by tests.</summary>
+        internal float BrakeIntent => brakeIntent;
 
         public AiDriver(CourseDefinition circuit, Kart kart, Material lights)
         {
@@ -43,7 +45,7 @@ namespace DriftCircuit
             Rules = new TrialRules(circuit.Gates, circuit.Start);
             this.lights = lights;
             this.circuit = circuit;
-            lines = new[] { TrackBuilder.DrivingLine(circuit, false), TrackBuilder.DrivingLine(circuit, true) };
+            lines = new[] { RouteSampler.DrivingLine(circuit, false), RouteSampler.DrivingLine(circuit, true) };
             routeDistances = new float[2][];
             for (int route = 0; route < lines.Length; route++)
             {
@@ -111,8 +113,9 @@ namespace DriftCircuit
             Vector3 position = Kart.Body.position;
             bool followsElevation = circuit.RouteBounds.HasValue;
             position.y = followsElevation ? position.y - 0.58f : 0f;
-            Vector3 crossingShift = circuit.Design?.CrossingShift ?? Vector3.zero;
-            if (circuit == CourseDefinition.Rustrail || circuit.Design?.CrossingShift.HasValue == true)
+            CircuitProfile profile = CircuitProfile.For(circuit);
+            Vector3 crossingShift = profile.CrossingShift ?? Vector3.zero;
+            if (profile.AiChoosesCrossing)
             {
                 Vector3 approach = position - crossingShift;
                 if (CrossingChoice.HasValue && approach.z < -46f && approach.x < -78f)
@@ -165,7 +168,7 @@ namespace DriftCircuit
             if (followsElevation) aim.y = 0f;
             float angle = Vector3.SignedAngle(forward, aim, Vector3.up);
             float speed = Kart.ForwardSpeed;
-            bool waterfront = circuit == CourseDefinition.Docks && position.z < -60f && position.x is > 0f and < 49f;
+            bool waterfront = profile.AiRunsWaterfront && position.z < -60f && position.x is > 0f and < 49f;
             // The tangent at the look-ahead point reveals the bend before the kart turns into it.
             Vector3 aheadTangent = EndOf(ahead) - line[ahead];
             if (followsElevation) aheadTangent.y = 0f;

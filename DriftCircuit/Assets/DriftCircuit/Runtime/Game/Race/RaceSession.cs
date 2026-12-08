@@ -82,6 +82,20 @@ namespace DriftCircuit
         private bool Solo => Mode == RaceMode.TimeTrial;
 
         /// <summary>
+        /// The kart computer racers react to: player one, or the next player still racing once player
+        /// one is parked. A parked kart cannot be touched, so yielding or aiming at it would be wrong.
+        /// </summary>
+        private Kart AiOpponent
+        {
+            get
+            {
+                foreach (Racer player in players)
+                    if (player.Rules.Phase != TrialPhase.Finished) return player.Kart;
+                return PlayerOne;
+            }
+        }
+
+        /// <summary>
         /// Builds the track and the field. Call <see cref="BeginCountdown"/> before the first step.
         /// </summary>
         /// <param name="quickRace">Adds a computer field and items for a single player.</param>
@@ -115,7 +129,7 @@ namespace DriftCircuit
             bool enableItems = (quickRace || playerCount > 1) && PickupLayouts.GatesFor(circuit).Length > 0;
             if (enableItems)
             {
-                bool randomPool = circuit.Id != CourseDefinition.Docks.Id;
+                bool randomPool = CircuitProfile.For(circuit).RandomItems;
                 playerPool = randomPool ? new ItemPool(1337) : null;
                 rivalPool = randomPool ? new ItemPool(7331) : null;
                 foreach (Racer player in players)
@@ -485,7 +499,7 @@ namespace DriftCircuit
             foreach (Racer rival in rivals)
             {
                 if (rival.Ready)
-                    rival.Ai.Decide(PlayerOne, Time.fixedDeltaTime, course.Crossing, ItemsEnabled, aiDrivers);
+                    rival.Ai.Decide(AiOpponent, Time.fixedDeltaTime, course.Crossing, ItemsEnabled, aiDrivers);
             }
 
             for (int p = 0; p < players.Length; p++)
@@ -498,7 +512,7 @@ namespace DriftCircuit
 
             foreach (Racer rival in rivals)
             {
-                if (rival.Ready) rival.Ai.ActivateItem(PlayerOne, Items);
+                if (rival.Ready) rival.Ai.ActivateItem(AiOpponent, Items);
             }
             foreach (Racer player in players)
             {
@@ -535,7 +549,7 @@ namespace DriftCircuit
             {
                 if (rival.Ready)
                 {
-                    rival.Ai.Apply(Time.fixedDeltaTime, false, RaceItems.IsInSlipstream(rival.Kart, PlayerOne));
+                    rival.Ai.Apply(Time.fixedDeltaTime, false, RaceItems.IsInSlipstream(rival.Kart, AiOpponent));
                     rival.Kart.AdvanceEffects(Time.fixedDeltaTime);
                 }
             }
@@ -567,7 +581,11 @@ namespace DriftCircuit
             for (int p = 0; p < players.Length; p++)
             {
                 Kart current = players[p].Kart;
-                Kart opponent = p == 0 ? PlayerTwo ?? (aiDrivers.Count > 0 ? aiDrivers[0].Kart : null) : PlayerOne;
+                // Player one is compared with player two or the first rival, the others with player one.
+                Racer other = p > 0 ? players[0]
+                    : players.Length >= 2 && players[1].Rules.Phase != TrialPhase.Finished ? players[1]
+                    : rivals.Count > 0 ? rivals[0] : null;
+                Kart opponent = other != null && other.Rules.Phase != TrialPhase.Finished ? other.Kart : null;
                 hud.RefreshPlayer(p, players[p].Rules, current, shownGo > 0f,
                     p == 0 ? recorder.CheckpointDelta : null, Items?.Incoming(current) ?? false,
                     Items?.IncomingPulse(current) ?? false, RaceItems.IsInSlipstream(current, opponent));
@@ -644,7 +662,7 @@ namespace DriftCircuit
         /// <summary>Restores scene lighting and destroys the meshes and materials this race created.</summary>
         internal void ReleaseResources()
         {
-            course.Environment.RestoreLighting();
+            course.Environment.Atmosphere.Restore();
             foreach (Object item in owned)
                 Object.Destroy(item);
             owned.Clear();

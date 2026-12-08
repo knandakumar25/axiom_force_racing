@@ -92,7 +92,7 @@ namespace DriftCircuit
             // Open the outside guard before the ridge peels away. Its narrow deck doesn't
             // reach the main-road edge until after both routes have started passing the split.
             Vector3 split = other[0].Center;
-            bool ridgeEntry = !otherClosed && definition == CourseDefinition.CyberGrave &&
+            bool ridgeEntry = !otherClosed && CircuitProfile.For(definition).RidgeEntry &&
                 middle.x < split.x - 3f && Mathf.Abs(middle.z - split.z) < 5f;
             if (ridgeEntry || NearRoad(middle, other, otherClosed))
                 return false;

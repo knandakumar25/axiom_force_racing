@@ -112,6 +112,44 @@ public sealed class RaceBugTests
         Assert.That(shown, Does.Contain("P1").And.Contain("P2").And.Contain("10    Rival"));
     }
 
+    /// <summary>A computer racer drives past a parked finisher instead of stopping behind a kart it cannot touch.</summary>
+    [UnityTest]
+    public IEnumerator RivalsIgnoreAParkedFinisher()
+    {
+        yield return Race(CourseDefinition.RedesignedViaduct, players: 2);
+        Assert.That(BrakeBehindPlayerOne(), Is.GreaterThan(0f), "A racing player ahead is yielded to.");
+        Finish(trial.PlayerKarts[0], trial.Rules);
+        Assert.That(trial.Rules.Phase, Is.EqualTo(TrialPhase.Finished));
+        Assert.That(BrakeBehindPlayerOne(), Is.Zero, "The parked kart is not traffic.");
+    }
+
+    /// <summary>Puts the first rival at speed just behind player one and returns how hard it brakes.</summary>
+    private float BrakeBehindPlayerOne()
+    {
+        var pose = trial.Circuit.Respawn(1);
+        AiDriver rival = trial.Rival;
+        rival.Recover(pose.Position, pose.Forward);
+        rival.Kart.Body.linearVelocity = pose.Forward * 10f;
+        trial.PlayerKarts[0].Place(pose.Position + pose.Forward * 3f, pose.Forward);
+        Physics.SyncTransforms();
+        trial.StepRace();
+        return rival.BrakeIntent;
+    }
+
+    /// <summary>Restarting after one player has finished gives the parked kart its contact back.</summary>
+    [UnityTest]
+    public IEnumerator RetryAfterOneFinisherRestoresContact()
+    {
+        yield return Race(CourseDefinition.RedesignedViaduct, players: 2);
+        Finish(trial.PlayerKarts[0], trial.Rules);
+        Assert.That(trial.PlayerKarts[0].Body.detectCollisions, Is.False);
+        // Retry is offered from the pause menu while another player is still racing.
+        trial.TogglePause();
+        trial.Retry();
+        Assert.That(trial.PlayerKarts.All(kart => kart.Body.detectCollisions), Is.True);
+        Assert.That(trial.Rules.Phase, Is.EqualTo(TrialPhase.Countdown));
+    }
+
     /// <summary>Bug 4: computer racers drop ribbons on the road of the circuit being raced.</summary>
     [UnityTest]
     public IEnumerator RivalDropsARibbonOnTheServedCircuit()
@@ -194,7 +232,7 @@ public sealed class RaceBugTests
         Assert.That(sun.shadowStrength, Is.EqualTo(0.35f).Within(0.001f));
     }
 
-    /// <summary>Bug 5: each served circuit is dressed with its own kind of scenery, clear of the road.</summary>
+    /// <summary>Bug 5: each served circuit is dressed with its own kind of scenery.</summary>
     [UnityTest]
     public IEnumerator ServedCircuitsGetTheirOwnScenery()
     {
@@ -204,7 +242,7 @@ public sealed class RaceBugTests
         {
             (CourseDefinition.RedesignedTokyo, "sidewalk"),
             (CourseDefinition.RedesignedViaduct, "office"),
-            (CourseDefinition.RedesignedRustrail, "foundry-wall"),
+            (CourseDefinition.RedesignedRustrail, "vent"),
             (CourseDefinition.RedesignedFoundry, "foundry-wall"),
             (CourseDefinition.RedesignedCyberGrave, "scrap-bin"),
             (CourseDefinition.RedesignedSpireHull, "spire-floor"),

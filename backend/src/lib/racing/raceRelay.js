@@ -34,14 +34,14 @@ export function attachRaceRelay(server, { path = '/ws/race' } = {}) {
       },
     };
     let buffer = Buffer.alloc(0);
-    let refused = false;
+    let closing = false;
 
     socket.on('data', (chunk) => {
-      if (refused) return;
+      if (closing) return;
       buffer = Buffer.concat([buffer, chunk]);
       for (let frame = readFrame(buffer); frame; frame = readFrame(buffer)) {
         if (frame.error) {
-          refused = true;
+          closing = true;
           buffer = Buffer.alloc(0);
           relay.leave(peer);
           const status = Buffer.alloc(2);
@@ -51,8 +51,11 @@ export function attachRaceRelay(server, { path = '/ws/race' } = {}) {
         }
         buffer = frame.rest;
         if (frame.opcode === Opcode.CLOSE) {
+          // Nothing after a close counts, even if the client keeps its side of the connection open.
+          closing = true;
+          buffer = Buffer.alloc(0);
           relay.leave(peer);
-          socket.end(encodeFrame(Opcode.CLOSE, Buffer.alloc(0)));
+          socket.end(encodeFrame(Opcode.CLOSE, Buffer.alloc(0)), () => socket.destroy());
           return;
         }
         if (frame.opcode === Opcode.PING) socket.write(encodeFrame(Opcode.PONG, frame.payload));

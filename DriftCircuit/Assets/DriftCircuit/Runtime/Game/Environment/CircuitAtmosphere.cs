@@ -4,9 +4,25 @@ using UnityEngine.Rendering;
 
 namespace DriftCircuit
 {
-    // Sky, fog and lights, including restoring what the scene had before.
-    internal sealed partial class TrialEnvironment
+    /// <summary>A race's sky, fog and lights, including putting back what the scene had before.</summary>
+    internal sealed class CircuitAtmosphere
     {
+        private readonly CourseDefinition circuit;
+        private readonly TrackBuilder course;
+        private readonly TrialEnvironment.Look look;
+        private readonly List<Object> owned;
+        private SceneLighting previous;
+
+        /// <summary>Prepares the lighting of one circuit; nothing changes until <see cref="Apply"/>.</summary>
+        internal CircuitAtmosphere(CourseDefinition circuit, TrackBuilder course, TrialEnvironment.Look look,
+            List<Object> owned)
+        {
+            this.circuit = circuit;
+            this.course = course;
+            this.look = look;
+            this.owned = owned;
+        }
+
         /// <summary>Captures the handful of scene settings temporarily overridden by a race.</summary>
         private sealed class SceneLighting
         {
@@ -49,7 +65,7 @@ namespace DriftCircuit
         }
 
         /// <summary>Shares one sky, sun, and fog profile across the race cameras.</summary>
-        internal void ApplyLighting()
+        internal void Apply()
         {
             previous = new SceneLighting();
             var sun = new GameObject("Circuit light");
@@ -57,36 +73,36 @@ namespace DriftCircuit
             sun.transform.rotation = Quaternion.Euler(look.Pitch, look.Yaw, 0);
             var light = sun.AddComponent<Light>();
             light.type = LightType.Directional;
-            light.color = Rgb(look.Sun);
+            light.color = TrialEnvironment.Rgb(look.Sun);
             light.intensity = look.Intensity;
             light.shadows = LightShadows.Soft;
-            light.shadowStrength = circuit.Id == CourseDefinition.Viaduct.Id ? 0.35f : 0.78f;
+            light.shadowStrength = CircuitProfile.For(circuit).Overcast ? 0.35f : 0.78f;
 
             Material sky = Resources.Load<Shader>("CircuitSky") is Shader shader ? new Material(shader) : null;
             if (sky)
             {
                 owned.Add(sky);
-                sky.SetColor("_Zenith", Rgb(look.Sky));
-                sky.SetColor("_Horizon", Rgb(look.Horizon));
-                sky.SetColor("_SunColor", Rgb(look.Sun));
+                sky.SetColor("_Zenith", TrialEnvironment.Rgb(look.Sky));
+                sky.SetColor("_Horizon", TrialEnvironment.Rgb(look.Horizon));
+                sky.SetColor("_SunColor", TrialEnvironment.Rgb(look.Sun));
                 Vector3 direction = -sun.transform.forward;
                 sky.SetVector("_SunDirection", direction);
-                sky.SetFloat("_SunStrength", circuit.Id == CourseDefinition.Viaduct.Id ? 0f : 1f);
+                sky.SetFloat("_SunStrength", CircuitProfile.For(circuit).Overcast ? 0f : 1f);
                 RenderSettings.skybox = sky;
             }
             RenderSettings.sun = light;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = Color.Lerp(Rgb(look.Sky), Color.white, 0.48f);
-            RenderSettings.ambientEquatorColor = Color.Lerp(Rgb(look.Horizon), Color.gray, 0.52f);
-            RenderSettings.ambientGroundColor = Rgb(look.Ground) * 0.55f;
+            RenderSettings.ambientSkyColor = Color.Lerp(TrialEnvironment.Rgb(look.Sky), Color.white, 0.48f);
+            RenderSettings.ambientEquatorColor = Color.Lerp(TrialEnvironment.Rgb(look.Horizon), Color.gray, 0.52f);
+            RenderSettings.ambientGroundColor = TrialEnvironment.Rgb(look.Ground) * 0.55f;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = Rgb(look.Horizon);
+            RenderSettings.fogColor = TrialEnvironment.Rgb(look.Horizon);
             RenderSettings.fogDensity = look.Haze;
         }
 
         /// <summary>Restores render settings before the race materials are released.</summary>
-        internal void RestoreLighting()
+        internal void Restore()
         {
             previous?.Restore();
             previous = null;
@@ -101,10 +117,10 @@ namespace DriftCircuit
                 Vector3 p = new(-53.5f + n * 0.8f, 4.21f, -1 - n * 5f);
                 GameObject panel = course.Cube("Service tunnel fixture", p, new(4.1f, 0.08f, 0.22f),
                     Quaternion.Euler(0, -10, 0), fixture);
-                var bulb = Child(course.Root, "Service tunnel light").AddComponent<Light>();
+                var bulb = TrialEnvironment.Child(course.Root, "Service tunnel light").AddComponent<Light>();
                 bulb.transform.localPosition = panel.transform.localPosition + Vector3.down * 0.16f;
                 bulb.type = LightType.Point;
-                bulb.color = Rgb(0xffd795);
+                bulb.color = TrialEnvironment.Rgb(0xffd795);
                 bulb.intensity = 2.2f;
                 bulb.range = 8f;
             }

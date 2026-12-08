@@ -147,57 +147,21 @@ namespace DriftCircuit
             if (circuit.Design != null)
                 return TryAuthoredRoadPlacement(kart, circuit, out center, out forward);
             Vector3 position = kart.Body.position;
-            bool east, west;
-            if (circuit == CourseDefinition.Tokyo)
-            {
-                east = Mathf.Abs(position.z + 38f) <= 3.5f && position.x is >= -45f and <= -18f or >= 8f and <= 22f;
-                west = Mathf.Abs(position.z - 49f) <= 4.0f && position.x is >= -42f and <= 26f;
-            }
-            else if (circuit == CourseDefinition.Viaduct)
-            {
-                east = Mathf.Abs(position.z + 40f) <= 4.0f && position.x is >= -48f and <= -18f or >= 8f and <= 30f;
-                west = Mathf.Abs(position.z - 64f) <= 4.2f && position.x is >= -40f and <= 28f;
-            }
-            else if (circuit == CourseDefinition.CyberGrave)
-            {
-                east = Mathf.Abs(position.z + 62f) <= 4.0f && position.x is >= -42f and <= -18f or >= 18f and <= 46f;
-                west = Mathf.Abs(position.z - 54f) <= 4.2f && position.x is >= -38f and <= 40f;
-            }
-            else if (circuit == CourseDefinition.SpireHull || circuit == CourseDefinition.ApexDescent)
-            {
-                float eastZ = circuit == CourseDefinition.SpireHull ? -60f : -64f;
-                float westZ = circuit == CourseDefinition.SpireHull ? 58f : 60f;
-                east = Mathf.Abs(position.z + -eastZ) <= 4.0f && position.x is >= -42f and <= -18f or >= 18f and <= 44f;
-                west = Mathf.Abs(position.z - westZ) <= 4.2f && position.x is >= -38f and <= 38f;
-            }
-            else if (circuit == CourseDefinition.RedesignedDocks)
-            {
-                Vector3 grid = HarborRoute.Main[0].Center;
-                Vector3 bridge = HarborRoute.Main[9].Center;
-                east = Mathf.Abs(position.y - grid.y) < 1.4f && Mathf.Abs(position.z - grid.z) <= 4.5f
-                    && (position.x is >= -95f and <= -24f or >= 24f and <= 75f);
-                west = Mathf.Abs(position.y - bridge.y) < 1.4f && Mathf.Abs(position.z - bridge.z) <= 4.5f
-                    && position.x is >= -128f and <= 125f;
-            }
-            else
-            {
-                east = Mathf.Abs(position.z + 64f) <= 4.5f &&
-                    (position.x is >= -50f and <= -20f or >= 20f and <= 50f);
-                west = Mathf.Abs(position.z - 62f) <= 4.5f && position.x is >= -40f and <= 30f;
-            }
+            CircuitProfile profile = CircuitProfile.For(circuit);
+            bool east = profile.EastRibbon.Holds(position);
+            bool west = profile.WestRibbon.Holds(position);
             forward = east ? Vector3.right : Vector3.left;
             center = position - forward * 3.8f;
-            center.y = west && circuit == CourseDefinition.RedesignedDocks ? HarborRoute.Main[9].Center.y : 0f;
+            center.y = west ? profile.WestRibbon.PatchHeight : 0f;
             if ((!east && !west) || Vector3.Angle(kart.Body.rotation * Vector3.forward, forward) > 5f) return false;
-            CourseDefinition targetCircuit = circuit ?? CourseDefinition.Docks;
-            foreach (Checkpoint checkpoint in targetCircuit.Gates)
+            foreach (Checkpoint checkpoint in circuit.Gates)
                 if (DistanceToPatch(center, checkpoint.Center) < 12f) return false;
-            Vector3 gridSide = Vector3.Cross(Vector3.up, targetCircuit.StartForward) * AiDriver.GridOffset;
-            if (DistanceToPatch(center, targetCircuit.Start + gridSide) < 12f ||
-                DistanceToPatch(center, targetCircuit.Start - gridSide) < 12f) return false;
-            for (int gate = -1; gate < targetCircuit.Gates.Length; gate++)
+            Vector3 gridSide = Vector3.Cross(Vector3.up, circuit.StartForward) * AiDriver.GridOffset;
+            if (DistanceToPatch(center, circuit.Start + gridSide) < 12f ||
+                DistanceToPatch(center, circuit.Start - gridSide) < 12f) return false;
+            for (int gate = -1; gate < circuit.Gates.Length; gate++)
             {
-                var pose = targetCircuit.Respawn(gate);
+                var pose = circuit.Respawn(gate);
                 Vector3 side = Vector3.Cross(Vector3.up, pose.Forward) * 2.4f;
                 if (DistanceToPatch(center, pose.Position) < 12f ||
                     DistanceToPatch(center, pose.Position + side) < 12f ||

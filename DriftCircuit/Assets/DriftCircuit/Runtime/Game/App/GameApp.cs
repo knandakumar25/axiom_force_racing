@@ -118,7 +118,7 @@ namespace DriftCircuit
         }
 
         /// <summary>Releases the current race before showing the menu.</summary>
-        private void OpenTrackSelect()
+        internal void OpenTrackSelect()
         {
             if (session?.Mode == RaceMode.Online)
                 online.LeaveRoom();
@@ -272,7 +272,7 @@ namespace DriftCircuit
         /// <summary>Follows the interpolated bodies after frame motion has settled.</summary>
         private void LateUpdate() => session?.LateFrame(settings.ShowGhost);
 
-        private void TogglePause() => session.TogglePause();
-        private void Retry() => session.Retry();
+        internal void TogglePause() => session.TogglePause();
+        internal void Retry() => session.Retry();
     }
 }

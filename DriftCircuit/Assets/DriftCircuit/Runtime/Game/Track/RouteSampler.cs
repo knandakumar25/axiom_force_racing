@@ -1,11 +1,10 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace DriftCircuit
 {
-    // Route sampling and the line computer racers and tests follow.
-    internal sealed partial class TrackBuilder
+    /// <summary>Turns authored route stations into the rounded, evenly spaced line the road is built from.</summary>
+    internal static class RouteSampler
     {
         /// <summary>Returns the sampled course centerline for the rival and input-driven play tests.</summary>
         internal static Vector3[] DrivingLine(CourseDefinition definition, bool takeShortcut)
@@ -50,7 +49,7 @@ namespace DriftCircuit
         }
 
         /// <summary>Rounds the authored bends and samples the road for mesh and barrier construction.</summary>
-        private static List<Station> Sample(Station[] route, bool closed, bool relaxedBends)
+        internal static List<Station> Sample(Station[] route, bool closed, bool relaxedBends)
         {
             var corners = new List<Station>();
             for (int i = 0; i < route.Length; i++)
@@ -91,7 +90,7 @@ namespace DriftCircuit
                 for (int piece = 0; piece < pieces; piece++)
                 {
                     float t = (float)piece / pieces;
-                    result.Add(i == 1 && route == CourseDefinition.CyberGrave.Shortcut
+                    result.Add(i == 1 && route == CourseDefinition.CyberGrave.Shortcut // This ridge branch alone leaves on a ramp.
                         ? RidgeDeparture(a, b, t) : Station.Lerp(a, b, t));
                 }
             }

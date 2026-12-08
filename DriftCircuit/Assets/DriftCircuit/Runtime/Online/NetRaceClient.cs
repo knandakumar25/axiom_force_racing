@@ -57,6 +57,9 @@ namespace DriftCircuit
         private ClientWebSocket socket;
         private CancellationTokenSource cts;
 
+        /// <summary>The one-send-at-a-time lock; held by tests to imitate a slow connection.</summary>
+        internal SemaphoreSlim SendGate => sendGate;
+
         public bool IsConnected => socket?.State == WebSocketState.Open;
         public string RoomCode { get; private set; }
         public string RoomCircuit { get; private set; }
@@ -100,9 +103,13 @@ namespace DriftCircuit
         public Task StartRaceAsync() =>
             IsConnected ? SendJsonAsync("{\"type\":\"start\"}") : Task.CompletedTask;
 
+        /// <summary>
+        /// Reports this kart's pose. The report is dropped while another message is still being sent:
+        /// a newer one follows shortly, and queued positions would only arrive late.
+        /// </summary>
         public Task SendStateAsync(Vector3 pos, float rotY, float speed, int lap, int gate, string driverId)
         {
-            if (!IsConnected || string.IsNullOrEmpty(RoomCode))
+            if (!IsConnected || string.IsNullOrEmpty(RoomCode) || sendGate.CurrentCount == 0)
                 return Task.CompletedTask;
             string msg = FormattableString.Invariant(
                 $"{{\"type\":\"state\",\"x\":{pos.x:F2},\"y\":{pos.y:F2},\"z\":{pos.z:F2},\"ry\":{rotY:F1},\"speed\":{speed:F2},\"lap\":{lap},\"gate\":{gate},\"driverId\":\"{Escape(driverId)}\"}}");
@@ -196,6 +203,11 @@ namespace DriftCircuit
                             };
                         }
                         break;
+                    case "disconnected":
+                        // Queued by the receive loop when the relay or the network goes away.
+                        ClearRoom();
+                        StatusText = "Online: Disconnected";
+                        break;
                     case "error":
                         StatusText = $"Online error: {msg.error}";
                         break;
@@ -259,6 +271,9 @@ namespace DriftCircuit
                 }
             }
             catch { }
+            // A cancelled token means this client closed the connection itself and has already forgotten the room.
+            if (!token.IsCancellationRequested)
+                incoming.Enqueue(new WireMessage { type = "disconnected" });
         }
 
         private async Task SendJsonAsync(string json)

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using static DriftCircuit.UiKit;
 
 namespace DriftCircuit
 {
@@ -50,8 +51,8 @@ namespace DriftCircuit
         {
             boardPage += direction;
             PaintBoard(null);
-            if (!Available(focused))
-                Select(Available(boardNext) ? boardNext : Available(boardPrevious) ? boardPrevious : closeBoard);
+            if (!MenuFocus.Available(focus.Focused))
+                focus.Select(MenuFocus.Available(boardNext) ? boardNext : MenuFocus.Available(boardPrevious) ? boardPrevious : closeBoard);
         }
 
         private void PaintBoard(string status)
@@ -90,14 +91,14 @@ namespace DriftCircuit
             onlineDialog.SetActive(false);
             currentDialog = codeDialog;
             codeDialog.SetActive(true);
-            SetButtons(codeButtons);
+            focus.SetButtons(codeButtons);
         }
 
         public void EnterRoomCharacter(char character)
         {
             AppendRoomCharacter(character);
             if (EditingRoomCode && draftCode.Length == 4)
-                Select(applyCode);
+                focus.Select(applyCode);
         }
 
         private void AppendRoomCharacter(char character)
@@ -115,8 +116,8 @@ namespace DriftCircuit
                 return;
             draftCode = draftCode.Substring(0, draftCode.Length - 1);
             UpdateCodePicker();
-            if (focused == applyCode)
-                Select(codeButtons[0]);
+            if (focus.Focused == applyCode)
+                focus.Select(codeButtons[0]);
         }
 
         private void UpdateCodePicker()
@@ -143,7 +144,7 @@ namespace DriftCircuit
             dialogOpener = opener;
             currentDialog = dialog;
             dialog.SetActive(true);
-            SetButtons(buttons);
+            focus.SetButtons(buttons);
         }
 
         public bool CloseSetupDialog()
@@ -156,12 +157,12 @@ namespace DriftCircuit
             {
                 currentDialog = onlineDialog;
                 onlineDialog.SetActive(true);
-                SetButtons(onlineButtons, editCode);
+                focus.SetButtons(onlineButtons, editCode);
             }
             else
             {
                 currentDialog = null;
-                SetButtons(setupButtons, dialogOpener);
+                focus.SetButtons(setupButtons, dialogOpener);
             }
             return true;
         }

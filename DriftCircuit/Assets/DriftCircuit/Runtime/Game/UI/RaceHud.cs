@@ -3,36 +3,13 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
+using static DriftCircuit.UiKit;
 
 namespace DriftCircuit
 {
     internal sealed partial class RaceHud
     {
-        private static readonly Color Background = new Color32(12, 15, 20, 255);
-
-        private static readonly Color Ink = new Color32(21, 26, 33, 245);
-
-        private static readonly Color Surface = new Color32(34, 42, 52, 255);
-
-        private static readonly Color Line = new Color32(58, 72, 86, 255);
-
-        private static readonly Color Aqua = new Color32(95, 239, 252, 255);
-
-        private static readonly Color Gold = new Color32(255, 195, 103, 255);
-
-        private static readonly Color Muted = new Color32(177, 193, 208, 255);
-
-        private static readonly Vector2 TopLeft = new(0, 1);
-
-        private static readonly Vector2 TopRight = Vector2.one;
-
-        private static readonly Vector2 Center = Vector2.one * 0.5f;
-
-        private readonly Font regularFont = Resources.Load<Font>("Fonts/ChakraPetch-Regular");
-
-        private readonly Font boldFont = Resources.Load<Font>("Fonts/ChakraPetch-Bold");
-
-        private readonly EventSystem events;
+        private readonly MenuFocus focus;
 
         private readonly RectTransform raceHud;
 
@@ -43,10 +20,6 @@ namespace DriftCircuit
         private readonly Text modalTitle, modalBody, modalTimes, recordStatus;
 
         private readonly Button resume, retry, trackSelect;
-
-        private Button[] activeButtons;
-
-        private Button focused;
 
         private TrialPhase previousPhase = (TrialPhase)(-1);
 
@@ -65,7 +38,7 @@ namespace DriftCircuit
 
             var eventObject = new GameObject("Drift Circuit input", typeof(EventSystem), typeof(InputSystemUIInputModule));
             eventObject.transform.SetParent(parent, false);
-            events = eventObject.GetComponent<EventSystem>();
+            focus = new MenuFocus(eventObject.GetComponent<EventSystem>());
             var module = eventObject.GetComponent<InputSystemUIInputModule>();
             // TrialInput dispatches directional, confirm and cancel actions. uGUI dispatches pointer events.
             module.submit = null;
@@ -243,14 +216,14 @@ namespace DriftCircuit
             modal.SetActive(paused || finished);
             if (!paused && !finished)
             {
-                SetButtons(null);
+                focus.SetButtons(null);
                 return;
             }
 
             resume.gameObject.SetActive(paused);
             retry.GetComponent<RectTransform>().anchoredPosition = new(paused ? 224 : 32, -308);
             trackSelect.GetComponent<RectTransform>().anchoredPosition = new(paused ? 416 : 224, -308);
-            SetButtons(paused ? new[] { resume, retry, trackSelect } : new[] { retry, trackSelect });
+            focus.SetButtons(paused ? new[] { resume, retry, trackSelect } : new[] { retry, trackSelect });
             modalTitle.text = paused ? "Race paused" : raceTypeName + " results";
             bool ranked = finished && places.HasValue;
             LayOutResultColumns(ranked);
@@ -285,7 +258,7 @@ namespace DriftCircuit
             modalTimes.rectTransform.anchoredPosition = new Vector2(ranked ? 320 : 158, -100);
             modalTimes.rectTransform.sizeDelta = new Vector2(ranked ? 288 : 450, 148);
             modalBody.fontSize = modalTimes.fontSize = ranked ? 20 : 24;
-            modalTimes.font = ranked ? regularFont : boldFont;
+            modalTimes.font = ranked ? RegularFont : BoldFont;
         }
 
         /// <summary>One column of the finishing order, starting at the given standing.</summary>

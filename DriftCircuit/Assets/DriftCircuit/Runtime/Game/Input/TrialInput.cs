@@ -36,13 +36,6 @@ namespace DriftCircuit
         public InputAction Item => slots[0].Item;
         public InputAction Reset => slots[0].Reset;
 
-        public InputAction P2Steer => slots[1].Steer;
-        public InputAction P2Throttle => slots[1].Throttle;
-        public InputAction P2Brake => slots[1].Brake;
-        public InputAction P2Drift => slots[1].Drift;
-        public InputAction P2Item => slots[1].Item;
-        public InputAction P2Reset => slots[1].Reset;
-
         private int playerCount = 1;
 
         /// <summary>Creates keyboard and gamepad bindings for 1P-4P modes.</summary>
@@ -87,8 +80,6 @@ namespace DriftCircuit
             if (wasEnabled)
                 Enable();
         }
-
-        public void SetTwoPlayer(bool enabled) => SetPlayerCount(enabled ? 2 : 1);
 
         private void RebuildP1Bindings(bool split)
         {

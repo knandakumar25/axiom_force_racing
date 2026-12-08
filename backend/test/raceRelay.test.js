@@ -119,12 +119,16 @@ test('raceRelay admits matching layouts and keeps mismatched guests in their cur
   }
 });
 
-/** Starts a relay on a free port and returns the server and port. */
+/** The HTTP request that turns a bare TCP connection into a relay WebSocket. */
+const UPGRADE_REQUEST = 'GET /ws/race HTTP/1.1\r\nHost: test\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
+  + 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n';
+
+/** Starts a relay on a free port and returns the server, its rooms and the port. */
 async function listen() {
   const server = http.createServer();
-  attachRaceRelay(server);
+  const { rooms } = attachRaceRelay(server);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  return { server, port: server.address().port };
+  return { server, rooms, port: server.address().port };
 }
 
 /**
@@ -156,8 +160,7 @@ function sendRawFrame(port, frame) {
         socket.destroy();
       }
     });
-    socket.write('GET /ws/race HTTP/1.1\r\nHost: test\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
-      + 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n');
+    socket.write(UPGRADE_REQUEST);
   });
 }
 
@@ -212,6 +215,33 @@ test('raceRelay tells the room when a peer leaves and keeps its connection open'
   } finally {
     host.close();
     guest.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+/** A client frame masked with zeros, so the payload reads as written. Payload under 126 bytes. */
+function maskedFrame(opcode, text) {
+  const payload = Buffer.from(text);
+  return Buffer.concat([Buffer.from([0x80 | opcode, 0x80 | payload.length, 0, 0, 0, 0]), payload]);
+}
+
+test('raceRelay ignores messages sent after a close frame', { timeout: 5000 }, async () => {
+  const { server, rooms, port } = await listen();
+  // allowHalfOpen keeps this side open after the relay ends its own, as a hostile client would.
+  const socket = net.connect({ port, host: '127.0.0.1', allowHalfOpen: true });
+  try {
+    socket.on('error', () => {});
+    await new Promise((resolve) => {
+      socket.once('data', resolve);
+      socket.write(UPGRADE_REQUEST);
+    });
+    socket.write(maskedFrame(0x8, ''));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    socket.write(maskedFrame(0x1, '{"type":"create","circuit":"little-tokyo-skyport"}'));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.equal(rooms.size, 0);
+  } finally {
+    socket.destroy();
     await new Promise((resolve) => server.close(resolve));
   }
 });
