@@ -17,3 +17,11 @@ A 3D arcade kart racer in Unity with its own Express API. Read `README.md` and `
 
 - The game is at an early stage: new asset creation needs a further request.
 - Keep its source control and service data separate from the main game.
+
+## Project facts (every agent)
+
+The files in `.kiro/steering/` are plain Markdown and are the single source of project facts for all agents, not only Kiro.
+
+- Read `product.md`, `tech.md` and `structure.md` there before starting work.
+- `.kiro/steering/backend.md` before changing `backend/**/*`, `compose.yaml`
+- `.kiro/steering/unity.md` before changing `DriftCircuit/**/*.cs`, `DriftCircuit/**/*.shader`

@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.*.local)",
+      "Read(**/.env.production)",
+      "Read(**/.env.development)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/*.keystore)",
+      "Read(**/*.jks)",
+      "Read(**/*.p12)",
+      "Read(**/*.pfx)",
+      "Read(**/*.ulf)",
+      "Read(**/*.alf)",
+      "Read(**/*.lic)",
+      "Read(**/services-config.json)",
+      "Read(**/*.dump)",
+      "Read(**/unity-license/**)",
+      "Read(**/backups/**)"
+    ]
+  }
+}
