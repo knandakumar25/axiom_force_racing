@@ -61,14 +61,31 @@ namespace DriftCircuit
                 RefreshStatus();
         }
 
-        /// <summary>Opens the leaderboard dialog and fills it when the reply arrives.</summary>
-        internal async void ShowLeaderboard()
+        /// <summary>Opens the leaderboard dialog on a circuit and fills it when the reply arrives.</summary>
+        internal void ShowLeaderboard(CourseDefinition circuit)
         {
-            int request = hud.OpenLeaderboard();
-            LeaderboardEntry[] entries = await store.FetchLeaderboardAsync();
+            boardCircuit = circuit;
+            FillLeaderboard(hud.OpenLeaderboard(circuit.Name));
+        }
+
+        /// <summary>Moves the open leaderboard to the previous or next circuit.</summary>
+        internal void TurnLeaderboardTrack(int direction)
+        {
+            CourseDefinition[] circuits = CourseDefinition.AllCircuits;
+            int index = System.Array.IndexOf(circuits, boardCircuit);
+            boardCircuit = circuits[(index + direction + circuits.Length) % circuits.Length];
+            FillLeaderboard(hud.ShowBoardTrack(boardCircuit.Name));
+        }
+
+        /// <summary>Fetches the current circuit's times; the HUD drops replies to older requests.</summary>
+        private async void FillLeaderboard(int request)
+        {
+            LeaderboardEntry[] entries = await store.FetchLeaderboardAsync(boardCircuit);
             if (alive() && inMenu())
                 hud.UpdateLeaderboard(request, entries);
         }
+
+        private CourseDefinition boardCircuit;
 
         /// <summary>While a browser sign-in is pending, asks about it every two unscaled seconds.</summary>
         internal void Poll(float unscaledDelta)

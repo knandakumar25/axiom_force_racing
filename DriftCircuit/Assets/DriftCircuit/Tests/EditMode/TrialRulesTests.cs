@@ -11,6 +11,7 @@ public sealed class TrialRulesTests
         new("Finish", new Vector3(0, 0, 20), Vector3.forward, 3)
     };
 
+    /// <summary>Finishers are ordered by their fixed-step times, and equal times share a place.</summary>
     [TestCase(100.00, 100.02, 1, 2)]
     [TestCase(100.02, 100.00, 2, 1)]
     [TestCase(100.00, 100.00, 1, 1)]
@@ -18,11 +19,34 @@ public sealed class TrialRulesTests
     public void QuickRacePlacesUseFixedStepFinishTimes(double playerTime, double? rivalTime,
         int playerPlace, int rivalPlace)
     {
-        var result = new RaceResult(playerTime, rivalTime);
-        Assert.That(result.PlayerPlace, Is.EqualTo(playerPlace));
-        Assert.That(result.RivalPlace, Is.EqualTo(rivalPlace));
-        Assert.That(result.PlayerTime, Is.EqualTo(playerTime));
-        Assert.That(result.RivalTime, Is.EqualTo(rivalTime));
+        RaceResult result = RaceResult.Rank(new[]
+        {
+            new RaceEntry("Player", playerTime, 9, 0f),
+            new RaceEntry("Rival", rivalTime, rivalTime.HasValue ? 9 : 5, 10f)
+        });
+        RaceStanding player = System.Array.Find(result.Standings, s => s.Name == "Player");
+        RaceStanding rival = System.Array.Find(result.Standings, s => s.Name == "Rival");
+        Assert.That(player.Place, Is.EqualTo(playerPlace));
+        Assert.That(rival.Place, Is.EqualTo(rivalPlace));
+        Assert.That(player.Time, Is.EqualTo(playerTime));
+        Assert.That(rival.Time, Is.EqualTo(rivalTime));
+        Assert.That(result.SharedFirst, Is.EqualTo(playerPlace == 1 && rivalPlace == 1));
+    }
+
+    /// <summary>Racers still on the road follow the finishers, by gates passed and then distance.</summary>
+    [Test]
+    public void UnfinishedRacersAreRankedByProgress()
+    {
+        RaceResult result = RaceResult.Rank(new[]
+        {
+            new RaceEntry("Behind", null, 4, 5f),
+            new RaceEntry("Close", null, 7, 2f),
+            new RaceEntry("Far", null, 7, 30f),
+            new RaceEntry("Done", 90d, 9, 0f)
+        });
+        Assert.That(System.Array.ConvertAll(result.Standings, s => s.Name),
+            Is.EqualTo(new[] { "Done", "Close", "Far", "Behind" }));
+        Assert.That(System.Array.ConvertAll(result.Standings, s => s.Place), Is.EqualTo(new[] { 1, 2, 3, 4 }));
     }
 
     [TestCase(0, 47, false, true)]

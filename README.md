@@ -25,7 +25,7 @@ Open `Assets/DriftCircuit/Scenes/TrackSelect.unity` in Unity and enter Play Mode
 
 - **Time Trial** has one driver and saves personal bests. **Quick Race** has player and rival driver selectors. **Local Split** offers two, three, or four local players, each with a driver selector. Quick Race and Local Split fill a 10-racer field with AI.
 - **Settings** holds **Ghost** and **Route Beacon**. When signed in, the game syncs race preferences and personal bests through the racing Express API (`http://127.0.0.1:8001`). Local records are available offline.
-- **Sign In** opens Clerk browser authentication. **Online** hosts a room for the selected circuit or joins a four-character room. Type the code or choose its characters with the controller, then select **Use Code** and **Join Room**. The host starts the room race, then guests select **Enter Online Race**. **Leaderboard** shows ranks, driver names, and scores with Previous and Next controls when entries span multiple pages.
+- **Sign In** opens Clerk browser authentication. **Online** hosts a room for the selected circuit or joins a four-character room. Type the code or choose its characters with the controller, then select **Use Code** and **Join Room**. The host starts the room race, then guests select **Enter Online Race**. **Leaderboard** shows each track's fastest three-lap totals. It opens on the selected circuit; Previous Track and Next Track change circuit, and Previous and Next turn pages. Times come from signed-in players' time trials and the server does not verify them. Leaving an online race from Track Select also leaves the room.
 - Each player's HUD is anchored to their camera viewport. Two players use side-by-side views. Three and four players use a 2×2 grid, with the lower-right quadrant vacant in three-player mode.
 
 The UI uses the Regular and Bold cuts of Chakra Petch by Cadson Demak. The fonts ship with their SIL Open Font License. [Font source](https://github.com/google/fonts/tree/main/ofl/chakrapetch) · [License](DriftCircuit/Assets/DriftCircuit/Resources/Fonts/OFL.txt)
@@ -69,7 +69,7 @@ Results show the total, all three lap splits and any new personal bests. Only a 
 
 The ghost replays the fastest completed run on the chosen circuit. It appears by default when a record exists. Settings remembers the Ghost toggle. Checkpoint deltas compare elapsed time against the same lap and checkpoint in the saved run, even when the ghost is hidden. Negative deltas mean you are ahead.
 
-Quick Race results appear when you finish. An unfinished rival is listed second as **Still racing**, and a same-step finish shares first place. Retry restarts both karts. Ghosts, checkpoint deltas, and personal bests are time-trial features.
+Results appear when every local player has finished and rank all players and AI racers: finishers by time, then the rest by progress as **Still racing**. A same-step finish shares a place. In Local Split a finished kart parks without contact while the others race on, and every player collects items and shows their own shield. An online result lists only the local player. Retry restarts the whole field. Ghosts, checkpoint deltas, and personal bests are time-trial features.
 
 AI racers make physical contact with one another. They slow for traffic ahead and check active karts before recovering to a checkpoint. Player-to-AI contact is handled by the primary rival.
 
@@ -138,7 +138,6 @@ These are known gaps to come back to. None of them blocks a race.
 
 - **Apex Bastion AI recovery.** All nine rivals finish, but recoveries are uneven: one rival needs 7, and the slowest takes 353 s. Find where they leave the road and ease that section or the AI line.
 - **Spire Outer Hull climb.** The new climbing sweep still has a small right-left flick at sketch station 5 (`140, 14, -35` in `SkylineRouteDesigns.CreateSpireHull`). Moving it east (x ≈ 150) should remove it; rerun the driving probes afterwards.
-- **Per-circuit dressing and lighting.** `TrialScenery.Landscape` and `BuildSetPieces` and `TrialEnvironment`'s Viaduct lighting compare against the earlier layout objects. The redesigned layouts therefore get generic landscape dressing, and the redesigned Concrete Wards Viaduct loses its night lighting. Key these checks on the circuit ID instead.
 - **Skyline driving tests.** The Skyline Cup driving, branch and AI checks exist only as `.validation/route-redesign/` probe scripts. Add Play Mode tests like the Stratos Docks driving gate.
 
 ### Run the Unity tests

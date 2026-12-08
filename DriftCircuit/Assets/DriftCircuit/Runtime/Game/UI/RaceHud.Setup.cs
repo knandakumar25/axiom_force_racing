@@ -44,6 +44,7 @@ namespace DriftCircuit
         private CourseDefinition drawnCircuit;
 
         private LeaderboardEntry[] boardEntries = Array.Empty<LeaderboardEntry>();
+        private Text boardTrack;
 
         private int boardPage;
 
@@ -140,23 +141,26 @@ namespace DriftCircuit
             beaconState = ButtonLabel(beacon);
             settingsButtons = new[] { ghost, beacon, closeSettings };
 
-            RectTransform boardCard = Dialog("Leaderboard", backdrop, 648, 572, out boardDialog);
-            TextAt("Rank heading", boardCard, 28, 81, 80, 26, 17, Aqua, bold: true).text = "RANK";
-            TextAt("Driver heading", boardCard, 126, 81, 282, 26, 17, Aqua, bold: true).text = "DRIVER";
-            TextAt("Score heading", boardCard, 440, 81, 180, 26, 17, Aqua, TextAnchor.MiddleRight, true).text = "SCORE";
+            RectTransform boardCard = Dialog("Leaderboard", backdrop, 648, 624, out boardDialog);
+            Button earlierTrack = ButtonAt("Previous Track", boardCard, 28, 76, 156, 40, () => trial.TurnLeaderboardTrack(-1));
+            boardTrack = TextAt("Board track", boardCard, 192, 76, 264, 40, 19, Color.white, TextAnchor.MiddleCenter, true);
+            Button laterTrack = ButtonAt("Next Track", boardCard, 464, 76, 156, 40, () => trial.TurnLeaderboardTrack(1));
+            TextAt("Rank heading", boardCard, 28, 133, 80, 26, 17, Aqua, bold: true).text = "RANK";
+            TextAt("Driver heading", boardCard, 126, 133, 282, 26, 17, Aqua, bold: true).text = "DRIVER";
+            TextAt("Score heading", boardCard, 440, 133, 180, 26, 17, Aqua, TextAnchor.MiddleRight, true).text = "BEST TOTAL";
             for (int i = 0; i < BoardPageSize; i++)
             {
-                int y = 118 + i * 42;
+                int y = 170 + i * 42;
                 Panel("Row background", boardCard, TopLeft, new(28, -y), new(592, 38), i % 2 == 0 ? Surface : Ink);
                 boardRanks[i] = TextAt($"Rank {i + 1}", boardCard, 42, y, 68, 38, 20, Muted);
                 boardNames[i] = TextAt($"Driver {i + 1}", boardCard, 126, y, 304, 38, 20, Color.white);
                 boardScores[i] = TextAt($"Score {i + 1}", boardCard, 440, y, 164, 38, 20, Color.white, TextAnchor.MiddleRight, true);
             }
-            boardStatus = TextAt("Board status", boardCard, 28, 462, 592, 29, 17, Muted);
-            closeBoard = ButtonAt("Close Leaderboard", boardCard, 28, 503, 208, 44, () => CloseSetupDialog());
-            boardPrevious = ButtonAt("Previous", boardCard, 336, 503, 132, 44, () => TurnBoardPage(-1));
-            boardNext = ButtonAt("Next", boardCard, 484, 503, 136, 44, () => TurnBoardPage(1));
-            boardButtons = new[] { closeBoard, boardPrevious, boardNext };
+            boardStatus = TextAt("Board status", boardCard, 28, 514, 592, 29, 17, Muted);
+            closeBoard = ButtonAt("Close Leaderboard", boardCard, 28, 555, 208, 44, () => CloseSetupDialog());
+            boardPrevious = ButtonAt("Previous", boardCard, 336, 555, 132, 44, () => TurnBoardPage(-1));
+            boardNext = ButtonAt("Next", boardCard, 484, 555, 136, 44, () => TurnBoardPage(1));
+            boardButtons = new[] { closeBoard, boardPrevious, boardNext, earlierTrack, laterTrack };
 
             RectTransform onlineCard = Dialog("Online", backdrop, 620, 328, out onlineDialog);
             onlineStatus = TextAt("Online status", onlineCard, 28, 83, 564, 32, 20, Gold);

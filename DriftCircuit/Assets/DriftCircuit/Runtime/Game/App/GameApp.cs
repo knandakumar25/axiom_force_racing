@@ -66,6 +66,10 @@ namespace DriftCircuit
         /// <summary>Test seam: advances the race by exactly one fixed step; the caller simulates physics.</summary>
         internal void StepRace() => FixedUpdate();
 
+        /// <summary>Test seam: applies relay state to the other players' karts for one frame.</summary>
+        internal void ApplyRemotes(IReadOnlyDictionary<int, RemotePeerState> peers, float delta) =>
+            session?.ApplyRemotes(peers, delta);
+
         /// <summary>Test seam: player one's latched item press.</summary>
         internal bool ItemRequested
         {
@@ -116,6 +120,8 @@ namespace DriftCircuit
         /// <summary>Releases the current race before showing the menu.</summary>
         private void OpenTrackSelect()
         {
+            if (session?.Mode == RaceMode.Online)
+                online.LeaveRoom();
             session?.End();
             session = null;
             online.CancelPendingStart();
@@ -163,7 +169,8 @@ namespace DriftCircuit
         internal void JoinOnlineRoom(string code) => online.Join(code, P1Driver);
         internal void StartOnlineRace() => online.StartRace();
         internal void ToggleAuth() => account.ToggleAuth();
-        internal void ShowLeaderboard() => account.ShowLeaderboard();
+        internal void ShowLeaderboard() => account.ShowLeaderboard(setup.SelectedCircuit);
+        internal void TurnLeaderboardTrack(int direction) => account.TurnLeaderboardTrack(direction);
 
         /// <summary>Menu action: toggles the ghost and uploads both preferences.</summary>
         internal void ToggleGhost()
@@ -207,17 +214,17 @@ namespace DriftCircuit
         {
             online.Pump(session == null);
             if (session?.Mode == RaceMode.Online)
-                session.ApplyRemotes(online.Remotes);
+                session.ApplyRemotes(online.Remotes, Time.deltaTime);
             online.CaptureRoomCode(hud.EditingRoomCode, input.DeleteCharacter.WasPressedThisFrame());
 
             // Latch an edge for exactly one racing physics step. Menu/countdown edges are discarded.
             session?.LatchItems();
 
-            if (session == null || Rules.Phase == TrialPhase.Paused || Rules.Phase == TrialPhase.Finished)
+            if (session == null || session.Phase == TrialPhase.Paused || session.Phase == TrialPhase.Finished)
                 UpdateMenuInput();
             else if (input.Pause.WasPressedThisFrame())
                 TogglePause();
-            else if (Rules.Phase == TrialPhase.Racing)
+            else if (session.Phase == TrialPhase.Racing)
                 session.LatchResets();
 
             // A menu button above may have started or ended the race.
@@ -226,7 +233,7 @@ namespace DriftCircuit
                 account.Poll(Time.unscaledDeltaTime);
                 return;
             }
-            if (Rules.Phase == TrialPhase.Racing)
+            if (session.Phase == TrialPhase.Racing)
             {
                 session.AdvanceGoBanner(Time.deltaTime);
                 if (session.Mode == RaceMode.Online)
@@ -238,10 +245,10 @@ namespace DriftCircuit
         /// <summary>Keyboard and gamepad navigation for the menu, pause and results screens.</summary>
         private void UpdateMenuInput()
         {
-            if (Rules?.Phase == TrialPhase.Paused)
+            if (session?.Phase == TrialPhase.Paused)
                 session.CancelReleasedDrifts();
             bool cancel = input.Cancel.WasPressedThisFrame();
-            if (Rules?.Phase == TrialPhase.Paused && (cancel || input.Pause.WasPressedThisFrame()))
+            if (session?.Phase == TrialPhase.Paused && (cancel || input.Pause.WasPressedThisFrame()))
                 TogglePause();
             else if (session == null && cancel && hud.CloseSetupDialog())
                 online.CancelPendingStart();

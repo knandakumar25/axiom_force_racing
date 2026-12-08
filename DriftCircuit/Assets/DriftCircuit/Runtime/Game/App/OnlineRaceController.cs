@@ -39,6 +39,13 @@ namespace DriftCircuit
         internal async void Join(string code, DriverProfile driver) =>
             await client.JoinRoomAsync(code, driver.Id, DisplayName(driver));
 
+        /// <summary>Tells the relay this player has left, so others stop seeing the kart.</summary>
+        internal void LeaveRoom()
+        {
+            startPending = false;
+            _ = client.LeaveRoomAsync();
+        }
+
         /// <summary>The dialog's start button: enters a running race or asks the relay to start one.</summary>
         internal async void StartRace()
         {

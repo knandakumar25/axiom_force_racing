@@ -26,7 +26,7 @@ namespace DriftCircuit
                 SlotSummary slot = await EnsureSlotAsync(account);
                 if (slot == null)
                     return false;
-                string key = FormattableString.Invariant($"trial_{circuit.Id.Replace('-', '_')}_r{circuit.Revision}");
+                string key = TrialKey(circuit);
                 string token = Guid.NewGuid().ToString("D");
                 string json = SerializeUpload(record);
                 if (Encoding.UTF8.GetByteCount(json) > MaxDocumentBytes)
@@ -101,12 +101,16 @@ namespace DriftCircuit
             }
         }
 
-        /// <summary>Reads the public leaderboard for display.</summary>
-        public async Task<LeaderboardEntry[]> FetchLeaderboardAsync()
+        /// <summary>The account document key of a circuit layout, which also names its leaderboard.</summary>
+        internal static string TrialKey(CourseDefinition circuit) =>
+            FormattableString.Invariant($"trial_{circuit.Id.Replace('-', '_')}_r{circuit.Revision}");
+
+        /// <summary>Reads the public leaderboard of one circuit layout for display.</summary>
+        public async Task<LeaderboardEntry[]> FetchLeaderboardAsync(CourseDefinition circuit)
         {
             try
             {
-                using HttpResponseMessage res = await http.GetAsync($"{baseUrl}/api/game/leaderboard/");
+                using HttpResponseMessage res = await http.GetAsync($"{baseUrl}/api/game/leaderboard/?trial={TrialKey(circuit)}");
                 if (!res.IsSuccessStatusCode)
                     return null;
                 string json = await res.Content.ReadAsStringAsync();

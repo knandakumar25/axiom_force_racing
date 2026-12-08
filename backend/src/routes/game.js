@@ -7,6 +7,7 @@
  * - `POST /slots/:id/commit/`: the one all-or-nothing write (documents, slot changes, receipt)
  * - `GET /account-docs/`, `PUT /account-docs/:key/` (settings and operative progression)
  * - `GET /leaderboard/`: public; usernames and best scores only
+ * - `GET /leaderboard/?trial=<key>`: public; usernames and fastest three-lap times for one circuit layout
  *
  * Rate limits: `gameWritesPerUserPerMinute` on writes per user, and `leaderboardPerIpPerMinute`
  * on the public leaderboard per client IP.
@@ -20,6 +21,7 @@ import {
 } from '../lib/gameSaves.js';
 import { byIp, rateLimit } from '../lib/throttle.js';
 import { route } from './methods.js';
+import { trialLeaderboard } from '../lib/racing/trialRecords.js';
 
 /**
  * Build the router.
@@ -67,7 +69,11 @@ export function gameRoutes(deps) {
   });
 
   route(router, '/leaderboard/', {
-    get: [board, async (req, res) => { res.set('Cache-Control', 'no-store').json(await leaderboard(pool)); }],
+    get: [board, async (req, res) => {
+      const { trial } = req.query;
+      const rows = trial === undefined ? await leaderboard(pool) : await trialLeaderboard(pool, trial);
+      res.set('Cache-Control', 'no-store').json(rows);
+    }],
   });
 
   return router;

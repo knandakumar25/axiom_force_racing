@@ -60,7 +60,7 @@ namespace DriftCircuit
             light.color = Rgb(look.Sun);
             light.intensity = look.Intensity;
             light.shadows = LightShadows.Soft;
-            light.shadowStrength = circuit == CourseDefinition.Viaduct ? 0.35f : 0.78f;
+            light.shadowStrength = circuit.Id == CourseDefinition.Viaduct.Id ? 0.35f : 0.78f;
 
             Material sky = Resources.Load<Shader>("CircuitSky") is Shader shader ? new Material(shader) : null;
             if (sky)
@@ -71,7 +71,7 @@ namespace DriftCircuit
                 sky.SetColor("_SunColor", Rgb(look.Sun));
                 Vector3 direction = -sun.transform.forward;
                 sky.SetVector("_SunDirection", direction);
-                sky.SetFloat("_SunStrength", circuit == CourseDefinition.Viaduct ? 0f : 1f);
+                sky.SetFloat("_SunStrength", circuit.Id == CourseDefinition.Viaduct.Id ? 0f : 1f);
                 RenderSettings.skybox = sky;
             }
             RenderSettings.sun = light;

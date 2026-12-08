@@ -322,7 +322,7 @@ namespace DriftCircuit
         {
             if (rival.HeldItem != RaceItem.FluxRibbon || brake || yielding || !rival.Grounded || rival.ForwardSpeed <= 4f ||
                 !player.Grounded || player.ForwardSpeed <= 0 || player.ShieldActive || player.DisruptionImmune ||
-                !TryPlacement(rival, out Vector3 center, out Vector3 forward)) return false;
+                !TryPlacement(rival, activeCircuit, out Vector3 center, out Vector3 forward)) return false;
             foreach (Ribbon patch in ribbons) if (Live(patch) && patch.Owner == rival) return false;
             float behind = Vector3.Dot(rival.Body.position - player.Body.position, forward);
             return behind >= 8f && behind <= 30f &&

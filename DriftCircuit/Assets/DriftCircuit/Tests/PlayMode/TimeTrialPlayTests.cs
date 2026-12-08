@@ -943,9 +943,11 @@ public sealed class TimeTrialPlayTests
             yield return new WaitForFixedUpdate();
         }
         yield return null;
-        Assert.That(trial.RaceResult.Value.PlayerPlace, Is.EqualTo(2));
-        Assert.That(trial.RaceResult.Value.RivalTime, Is.EqualTo(rivalTime));
-        Assert.That(Label("Details").text, Does.StartWith("1    Rival").And.Contain("2    Player"));
+        // Other computer racers may also have finished, so only the order of these two is fixed.
+        Assert.That(Standing("Rival").Time, Is.EqualTo(rivalTime));
+        Assert.That(Standing("Rival").Place, Is.LessThan(Standing("Player").Place));
+        Assert.That(Label("Details").text + "\n" + Label("Lap times").text,
+            Does.Contain($"{Standing("Rival").Place}    Rival ").And.Contain($"{Standing("Player").Place}    Player"));
         yield return PressPad(GamepadButton.South);
         Assert.That(trial.RaceResult, Is.Null);
         Assert.That(trial.Rules.Phase, Is.EqualTo(TrialPhase.Countdown));
@@ -990,18 +992,9 @@ public sealed class TimeTrialPlayTests
         Assert.That(trial.PlayerKart.ItemsUsedMask & 62, Is.EqualTo(62), "The gamepad race must activate all five item types.");
         Assert.That(yardLaps & 0b011, Is.EqualTo(0b011));
         bool rivalFinished = rival.Rules.Phase == TrialPhase.Finished;
-        Assert.That(trial.RaceResult.Value.PlayerPlace, Is.EqualTo(rivalFinished ? 2 : 1));
-        Assert.That(trial.RaceResult.Value.RivalPlace, Is.EqualTo(rivalFinished ? 1 : 2));
-        if (rivalFinished)
-        {
-            Assert.That(trial.RaceResult.Value.RivalTime, Is.EqualTo(rival.Rules.Elapsed));
-            Assert.That(Label("Details").text, Does.StartWith("1    Rival").And.Contain("2    Player"));
-        }
-        else
-        {
-            Assert.That(trial.RaceResult.Value.RivalTime, Is.Null);
-            Assert.That(Label("Details").text, Does.StartWith("1    Player").And.Contain("Still racing"));
-        }
+        Assert.That(trial.RaceResult.Value.Standings.Length, Is.EqualTo(10));
+        Assert.That(Standing("Rival").Place < Standing("Player").Place, Is.EqualTo(rivalFinished));
+        Assert.That(Standing("Rival").Time, Is.EqualTo(rivalFinished ? rival.Rules.Elapsed : (double?)null));
         Assert.That(Label("Checkpoint delta").text, Is.Empty);
         Assert.That(trial.transform.Find("Stratos Docks/Personal best ghost"), Is.Null);
         Assert.That(PlayerPrefs.GetInt(GameApp.GhostPreference), Is.EqualTo(1));
@@ -1249,7 +1242,7 @@ public sealed class TimeTrialPlayTests
     public IEnumerator SkylineCupTracksAndBrowserSignInUi()
     {
         var api = new InMemoryRacingSaveStore();
-        api.SeedLeaderboard("SkylineChamp", 75000);
+        api.SeedLeaderboard(CourseDefinition.RedesignedTokyo, "SkylineChamp", 75);
         GameApp.SaveStoreOverride = api;
 
         var mouse = InputSystem.AddDevice<Mouse>();
@@ -1270,7 +1263,13 @@ public sealed class TimeTrialPlayTests
             yield return ClickMenuButton(mouse, Label("Label", "Leaderboard"));
             Assert.That(Label("Driver 1").text, Is.EqualTo("SkylineChamp"));
             Assert.That(Label("Rank 1").text, Is.EqualTo("1"));
-            Assert.That(Label("Score 1").text, Is.EqualTo((75000).ToString("N0")));
+            Assert.That(Label("Score 1").text, Is.EqualTo("01:15.000"));
+            Assert.That(Label("Board track").text, Is.EqualTo(CourseDefinition.RedesignedTokyo.Name));
+            yield return ClickMenuButton(mouse, Label("Label", "Next Track"));
+            Assert.That(Label("Board track").text, Is.EqualTo(CourseDefinition.AllCircuits[1].Name));
+            Assert.That(Label("Board status").text, Is.EqualTo("No leaderboard entries"));
+            yield return ClickMenuButton(mouse, Label("Label", "Previous Track"));
+            Assert.That(Label("Driver 1").text, Is.EqualTo("SkylineChamp"));
         }
         finally
         {
@@ -1471,10 +1470,10 @@ public sealed class TimeTrialPlayTests
             yield return new WaitForFixedUpdate();
         }
         yield return null;
-        Assert.That(trial.RaceResult.Value.PlayerPlace, Is.EqualTo(1));
-        Assert.That(trial.RaceResult.Value.RivalPlace, Is.EqualTo(1));
-        Assert.That(trial.RaceResult.Value.RivalTime, Is.EqualTo(trial.RaceResult.Value.PlayerTime));
-        Assert.That(Label("Details").text, Does.Contain("Shared first"));
+        Assert.That(Standing("Player").Place, Is.EqualTo(1));
+        Assert.That(Standing("Rival").Place, Is.EqualTo(1));
+        Assert.That(Standing("Rival").Time, Is.EqualTo(Standing("Player").Time));
+        Assert.That(Label("Record status").text, Is.EqualTo("Shared first"));
     }
 
     [UnityTest, Timeout(180000)]
@@ -1693,6 +1692,10 @@ public sealed class TimeTrialPlayTests
     }
 
     /// <summary>Stages progress without issuing unsupported velocity writes after a racer has finished.</summary>
+    /// <summary>The named racer's row in the current result.</summary>
+    private RaceStanding Standing(string name) =>
+        System.Array.Find(trial.RaceResult.Value.Standings, standing => standing.Name == name);
+
     private static void StageGate(Rigidbody body, TrialRules rules, Checkpoint gate, float lane)
     {
         Vector3 center = gate.Center + Vector3.up * 0.58f + Vector3.Cross(Vector3.up, gate.Forward) * lane;
@@ -1785,7 +1788,7 @@ public sealed class TimeTrialPlayTests
         yield return PressPad(GamepadButton.East);
         Assert.That(FocusedName, Is.EqualTo("Leaderboard"));
         yield return Activate("Leaderboard");
-        handler.Complete(0, "[{\"rank\":1,\"username\":\"Stale\",\"score\":500}]");
+        handler.Complete(0, "[{\"rank\":1,\"username\":\"Stale\",\"time\":500}]");
         yield return null;
         yield return null;
         Assert.That(Label("Board status").text, Is.EqualTo("Loading leaderboard…"));

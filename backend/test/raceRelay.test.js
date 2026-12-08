@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import net from 'node:net';
 import { attachRaceRelay } from '../src/lib/racing/raceRelay.js';
 
 function nextMessage(ws) {
@@ -111,6 +112,103 @@ test('raceRelay admits matching layouts and keeps mismatched guests in their cur
     assert.equal(valid.revision, 2);
     assert.equal(valid.peers.length, 2);
     assert.equal((await broadcast).type, 'peer_joined');
+  } finally {
+    host.close();
+    guest.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+/** Starts a relay on a free port and returns the server and port. */
+async function listen() {
+  const server = http.createServer();
+  attachRaceRelay(server);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return { server, port: server.address().port };
+}
+
+/**
+ * Opens a bare TCP connection, upgrades it, sends one hand-built frame and returns the first frame
+ * the relay answers with. The built-in WebSocket client always masks, so it cannot do this.
+ */
+function sendRawFrame(port, frame) {
+  return new Promise((resolve, reject) => {
+    const socket = net.connect(port, '127.0.0.1');
+    let received = Buffer.alloc(0);
+    let upgraded = false;
+    socket.on('error', reject);
+    // An open socket would keep server.close waiting, so give up on a silent relay.
+    socket.setTimeout(2000, () => {
+      socket.destroy();
+      reject(new Error('the relay did not answer'));
+    });
+    socket.on('data', (chunk) => {
+      received = Buffer.concat([received, chunk]);
+      if (!upgraded) {
+        const end = received.indexOf('\r\n\r\n');
+        if (end < 0) return;
+        upgraded = true;
+        received = received.subarray(end + 4);
+        socket.write(frame);
+      }
+      if (received.length >= 2) {
+        resolve(Buffer.from(received));
+        socket.destroy();
+      }
+    });
+    socket.write('GET /ws/race HTTP/1.1\r\nHost: test\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
+      + 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n');
+  });
+}
+
+/** A close frame (opcode 8) carrying the given status code. */
+function assertClosedWith(answer, code) {
+  assert.equal(answer[0] & 0x0f, 0x8);
+  assert.equal(answer.readUInt16BE(2), code);
+}
+
+test('raceRelay closes a client that sends an unmasked frame', { timeout: 5000 }, async () => {
+  const { server, port } = await listen();
+  try {
+    const text = Buffer.from('{"type":"create"}');
+    const answer = await sendRawFrame(port, Buffer.concat([Buffer.from([0x81, text.length]), text]));
+    assertClosedWith(answer, 1002);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('raceRelay closes a client that announces an oversized message, before it arrives', { timeout: 5000 }, async () => {
+  const { server, port } = await listen();
+  try {
+    // Header only: a masked text frame claiming one gigabyte.
+    const header = Buffer.alloc(14);
+    header[0] = 0x81;
+    header[1] = 0x80 | 127;
+    header.writeBigUInt64BE(1n << 30n, 2);
+    assertClosedWith(await sendRawFrame(port, header), 1009);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('raceRelay tells the room when a peer leaves and keeps its connection open', { timeout: 5000 }, async () => {
+  const { server, port } = await listen();
+  const url = `ws://127.0.0.1:${port}/ws/race`;
+  const host = await openSocket(url);
+  const guest = await openSocket(url);
+  try {
+    const created = nextMessage(host);
+    host.send(JSON.stringify({ type: 'create', circuit: 'little-tokyo-skyport' }));
+    const { code } = await created;
+    const peerJoined = nextMessage(host);
+    guest.send(JSON.stringify({ type: 'join', code }));
+    const { peer } = await peerJoined;
+
+    const left = nextMessage(host);
+    guest.send(JSON.stringify({ type: 'leave' }));
+    assert.deepEqual(await left, { type: 'peer_left', peerId: peer.id });
+    assert.equal(guest.readyState, WebSocket.OPEN);
   } finally {
     host.close();
     guest.close();

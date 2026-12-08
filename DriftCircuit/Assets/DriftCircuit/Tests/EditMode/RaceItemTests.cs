@@ -476,8 +476,10 @@ public sealed class RaceItemTests
         Assert.That(store.SyncSettingsAsync(true, true).Result, Is.True);
         Assert.That(store.LastGhostSetting && store.LastBeaconSetting, Is.True);
 
-        store.SeedLeaderboard("CyberDriver", 86860);
-        Assert.That(store.FetchLeaderboardAsync().Result[0].username, Is.EqualTo("CyberDriver"));
+        store.SeedLeaderboard(CourseDefinition.Tokyo, "CyberDriver", 86.86);
+        Assert.That(store.FetchLeaderboardAsync(CourseDefinition.Tokyo).Result[0].username, Is.EqualTo("CyberDriver"));
+        Assert.That(store.FetchLeaderboardAsync(CourseDefinition.Viaduct).Result, Is.Empty, "Each track has its own board.");
+        Assert.That(HttpRacingSaveStore.TrialKey(CourseDefinition.RedesignedDocks), Is.EqualTo("trial_stratos_docks_r2"));
 
         Assert.That(store.StartBrowserSignInAsync().Result, Does.Contain("game-auth"));
         Assert.That(store.SignInPending, Is.True);

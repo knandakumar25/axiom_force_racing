@@ -45,8 +45,8 @@ namespace DriftCircuit
     internal static class CityRouteDesigns
     {
         /// <summary>Builds the market, elevated transit bridge, and terminal service routes.</summary>
-        internal static CourseDefinition CreateTokyo(CourseDefinition previous) => Create(
-            previous, "Market, transit bridge and baggage tunnel", "Apron service road",
+        internal static CourseDefinition CreateTokyo(CircuitIdentity identity) => Create(
+            identity, "Market, transit bridge and baggage tunnel", "Apron service road",
             new Vector3[]
             {
                 new(0, 0, -178), new(90, 0, -178), new(131, 0, -151),
@@ -81,8 +81,8 @@ namespace DriftCircuit
             new (int, float)[] { (0, 0.37f), (9, 0.42f), (23, 0.58f) });
 
         /// <summary>Builds the stacked viaduct, floodway, and covered alternate.</summary>
-        internal static CourseDefinition CreateViaduct(CourseDefinition previous) => Create(
-            previous, "Upper viaduct and floodway", "Covered service tunnel",
+        internal static CourseDefinition CreateViaduct(CircuitIdentity identity) => Create(
+            identity, "Upper viaduct and floodway", "Covered service tunnel",
             new Vector3[]
             {
                 new(0, 0, -175), new(112, 0, -175), new(151, 0, -146),
@@ -116,8 +116,8 @@ namespace DriftCircuit
             new (int, float)[] { (0, 0.36f), (6, 0.31f), (25, 0.68f) }, waterHeight: 0);
 
         /// <summary>Builds the trestle and cutting, placing the timed gate on the branch.</summary>
-        internal static CourseDefinition CreateRustrail(CourseDefinition previous) => Create(
-            previous, "Hillside switchbacks and rail cutting", "Timed rail crossing",
+        internal static CourseDefinition CreateRustrail(CircuitIdentity identity) => Create(
+            identity, "Hillside switchbacks and rail cutting", "Timed rail crossing",
             new Vector3[]
             {
                 new(0, 0, -185), new(98, 0, -185), new(137, 0, -149),
@@ -149,7 +149,7 @@ namespace DriftCircuit
             System.Array.Empty<(int, float)>(), crossing: true);
 
         /// <summary>Scales the sketch to race distance, then derives triggers from the same road stations.</summary>
-        internal static CourseDefinition Create(CourseDefinition previous, string mainName, string alternateName,
+        internal static CourseDefinition Create(CircuitIdentity identity, string mainName, string alternateName,
             Vector3[] sketch, int fork, int rejoin, Vector3[] spur, (string Name, int Segment, float Along)[] gates,
             RouteSection[] sections, (int Segment, float Along)[] itemZones, float? waterHeight = null,
             bool crossing = false, float targetDistance = 1335f)
@@ -158,18 +158,18 @@ namespace DriftCircuit
             for (int i = 0; i < sketch.Length; i++)
                 length += Vector3.Distance(sketch[i], sketch[(i + 1) % sketch.Length]);
             float scale = targetDistance / length;
-            float rise = previous == CourseDefinition.SpireHull ? 0.9f : 1f;
+            float rise = identity == CircuitIdentity.SpireHull ? 0.9f : 1f;
 
             // Horizontal scaling sets the race distance. Spire's gentler rise leaves clearance at its crossing.
             Station OnRoad(Vector3 point, float width) => new(new Vector3(point.x * scale, point.y * rise, point.z * scale), width);
             var main = System.Array.ConvertAll(sketch, point => OnRoad(point, 8f));
-            if (previous == CourseDefinition.Foundry)
+            if (identity == CircuitIdentity.Foundry)
                 for (int i = 6; i <= 9; i++)
                     main[i] = new Station(main[i].Center, 9.5f);
-            if (previous == CourseDefinition.SpireHull)
+            if (identity == CircuitIdentity.SpireHull)
                 for (int i = 1; i <= 5; i++)
                     main[i] = new Station(main[i].Center, 9.5f);
-            if (previous.Id == "cyber-grave-circuit")
+            if (identity == CircuitIdentity.CyberGrave)
             {
                 for (int i = 2; i <= 6; i++)
                     main[i] = new Station(main[i].Center, 9.5f);
@@ -199,7 +199,7 @@ namespace DriftCircuit
                 ? (branch[1].Center + branch[2].Center) * 0.5f - (RailBarrier.Center - Vector3.up * 0.65f)
                 : null;
             var design = new RouteDesign(sections, pickups, waterHeight, crossingShift);
-            return previous.Redesign(main, branch.ToArray(), orderedGates.ToArray(), mainName, alternateName, design);
+            return CourseDefinition.Designed(identity, main, branch.ToArray(), orderedGates.ToArray(), mainName, alternateName, design);
         }
     }
 }

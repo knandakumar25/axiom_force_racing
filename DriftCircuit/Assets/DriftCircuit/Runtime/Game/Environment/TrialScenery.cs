@@ -104,7 +104,7 @@ namespace DriftCircuit
         /// <summary>Returns the additional render-only scenery for a circuit.</summary>
         public static Placement[] Dressing(CourseDefinition circuit)
         {
-            if (circuit == CourseDefinition.Docks)
+            if (circuit.Id == CourseDefinition.Docks.Id)
                 return new Placement[]
                 {
                     new("pallet", 59, -45, 6, 1.4f, 5, 15),
@@ -116,7 +116,7 @@ namespace DriftCircuit
                     new("freight", -76, -20, 4.4f, 4f, 9),
                     new("pallet", -76, -4, 3.1f, 1f, 3.8f)
                 };
-            if (circuit == CourseDefinition.Rustrail)
+            if (circuit.Id == CourseDefinition.Rustrail.Id)
                 return new Placement[]
                 {
                     new("pipe", 22, -55, 14, 9, 6, 90),
@@ -127,7 +127,7 @@ namespace DriftCircuit
                     new("freight", -103, -28, 5, 6, 12),
                     new("vent", -25, -11, 9, 7, 14)
                 };
-            if (circuit == CourseDefinition.Foundry)
+            if (circuit.Id == CourseDefinition.Foundry.Id)
                 return new Placement[]
                 {
                     new("foundry-wall", 22, -51, 15, 13, 5),
@@ -138,7 +138,7 @@ namespace DriftCircuit
                     new("vent", -101, 0, 5, 7, 10),
                     new("pipe", -102, -28, 5, 5, 12, 90)
                 };
-            if (circuit == CourseDefinition.CyberGrave)
+            if (circuit.Id == CourseDefinition.CyberGrave.Id)
                 return new Placement[]
                 {
                     new("salvage", 20, -48, 13, 7, 5, 15),
@@ -149,7 +149,7 @@ namespace DriftCircuit
                     new("scrap-bin", -87, -2, 6, 7, 11),
                     new("salvage", -87, -23, 5, 6, 9, 90)
                 };
-            if (circuit == CourseDefinition.SpireHull)
+            if (circuit.Id == CourseDefinition.SpireHull.Id)
                 return new Placement[]
                 {
                     new("spire", 19, -42, 8, 24, 8),
@@ -160,7 +160,7 @@ namespace DriftCircuit
                     new("spire", -34, -4, 9, 20, 10),
                     new("spire", -101, -12, 7, 18, 8)
                 };
-            if (circuit == CourseDefinition.ApexDescent)
+            if (circuit.Id == CourseDefinition.ApexDescent.Id)
                 return new Placement[]
                 {
                     new("keep", 20, -45, 10, 19, 9),
@@ -177,25 +177,25 @@ namespace DriftCircuit
         /// <summary>Places the planting bands and distant silhouettes that identify each circuit.</summary>
         internal static IEnumerable<Placement> Landscape(CourseDefinition circuit)
         {
-            bool upland = circuit == CourseDefinition.ApexDescent;
-            bool city = circuit == CourseDefinition.Tokyo || circuit == CourseDefinition.Viaduct ||
-                circuit == CourseDefinition.SpireHull;
-            bool industrial = circuit == CourseDefinition.Foundry || circuit == CourseDefinition.Rustrail ||
-                circuit == CourseDefinition.CyberGrave;
+            bool upland = circuit.Id == CourseDefinition.ApexDescent.Id;
+            bool city = circuit.Id == CourseDefinition.Tokyo.Id || circuit.Id == CourseDefinition.Viaduct.Id ||
+                circuit.Id == CourseDefinition.SpireHull.Id;
+            bool industrial = circuit.Id == CourseDefinition.Foundry.Id || circuit.Id == CourseDefinition.Rustrail.Id ||
+                circuit.Id == CourseDefinition.CyberGrave.Id;
             if (city)
             {
                 for (int i = 0; i < 9; i++)
                 {
-                    yield return new("street-tree", -48 + i * 12, circuit == CourseDefinition.Tokyo ? 30 : 40,
+                    yield return new("street-tree", -48 + i * 12, circuit.Id == CourseDefinition.Tokyo.Id ? 30 : 40,
                         3.5f, 4.2f + i % 3, 3.5f, i * 21);
-                    yield return new("sidewalk", -48 + i * 12, circuit == CourseDefinition.Tokyo ? 35 : 44, 11.8f, 0.25f, 3);
-                    yield return new("gutter", -48 + i * 12, circuit == CourseDefinition.Tokyo ? 37 : 46, 11.8f, 0.22f, 0.65f);
+                    yield return new("sidewalk", -48 + i * 12, circuit.Id == CourseDefinition.Tokyo.Id ? 35 : 44, 11.8f, 0.25f, 3);
+                    yield return new("gutter", -48 + i * 12, circuit.Id == CourseDefinition.Tokyo.Id ? 37 : 46, 11.8f, 0.22f, 0.65f);
                     yield return new("office", -125 + i * 29, 135 + i % 3 * 12, 19, 19 + i % 4 * 9, 18, i % 2 * 11);
                 }
             }
             if (industrial)
                 for (int i = 0; i < 8; i++)
-                    yield return new(circuit == CourseDefinition.CyberGrave ? "salvage" : "foundry-wall",
+                    yield return new(circuit.Id == CourseDefinition.CyberGrave.Id ? "salvage" : "foundry-wall",
                         -120 + 34 * i, -108 - 13 * (i % 2), 24, 13 + 5 * (i % 3), 8, i % 3 * 13);
             if (upland)
             {
@@ -209,7 +209,7 @@ namespace DriftCircuit
                     yield return new("upland-tree", -32 + i * 11, 26 + i % 2 * 5, 4.5f, 7.5f, 4.5f, i * 16);
                 }
             }
-            if (circuit == CourseDefinition.Docks)
+            if (circuit.Id == CourseDefinition.Docks.Id)
             {
                 for (int i = 0; i < 5; i++)
                     yield return new("road-patch", 17 + i * 12, 21, 8.5f, 0.12f, 5, i * 10);
@@ -223,13 +223,13 @@ namespace DriftCircuit
                 float x = Mathf.Cos(angle) * radius, z = Mathf.Sin(angle) * radius;
                 float size = 1 + (float)random.NextDouble() * 2f;
                 // The market stalls and their awnings occupy this strip beside the road.
-                if (circuit == CourseDefinition.Tokyo && x is > 42 and < 52 && z is > -33 and < 14)
+                if (circuit.Id == CourseDefinition.Tokyo.Id && x is > 42 and < 52 && z is > -33 and < 14)
                     continue;
                 string key = (i % 4) switch
                 {
                     0 => upland ? "upland-tree" : city ? "street-tree" : "scrub",
                     1 => "grass",
-                    2 => circuit == CourseDefinition.CyberGrave || upland ? "rock" : "scrub",
+                    2 => circuit.Id == CourseDefinition.CyberGrave.Id || upland ? "rock" : "scrub",
                     _ => "scrub"
                 };
                 yield return new(key, x, z, size, key is "upland-tree" or "street-tree" ? size * 2.6f : size * 0.65f,

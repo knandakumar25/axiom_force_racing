@@ -42,6 +42,30 @@ export function mergeTrialRecord(current, incoming) {
 }
 
 /**
+ * The public board of one circuit layout: each active account's fastest three-lap total, fastest
+ * first. Times are reported by the game and are not verified. Only usernames and times are returned.
+ * @param {import('pg').Pool} pool
+ * @param {unknown} key a trial document key from the query string
+ * @param {number} [limit]
+ * @throws {HttpError} 400 when `key` is not one trial document key
+ */
+export async function trialLeaderboard(pool, key, limit = 50) {
+  if (typeof key !== 'string' || !TRIAL_DOC_KEY.test(key)) {
+    throw new HttpError(400, { detail: 'Name one circuit layout, such as trial_stratos_docks_r2.' });
+  }
+  const rows = await pool.query(
+    `SELECT u.username, min((d.value->>'BestTotal')::double precision) AS best
+       FROM game_slot_doc d
+       JOIN game_slot s ON s.id = d.slot_id
+       JOIN accounts_user u ON u.id = s.user_id
+      WHERE d.doc_key = $1 AND s.character = $2 AND u.is_active
+      GROUP BY u.id, u.username
+      ORDER BY best, u.username
+      LIMIT $3`, [key, RACING_SLOT, limit]);
+  return rows.rows.map((r, i) => ({ rank: i + 1, username: r.username, time: r.best }));
+}
+
+/**
  * Find the account's Drift Circuit slot row, creating it on first use. Must run inside a
  * transaction: it locks the account row so two first uploads cannot create two slots.
  * @param {import('pg').PoolClient} client

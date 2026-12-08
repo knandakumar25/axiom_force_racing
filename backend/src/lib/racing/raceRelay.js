@@ -34,10 +34,21 @@ export function attachRaceRelay(server, { path = '/ws/race' } = {}) {
       },
     };
     let buffer = Buffer.alloc(0);
+    let refused = false;
 
     socket.on('data', (chunk) => {
+      if (refused) return;
       buffer = Buffer.concat([buffer, chunk]);
       for (let frame = readFrame(buffer); frame; frame = readFrame(buffer)) {
+        if (frame.error) {
+          refused = true;
+          buffer = Buffer.alloc(0);
+          relay.leave(peer);
+          const status = Buffer.alloc(2);
+          status.writeUInt16BE(frame.error);
+          socket.end(encodeFrame(Opcode.CLOSE, status), () => socket.destroy());
+          return;
+        }
         buffer = frame.rest;
         if (frame.opcode === Opcode.CLOSE) {
           relay.leave(peer);

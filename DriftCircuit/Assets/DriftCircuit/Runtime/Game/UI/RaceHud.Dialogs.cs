@@ -20,12 +20,21 @@ namespace DriftCircuit
 
         private void OpenSettings() => OpenDialog(settingsDialog, settingsButtons, settings);
 
-        public int OpenLeaderboard()
+        /// <summary>Opens the dialog on a circuit and returns the id its reply must carry.</summary>
+        public int OpenLeaderboard(string circuitName)
         {
+            int request = ShowBoardTrack(circuitName);
+            OpenDialog(boardDialog, boardButtons, leaderboard);
+            return request;
+        }
+
+        /// <summary>Clears the rows for another circuit; replies to earlier requests are then ignored.</summary>
+        public int ShowBoardTrack(string circuitName)
+        {
+            boardTrack.text = circuitName;
             boardEntries = Array.Empty<LeaderboardEntry>();
             boardPage = 0;
             PaintBoard("Loading leaderboard…");
-            OpenDialog(boardDialog, boardButtons, leaderboard);
             return ++boardRequest;
         }
 
@@ -53,7 +62,7 @@ namespace DriftCircuit
                 LeaderboardEntry entry = first + i < boardEntries.Length ? boardEntries[first + i] : null;
                 boardRanks[i].text = entry?.rank.ToString() ?? "";
                 boardNames[i].text = entry?.username ?? "";
-                boardScores[i].text = entry?.score.ToString("N0") ?? "";
+                boardScores[i].text = entry == null ? "" : Format(entry.time);
             }
             int pages = (boardEntries.Length + BoardPageSize - 1) / BoardPageSize;
             boardStatus.text = status ?? $"Page {boardPage + 1} / {pages}";

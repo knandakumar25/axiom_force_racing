@@ -12,6 +12,8 @@ namespace DriftCircuit
     internal sealed class RaceSession
     {
         private const int TotalFieldRacers = 10;
+        // Rate of approach for remote karts: 35% of the remaining gap per frame at 60 frames a second.
+        private const float RemoteSharpness = 25.85f;
 
         private readonly TrialInput input;
         private readonly RaceSettings settings;
@@ -38,8 +40,35 @@ namespace DriftCircuit
         internal RaceResult? Result { get; private set; }
         internal Kart[] PlayerKarts { get; }
 
-        /// <summary>Player one's rules, which also decide when the race as a whole is over.</summary>
+        /// <summary>Player one's rules.</summary>
         internal TrialRules Rules => players[0].Rules;
+
+        /// <summary>
+        /// The phase of the race as a whole: that of the first player still racing, and
+        /// <see cref="TrialPhase.Finished"/> only once every local player has finished.
+        /// </summary>
+        internal TrialPhase Phase
+        {
+            get
+            {
+                foreach (Racer player in players)
+                    if (player.Rules.Phase != TrialPhase.Finished)
+                        return player.Rules.Phase;
+                return TrialPhase.Finished;
+            }
+        }
+
+        /// <summary>Time since GO. A finished player's clock stops, so this is the longest one.</summary>
+        private double Clock
+        {
+            get
+            {
+                double longest = 0;
+                foreach (Racer player in players)
+                    longest = System.Math.Max(longest, player.Rules.Elapsed);
+                return longest;
+            }
+        }
 
         internal TrialRules Player2Rules => players.Length >= 2 ? players[1].Rules : null;
         internal IReadOnlyList<AiDriver> AiRivals => aiDrivers;
@@ -89,11 +118,12 @@ namespace DriftCircuit
                 bool randomPool = circuit.Id != CourseDefinition.Docks.Id;
                 playerPool = randomPool ? new ItemPool(1337) : null;
                 rivalPool = randomPool ? new ItemPool(7331) : null;
-                // KNOWN BUG 1: only player one gets pickups.
-                players[0].Pickups = new ItemPickups(circuit, playerPool);
+                foreach (Racer player in players)
+                    player.Pickups = new ItemPickups(circuit, playerPool);
                 course.BuildRelayGates();
                 Items = new RaceItems(course, circuit);
-                players[0].Shield = karts.BuildShield(PlayerOne);
+                foreach (Racer player in players)
+                    player.Shield = karts.BuildShield(player.Kart);
             }
 
             if (Mode != RaceMode.TimeTrial)
@@ -126,6 +156,8 @@ namespace DriftCircuit
             {
                 player.ClearRequests();
                 player.Kart.ClearItems();
+                // A player who had finished was taken out of contact.
+                player.Kart.Body.detectCollisions = true;
             }
             Items?.Clear();
             foreach (Racer player in players)
@@ -166,7 +198,7 @@ namespace DriftCircuit
                         Physics.IgnoreCollision(rivalCollider, player.Body.GetComponent<Collider>(), true);
                 }
             }
-            course.UpdateCrossing(Rules.Elapsed, PlayerKarts, aiDrivers);
+            course.UpdateCrossing(Clock, PlayerKarts, aiDrivers);
             ghost?.Refresh(null, 0, 0, false);
             course.ShowExpected(0);
         }
@@ -174,7 +206,7 @@ namespace DriftCircuit
         /// <summary>Starts a clean run from an open pause or result screen.</summary>
         internal void Retry()
         {
-            if (Rules.Phase == TrialPhase.Finished || Rules.Phase == TrialPhase.Paused)
+            if (Phase == TrialPhase.Finished || Phase == TrialPhase.Paused)
                 BeginCountdown();
         }
 
@@ -227,7 +259,7 @@ namespace DriftCircuit
             foreach (Racer player in players)
                 player.ItemRequested = false;
             ToggleRacePhases();
-            if (Rules.Phase == TrialPhase.Paused)
+            if (Phase == TrialPhase.Paused)
             {
                 for (int p = 0; p < players.Length; p++)
                 {
@@ -254,16 +286,16 @@ namespace DriftCircuit
         /// <summary>Advances countdown or applies the racing step, including respawn and gate checks.</summary>
         internal void FixedStep()
         {
-            if (Rules.Phase == TrialPhase.Countdown)
+            if (Phase == TrialPhase.Countdown)
             {
                 StepCountdown();
                 return;
             }
-            if (Rules.Phase != TrialPhase.Racing)
+            if (Phase != TrialPhase.Racing)
                 return;
 
             SampleProgress();
-            if (Rules.Phase == TrialPhase.Finished)
+            if (Phase == TrialPhase.Finished)
             {
                 Finish();
                 return;
@@ -274,7 +306,7 @@ namespace DriftCircuit
             Kart activeOther = players.Length >= 2 && players[1].Rules.Phase == TrialPhase.Racing
                 ? PlayerTwo
                 : (rivals.Count > 0 && rivals[0].Ready ? rivals[0].Kart : null);
-            course.UpdateCrossing(Rules.Elapsed, PlayerKarts, aiDrivers);
+            course.UpdateCrossing(Clock, PlayerKarts, aiDrivers);
             CollectPickups(activeOther);
             UseItems();
             Drive(activeOther);
@@ -285,7 +317,8 @@ namespace DriftCircuit
         /// <summary>Counts the lights down and releases every kart at GO.</summary>
         private void StepCountdown()
         {
-            players[0].Pickups?.Sample(PlayerOne, Rules);
+            foreach (Racer player in players)
+                player.Pickups?.Sample(player.Kart, player.Rules);
             foreach (Racer rival in rivals)
                 rival.Pickups?.Sample(rival.Kart, rival.Rules);
             foreach (Racer player in players)
@@ -323,11 +356,8 @@ namespace DriftCircuit
                         recorder.Checkpoint(Rules.Elapsed, oldLap * Circuit.Gates.Length + oldGate);
                     course.ShowExpected(Rules.NextGate);
                 }
-                if (p > 0 && player.Rules.Phase == TrialPhase.Finished)
-                {
-                    Items?.RemoveOwned(player.Kart);
-                    player.Kart.Freeze();
-                }
+                if (players.Length > 1 && player.Rules.Phase == TrialPhase.Finished)
+                    Park(player);
             }
             if (Solo && !players[0].OutOfBounds)
                 recorder.Capture(Rules.Elapsed, PlayerOne);
@@ -347,7 +377,20 @@ namespace DriftCircuit
             }
         }
 
-        /// <summary>Stops the field when player one finishes and works out the result.</summary>
+        /// <summary>
+        /// Stops a split-screen finisher where it is, with no hazards left behind and no contact,
+        /// so that it cannot block the players still racing.
+        /// </summary>
+        private void Park(Racer player)
+        {
+            Items?.RemoveOwned(player.Kart);
+            player.ItemRequested = false;
+            player.Kart.Freeze();
+            player.Kart.Body.detectCollisions = false;
+            if (player.Shield) player.Shield.enabled = false;
+        }
+
+        /// <summary>Stops the field once every player has finished and works out the result.</summary>
         private void Finish()
         {
             foreach (Racer player in players)
@@ -362,11 +405,22 @@ namespace DriftCircuit
             }
             foreach (Racer rival in rivals)
                 rival.Kart.Freeze();
-            // KNOWN BUG 3: only player one is ranked, against player two or the first rival.
-            Racer second = players.Length >= 2 ? players[1] : rivals.Count > 0 ? rivals[0] : null;
-            double? secondTime = second != null && second.Rules.Phase == TrialPhase.Finished
-                ? second.Rules.Elapsed : null;
-            Result = new RaceResult(Rules.Elapsed, secondTime);
+            var field = new List<RaceEntry>(players.Length + rivals.Count);
+            for (int p = 0; p < players.Length; p++)
+                field.Add(Entry(players.Length > 1 ? $"P{p + 1}" : "Player", players[p]));
+            for (int i = 0; i < rivals.Count; i++)
+                field.Add(Entry(i == 0 ? "Rival" : $"Rival {i + 1}", rivals[i]));
+            Result = RaceResult.Rank(field);
+        }
+
+        /// <summary>One racer's finish time, or how far it had got.</summary>
+        private RaceEntry Entry(string name, Racer racer)
+        {
+            TrialRules rules = racer.Rules;
+            if (rules.Phase == TrialPhase.Finished)
+                return new RaceEntry(name, rules.Elapsed, Circuit.Gates.Length * TrialRules.LapCount, 0f);
+            return new RaceEntry(name, null, rules.Laps * Circuit.Gates.Length + rules.NextGate,
+                Vector3.Distance(racer.Kart.Body.position, rules.ExpectedGate.Center));
         }
 
         /// <summary>Puts reset, fallen or stuck racers back on the road when there is room.</summary>
@@ -415,6 +469,9 @@ namespace DriftCircuit
                 ((players.Length >= 2 && first.Progress < players[1].Progress)
                  || (rivals.Count > 0 && first.Progress < rivals[0].Progress));
             first.Pickups?.Sample(first.Kart, first.Rules, playerTrailing);
+            // The other players are compared with player one, as their slipstream is.
+            for (int p = 1; p < players.Length; p++)
+                players[p].Pickups?.Sample(players[p].Kart, players[p].Rules, players[p].Progress < first.Progress);
             foreach (Racer rival in rivals)
             {
                 if (rival.Ready)
@@ -467,7 +524,9 @@ namespace DriftCircuit
                 float brake = slot.Brake.ReadValue<float>();
                 float steer = slot.Steer.ReadValue<float>();
                 bool drift = slot.Drift.IsPressed();
-                Kart draftTarget = p == 0 ? activeOther : PlayerOne;
+                // A parked finisher gives no tow.
+                Kart draftTarget = p == 0 ? activeOther
+                    : Rules.Phase == TrialPhase.Finished ? null : PlayerOne;
                 player.Kart.Step(throttle, brake, steer, drift, player.Kart.Grounded,
                     Time.fixedDeltaTime, false, RaceItems.IsInSlipstream(player.Kart, draftTarget));
                 player.Kart.AdvanceEffects(Time.fixedDeltaTime);
@@ -485,19 +544,18 @@ namespace DriftCircuit
         /// <summary>Shows shield outlines and the route beacon.</summary>
         private void ShowEffects()
         {
-            if (players[0].Shield) players[0].Shield.enabled = PlayerOne.ShieldActive;
-            // KNOWN BUG 2: player two's shield lights the first rival's outline, and players three
-            // and four have none.
-            if (rivals.Count > 0 && rivals[0].Shield)
-                rivals[0].Shield.enabled = (players.Length >= 2 && PlayerTwo.ShieldActive)
-                    || (rivals[0].Ready && rivals[0].Kart.ShieldActive);
-            for (int i = 1; i < rivals.Count; i++)
+            bool beacon = settings.ShowBeacon;
+            foreach (Racer player in players)
             {
-                if (rivals[i].Shield)
-                    rivals[i].Shield.enabled = rivals[i].Ready && rivals[i].Kart.ShieldActive;
+                bool racing = player.Rules.Phase == TrialPhase.Racing;
+                if (player.Shield) player.Shield.enabled = racing && player.Kart.ShieldActive;
+                beacon |= racing && player.Kart.BeaconActive;
             }
-            course.ShowRouteBeacon(settings.ShowBeacon || PlayerOne.BeaconActive
-                || (PlayerTwo != null && PlayerTwo.BeaconActive));
+            foreach (Racer rival in rivals)
+            {
+                if (rival.Shield) rival.Shield.enabled = rival.Ready && rival.Kart.ShieldActive;
+            }
+            course.ShowRouteBeacon(beacon);
         }
 
         /// <summary>Lets the "GO" banner time out.</summary>
@@ -514,7 +572,7 @@ namespace DriftCircuit
                     p == 0 ? recorder.CheckpointDelta : null, Items?.Incoming(current) ?? false,
                     Items?.IncomingPulse(current) ?? false, RaceItems.IsInSlipstream(current, opponent));
             }
-            hud.RefreshRaceOverlay(Rules, recorder.Result, Result, players.Length > 1);
+            hud.RefreshRaceOverlay(Phase, Rules, recorder.Result, Result);
         }
 
         /// <summary>Moves the ghost and cameras once the frame's motion has settled.</summary>
@@ -531,9 +589,11 @@ namespace DriftCircuit
         }
 
         /// <summary>Creates and moves the karts of other players in an online race.</summary>
-        internal void ApplyRemotes(IReadOnlyDictionary<int, RemotePeerState> peers)
+        /// <param name="delta">Seconds since the last frame.</param>
+        internal void ApplyRemotes(IReadOnlyDictionary<int, RemotePeerState> peers, float delta)
         {
-            // KNOWN BUG 6: karts of players who left stay, and smoothing depends on frame rate.
+            RemoveDeparted(peers);
+            float blend = 1f - Mathf.Exp(-RemoteSharpness * delta);
             foreach (var peer in peers)
             {
                 if (!remoteKarts.TryGetValue(peer.Key, out Kart remote))
@@ -544,9 +604,29 @@ namespace DriftCircuit
                     remote.Body.isKinematic = true;
                     remoteKarts[peer.Key] = remote;
                 }
-                remote.Body.transform.position = Vector3.Lerp(remote.Body.transform.position, peer.Value.Position, 0.35f);
+                remote.Body.transform.position = Vector3.Lerp(remote.Body.transform.position, peer.Value.Position, blend);
                 remote.Body.transform.rotation = Quaternion.Slerp(remote.Body.transform.rotation,
-                    Quaternion.Euler(0f, peer.Value.RotationY, 0f), 0.35f);
+                    Quaternion.Euler(0f, peer.Value.RotationY, 0f), blend);
+            }
+        }
+
+        /// <summary>Destroys the karts of players who are no longer reported by the relay.</summary>
+        private void RemoveDeparted(IReadOnlyDictionary<int, RemotePeerState> peers)
+        {
+            List<int> departed = null;
+            foreach (var remote in remoteKarts)
+            {
+                if (!peers.ContainsKey(remote.Key))
+                    (departed ??= new List<int>()).Add(remote.Key);
+            }
+            if (departed == null)
+                return;
+            foreach (int id in departed)
+            {
+                GameObject body = remoteKarts[id].Body.gameObject;
+                body.SetActive(false);
+                Object.Destroy(body);
+                remoteKarts.Remove(id);
             }
         }
 
@@ -600,7 +680,7 @@ namespace DriftCircuit
         private bool RecoveryPositionFree(Kart racer, Vector3 position, Quaternion rotation)
         {
             foreach (Kart other in PlayerKarts)
-                if (other != racer && racer.OverlapsAt(position, rotation, other))
+                if (other != racer && other.Body.detectCollisions && racer.OverlapsAt(position, rotation, other))
                     return false;
             foreach (AiDriver rival in aiDrivers)
                 if (rival.Kart != racer && racer.OverlapsAt(position, rotation, rival.Kart))

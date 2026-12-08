@@ -279,6 +279,30 @@ describe('Account documents and leaderboard', () => {
     assert.deepEqual(Object.keys(board[0]).sort(), ['level', 'rank', 'score', 'username']);
   });
 
+  it('ranks each track by the fastest three-lap total', async () => {
+    const record = (circuit, BestTotal) => ({ Version: 1, Circuit: circuit, Revision: 2, BestLap: 30, BestTotal });
+    const upload = async (p, id, circuit, total, expectRevision) => {
+      const key = `trial_${circuit.replaceAll('-', '_')}_r2`;
+      const res = await request(p.app).post(`/api/game/slots/${id}/commit/`).set(p.auth)
+        .send({ expectRevision, docs: [{ key, value: record(circuit, total) }] });
+      assert.equal(res.status, 200);
+    };
+    for (const [name, totals] of [['alpha', [101.5, 99]], ['bravo', [100.25]]]) {
+      const p = await player(name);
+      const slot = await request(p.app).post('/api/game/slots/').set(p.auth).send({ character: 'drift_circuit' });
+      for (const [i, total] of totals.entries()) await upload(p, slot.body.id, 'stratos-docks', total, i);
+      if (name === 'alpha') await upload(p, slot.body.id, 'little-tokyo-skyport', 200, totals.length);
+    }
+    const get = (query) => request(makeApp().app).get(`/api/game/leaderboard/${query}`);
+    assert.deepEqual((await get('?trial=trial_stratos_docks_r2')).body,
+      [{ rank: 1, username: 'alpha', time: 99 }, { rank: 2, username: 'bravo', time: 100.25 }]);
+    assert.deepEqual((await get('?trial=trial_little_tokyo_skyport_r2')).body, [{ rank: 1, username: 'alpha', time: 200 }]);
+    assert.deepEqual((await get('?trial=trial_stratos_docks_r1')).body, [], 'an old layout has its own board');
+    for (const query of ['?trial=world', '?trial=trial_x_r1&trial=trial_y_r1']) {
+      assert.equal((await get(query)).status, 400, query);
+    }
+  });
+
   it('account deletion removes every save row for that account only', async () => {
     const a = await player('alpha');
     const b = await player('bravo');

@@ -30,9 +30,15 @@ State on 2026-12-08, during the restructure.
 - `FixedUpdate`: `RaceSession.FixedStep`. The order matters: gates and finishes, recoveries, crossing barrier, pickups, item use, driving.
 - `LateUpdate`: ghost and cameras.
 
-## Known faults kept on purpose
+## Earlier layouts are test tracks
 
-The restructure changes no behaviour. Faults are marked `// KNOWN BUG n` in the code and are fixed afterwards, each with a test.
+Race Setup serves the redesigned layout of each circuit (`CourseDefinition.AllCircuits`). The earlier layouts (`CourseDefinition.Tokyo`, `Viaduct`, `Docks`, `Rustrail`, `Foundry`, `CyberGrave`, `SpireHull`, `ApexDescent`) are kept for tests (owner decision, 2026-12-08). Players cannot select them.
+
+Both layouts of a circuit share its ID. Choose per-circuit scenery or lighting by `circuit.Id`, not by comparing objects, or the served layout misses it. Structures placed at fixed coordinates (`TrialScenery.BuildSetPieces`, the earlier layouts' landmarks) still apply to the earlier layouts only.
+
+## Race end
+
+`RaceSession.Phase` is the phase of the race as a whole; it is Finished only when every local player has finished. `RaceSession.Rules` is player one's. `RaceResult.Rank` (Core) orders the whole field. Regression tests for the faults fixed after the restructure are in `Tests/PlayMode/RaceBugTests.cs`.
 
 ## Backend
 

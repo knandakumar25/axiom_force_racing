@@ -1,10 +1,19 @@
 /**
  * The parts of RFC 6455 the race relay needs: the opening handshake and single-frame messages.
- * Fragmented messages are not reassembled, and no payload limit is applied here yet.
+ * Fragmented messages are not reassembled.
  */
 import { createHash } from 'node:crypto';
 
 const WS_MAGIC = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
+
+/**
+ * The largest message a client may send. The game's biggest, a join listing every circuit layout,
+ * is under 1 KiB.
+ */
+export const MAX_PAYLOAD = 4096;
+
+/** Close status codes from RFC 6455 section 7.4.1. */
+export const CloseCode = Object.freeze({ PROTOCOL_ERROR: 1002, TOO_BIG: 1009 });
 
 /** Frame types the relay reads or writes. */
 export const Opcode = Object.freeze({ TEXT: 0x1, CLOSE: 0x8, PING: 0x9, PONG: 0xA });
@@ -46,15 +55,19 @@ export function encodeFrame(opcode, payload) {
 }
 
 /**
- * Read the first complete frame from a receive buffer.
+ * Read the first complete client frame from a receive buffer. A frame that is unmasked, or that
+ * announces more than {@link MAX_PAYLOAD} bytes, is refused from its header alone, so an oversized
+ * message is never buffered.
  * @param {Buffer} buffer bytes received and not yet consumed
- * @returns {{opcode: number, payload: Buffer, rest: Buffer} | null} null until a whole frame has arrived;
- *   `payload` is an unmasked copy and `rest` is what follows the frame
+ * @returns {{opcode: number, payload: Buffer, rest: Buffer} | {error: number} | null} null until a whole
+ *   frame has arrived; `error` is the close code for a refused frame; otherwise `payload` is an unmasked
+ *   copy and `rest` is what follows the frame
  */
 export function readFrame(buffer) {
   if (buffer.length < 2) return null;
   const opcode = buffer[0] & 0x0f;
-  const masked = (buffer[1] & 0x80) !== 0;
+  // RFC 6455 section 5.1: every client frame is masked.
+  if ((buffer[1] & 0x80) === 0) return { error: CloseCode.PROTOCOL_ERROR };
   let length = buffer[1] & 0x7f;
   let offset = 2;
   if (length === 126) {
@@ -66,12 +79,11 @@ export function readFrame(buffer) {
     length = Number(buffer.readBigUInt64BE(2));
     offset = 10;
   }
-  const start = offset + (masked ? 4 : 0);
+  if (length > MAX_PAYLOAD) return { error: CloseCode.TOO_BIG };
+  const start = offset + 4;
   if (buffer.length < start + length) return null;
   const payload = Buffer.from(buffer.subarray(start, start + length));
-  if (masked) {
-    const mask = buffer.subarray(offset, offset + 4);
-    for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i % 4];
-  }
+  const mask = buffer.subarray(offset, start);
+  for (let i = 0; i < payload.length; i++) payload[i] ^= mask[i % 4];
   return { opcode, payload, rest: buffer.subarray(start + length) };
 }

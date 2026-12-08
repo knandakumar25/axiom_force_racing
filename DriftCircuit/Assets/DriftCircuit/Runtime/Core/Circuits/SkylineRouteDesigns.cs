@@ -6,8 +6,8 @@ namespace DriftCircuit
     internal static class SkylineRouteDesigns
     {
         /// <summary>Builds the revised Foundry roads from authored stations.</summary>
-        internal static CourseDefinition CreateFoundry(CourseDefinition previous) => CityRouteDesigns.Create(
-            previous, "Casting bridge and machinery tunnel", "Factory bypass",
+        internal static CourseDefinition CreateFoundry(CircuitIdentity identity) => CityRouteDesigns.Create(
+            identity, "Casting bridge and machinery tunnel", "Factory bypass",
             new Vector3[]
             {
                 new(0, 0, -185), new(105, 0, -185), new(140, 0, -158),
@@ -41,8 +41,8 @@ namespace DriftCircuit
             System.Array.Empty<(int, float)>());
 
         /// <summary>Builds the revised CyberGrave roads from authored stations.</summary>
-        internal static CourseDefinition CreateCyberGrave(CourseDefinition previous) => CityRouteDesigns.Create(
-            previous, "Salvage yards, ridge and flooded trench", "Ridge ramp",
+        internal static CourseDefinition CreateCyberGrave(CircuitIdentity identity) => CityRouteDesigns.Create(
+            identity, "Salvage yards, ridge and flooded trench", "Ridge ramp",
             new Vector3[]
             {
                 new(0, 0, -176), new(98, 0, -176), new(139, 0, -147),
@@ -75,8 +75,8 @@ namespace DriftCircuit
             new (int, float)[] { (0, 0.39f), (9, 0.43f) }, waterHeight: -3.5f);
 
         /// <summary>Builds the revised SpireHull roads from authored stations.</summary>
-        internal static CourseDefinition CreateSpireHull(CourseDefinition previous) => CityRouteDesigns.Create(
-            previous, "Alternating ramps and transit bore", "Lower transfer ramp",
+        internal static CourseDefinition CreateSpireHull(CircuitIdentity identity) => CityRouteDesigns.Create(
+            identity, "Alternating ramps and transit bore", "Lower transfer ramp",
             new Vector3[]
             {
                 // One broad climbing sweep: a left-right chicane here was too tight to round on a 10–16% grade.
@@ -110,8 +110,8 @@ namespace DriftCircuit
             new (int, float)[] { (0, 0.38f), (8, 0.43f) }, targetDistance: 1275f);
 
         /// <summary>Builds the revised ApexDescent roads from authored stations.</summary>
-        internal static CourseDefinition CreateApexDescent(CourseDefinition previous) => CityRouteDesigns.Create(
-            previous, "Fortress ridge and sweeping outer descent", "Inner descent",
+        internal static CourseDefinition CreateApexDescent(CircuitIdentity identity) => CityRouteDesigns.Create(
+            identity, "Fortress ridge and sweeping outer descent", "Inner descent",
             new Vector3[]
             {
                 new(0, 0, -180), new(102, 0, -180), new(153, 3, -144),

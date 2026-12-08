@@ -349,6 +349,13 @@ public sealed class RaceSnapshotTests
             lines.Add($"{label} {i:00} {gates[i].Name} {V(gates[i].Center)} {V(gates[i].Forward)} {N(gates[i].HalfWidth)}");
     }
 
+    /// <summary>
+    /// Blanks the property hash of text materials. It includes the size of the font atlas, which Unity
+    /// grows with whatever text the Editor session has drawn before, so it is not part of the scene.
+    /// </summary>
+    private static string WithoutFontAtlas(string line) =>
+        System.Text.RegularExpressions.Regex.Replace(line, "(GUI/Text Shader:[0-9]+::)[0-9a-f]{8}", "$1font");
+
     /// <summary>Compares lines with a stored baseline, allowing numeric differences up to a tolerance.</summary>
     private void Verify(string name, List<string> lines, double tolerance = 0)
     {
@@ -368,7 +375,7 @@ public sealed class RaceSnapshotTests
         string first = null;
         for (int i = 0; i < Math.Min(expected.Length, lines.Count); i++)
         {
-            if (Matches(expected[i], lines[i], tolerance)) continue;
+            if (Matches(WithoutFontAtlas(expected[i]), WithoutFontAtlas(lines[i]), tolerance)) continue;
             differences++;
             first ??= $"\n  was {expected[i]}\n  now {lines[i]}";
         }

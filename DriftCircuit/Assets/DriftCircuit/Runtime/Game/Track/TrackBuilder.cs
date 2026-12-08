@@ -80,6 +80,7 @@ namespace DriftCircuit
             if (definition.Design != null)
             {
                 BuildDesignedSections(main, branch);
+                PlaceRoadsideDressing(main, branch);
                 if (definition.Design.CrossingShift.HasValue)
                     crossing = new RailCrossing(this, dark, rail, definition.Design.CrossingShift.Value);
                 return;

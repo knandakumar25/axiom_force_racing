@@ -52,6 +52,8 @@ namespace DriftCircuit
         private readonly ConcurrentQueue<WireMessage> incoming = new();
         private readonly Dictionary<int, RemotePeerState> remotes = new();
         private readonly List<int> roomPeers = new();
+        // A WebSocket allows one send at a time; without this a message sent during another is lost.
+        private readonly SemaphoreSlim sendGate = new(1, 1);
         private ClientWebSocket socket;
         private CancellationTokenSource cts;
 
@@ -107,11 +109,32 @@ namespace DriftCircuit
             return SendJsonAsync(msg);
         }
 
+        /// <summary>Leaves the current room but keeps the connection for hosting or joining again.</summary>
+        public Task LeaveRoomAsync()
+        {
+            if (string.IsNullOrEmpty(RoomCode))
+                return Task.CompletedTask;
+            ClearRoom();
+            StatusText = IsConnected ? "Online: Connected" : "Online: Disconnected";
+            return SendJsonAsync("{\"type\":\"leave\"}");
+        }
+
+        /// <summary>Queues one relay message for the next <see cref="DrainUpdates"/>.</summary>
+        internal void Receive(string json)
+        {
+            WireMessage msg = JsonUtility.FromJson<WireMessage>(json);
+            if (msg != null && !string.IsNullOrEmpty(msg.type))
+                incoming.Enqueue(msg);
+        }
+
         public bool DrainUpdates()
         {
             bool started = false;
             while (incoming.TryDequeue(out WireMessage msg))
             {
+                // Messages still in flight from a room that was left must not bring it back.
+                if (string.IsNullOrEmpty(RoomCode) && msg.type is "peer_joined" or "peer_left" or "state")
+                    continue;
                 switch (msg.type)
                 {
                     case "created":
@@ -229,10 +252,9 @@ namespace DriftCircuit
                     sb.Append(Encoding.UTF8.GetString(buffer, 0, result.Count));
                     if (result.EndOfMessage)
                     {
-                        WireMessage msg = JsonUtility.FromJson<WireMessage>(sb.ToString());
+                        string json = sb.ToString();
                         sb.Clear();
-                        if (msg != null && !string.IsNullOrEmpty(msg.type))
-                            incoming.Enqueue(msg);
+                        Receive(json);
                     }
                 }
             }
@@ -242,6 +264,7 @@ namespace DriftCircuit
         private async Task SendJsonAsync(string json)
         {
             if (!IsConnected) return;
+            await sendGate.WaitAsync();
             try
             {
                 byte[] bytes = Encoding.UTF8.GetBytes(json);
@@ -249,6 +272,10 @@ namespace DriftCircuit
                     cts?.Token ?? CancellationToken.None);
             }
             catch { }
+            finally
+            {
+                sendGate.Release();
+            }
         }
 
         private static string Escape(string s) =>
@@ -261,6 +288,12 @@ namespace DriftCircuit
             cts = null;
             socket?.Dispose();
             socket = null;
+            ClearRoom();
+        }
+
+        /// <summary>Forgets everything about the current room.</summary>
+        private void ClearRoom()
+        {
             RoomCode = null;
             RoomCircuit = null;
             RoomRevision = 0;

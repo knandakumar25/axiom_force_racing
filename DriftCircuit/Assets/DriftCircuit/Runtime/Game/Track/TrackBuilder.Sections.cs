@@ -92,6 +92,51 @@ namespace DriftCircuit
             }
         }
 
+        /// <summary>
+        /// Stands each circuit's own props beside a redesigned road, twice round the lap. The earlier
+        /// layouts' prop positions do not fit these routes. A prop that would reach the road or the
+        /// rail crossing on one side is tried on the other, and left out if neither side is clear.
+        /// </summary>
+        private void PlaceRoadsideDressing(List<Station> main, List<Station> branch)
+        {
+            TrialScenery.Placement[] props = TrialScenery.Dressing(definition);
+            int spots = props.Length * 2;
+            for (int n = 0; n < spots; n++)
+            {
+                TrialScenery.Placement prop = props[n % props.Length];
+                // Half a spacing in, so that no prop stands on the start grid.
+                int index = (2 * n + 1) * main.Count / (2 * spots);
+                Station station = main[index];
+                Vector3 along = main[(index + 1) % main.Count].Center - station.Center;
+                along.y = 0;
+                Quaternion rotation = Quaternion.LookRotation(along) * Quaternion.Euler(0, prop.Yaw, 0);
+                Vector3 side = Vector3.Cross(Vector3.up, along.normalized);
+                float distance = station.Width + new Vector2(prop.Size.x, prop.Size.z).magnitude * 0.5f + 3f;
+                for (int attempt = 0; attempt < 2; attempt++)
+                {
+                    float sign = (n + attempt) % 2 == 0 ? 1f : -1f;
+                    Vector3 position = station.Center + side * (sign * distance);
+                    var placement = new TrialScenery.Placement(prop.Model, position.x, position.z,
+                        prop.Size.x, prop.Size.y, prop.Size.z);
+                    if (NearCrossing(position) || !ClearsRoute(placement, rotation, main, true) ||
+                        !ClearsRoute(placement, rotation, branch, false))
+                        continue;
+                    PlaceDressing(placement, rotation);
+                    break;
+                }
+            }
+        }
+
+        /// <summary>True within the ground the rail crossing and its train use.</summary>
+        private bool NearCrossing(Vector3 position)
+        {
+            if (!(definition.Design.CrossingShift is Vector3 shift))
+                return false;
+            Vector3 offset = position - (RailBarrier.Center + shift);
+            offset.y = 0;
+            return offset.magnitude < 30f;
+        }
+
         /// <summary>Builds harbor structure using positions from the same sampled road ribbons as the karts.</summary>
         private void BuildRedesignedHarbor(List<Station> main, List<Station> branch)
         {

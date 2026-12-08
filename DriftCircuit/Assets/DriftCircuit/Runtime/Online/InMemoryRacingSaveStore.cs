@@ -16,7 +16,7 @@ namespace DriftCircuit
     internal sealed class InMemoryRacingSaveStore : IRacingSaveStore
     {
         private readonly Dictionary<string, TrialRecord> syncedRecords = new();
-        private readonly List<(string Username, int Score)> board = new();
+        private readonly List<(string Circuit, string Username, double Time)> board = new();
 
         public bool IsSignedIn { get; private set; }
         public bool SignInPending { get; private set; }
@@ -59,7 +59,9 @@ namespace DriftCircuit
             Username = "Offline";
         }
 
-        internal void SeedLeaderboard(string username, int score) => board.Add((username, score));
+        /// <summary>Adds a time to a circuit's board; seed the fastest first.</summary>
+        internal void SeedLeaderboard(CourseDefinition circuit, string username, double seconds) =>
+            board.Add((circuit.Id, username, seconds));
 
         public Task<bool> TryRestoreSessionAsync() => Task.FromResult(IsSignedIn);
 
@@ -78,12 +80,15 @@ namespace DriftCircuit
             return Task.FromResult(IsSignedIn);
         }
 
-        public Task<LeaderboardEntry[]> FetchLeaderboardAsync()
+        public Task<LeaderboardEntry[]> FetchLeaderboardAsync(CourseDefinition circuit)
         {
-            var entries = new LeaderboardEntry[board.Count];
-            for (int i = 0; i < board.Count; i++)
-                entries[i] = new LeaderboardEntry { rank = i + 1, username = board[i].Username, score = board[i].Score };
-            return Task.FromResult(entries);
+            var entries = new List<LeaderboardEntry>();
+            foreach (var row in board)
+            {
+                if (row.Circuit == circuit.Id)
+                    entries.Add(new LeaderboardEntry { rank = entries.Count + 1, username = row.Username, time = row.Time });
+            }
+            return Task.FromResult(entries.ToArray());
         }
     }
 }

@@ -17,7 +17,8 @@ namespace DriftCircuit
     {
         public int rank;
         public string username;
-        public long score;
+        /// <summary>Fastest three-lap total in seconds.</summary>
+        public double time;
     }
 
     /// <summary>Account-linked save and settings contract backed by the Express/PostgreSQL API.</summary>
@@ -34,6 +35,7 @@ namespace DriftCircuit
         void SignOut();
         Task<bool> SyncRecordAsync(CourseDefinition circuit, TrialRecord record);
         Task<bool> SyncSettingsAsync(bool showGhost, bool showBeacon);
-        Task<LeaderboardEntry[]> FetchLeaderboardAsync();
+        /// <summary>The fastest times on one circuit layout, or null when they cannot be read.</summary>
+        Task<LeaderboardEntry[]> FetchLeaderboardAsync(CourseDefinition circuit);
     }
 }

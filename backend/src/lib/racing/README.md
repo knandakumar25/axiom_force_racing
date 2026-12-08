@@ -9,4 +9,6 @@ Everything specific to the racing game. The rest of `lib/` matches the main game
 | [raceRooms.js](./raceRooms.js) | Room create, join, start, state relay and leave. |
 | [webSocketFrames.js](./webSocketFrames.js) | WebSocket handshake and frame encoding and reading. |
 
-Known limits: players are not authenticated, the server does not check movement, and message size is not limited.
+Client messages must be masked and at most 4 KiB; the relay closes the connection otherwise.
+
+Known limits: players are not authenticated and the server does not check movement.

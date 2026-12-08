@@ -12,7 +12,7 @@ namespace DriftCircuit
         internal readonly TrialRules Rules;
         internal readonly AiDriver Ai;
 
-        // Null when the race has no items. KNOWN BUG 1: players two to four never get one.
+        // Null when the race has no items.
         internal ItemPickups Pickups;
         internal LineRenderer Shield;
 

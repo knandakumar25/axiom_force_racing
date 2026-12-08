@@ -171,6 +171,8 @@ namespace DriftCircuit
             previousPhase = (TrialPhase)(-1);
         }
 
+        private const int PlacesPerColumn = 5;
+
         public void RefreshPlayer(int index, TrialRules rules, Kart kart, bool go, double? delta,
             bool incomingRibbon, bool incomingPulse, bool drafting)
         {
@@ -225,14 +227,19 @@ namespace DriftCircuit
                 : rules.Phase == TrialPhase.Racing && go ? "GO" : "";
         }
 
-        public void RefreshRaceOverlay(TrialRules rules, RecordResult result, RaceResult? places, bool split)
+        /// <summary>
+        /// Shows or hides the pause and results card when the race phase changes.
+        /// <paramref name="rules"/> are player one's and give the time-trial lap times;
+        /// <paramref name="places"/> is null for a time trial.
+        /// </summary>
+        public void RefreshRaceOverlay(TrialPhase phase, TrialRules rules, RecordResult result, RaceResult? places)
         {
-            if (rules.Phase == previousPhase)
+            if (phase == previousPhase)
                 return;
 
-            previousPhase = rules.Phase;
-            bool paused = rules.Phase == TrialPhase.Paused;
-            bool finished = rules.Phase == TrialPhase.Finished;
+            previousPhase = phase;
+            bool paused = phase == TrialPhase.Paused;
+            bool finished = phase == TrialPhase.Finished;
             modal.SetActive(paused || finished);
             if (!paused && !finished)
             {
@@ -245,12 +252,20 @@ namespace DriftCircuit
             trackSelect.GetComponent<RectTransform>().anchoredPosition = new(paused ? 416 : 224, -308);
             SetButtons(paused ? new[] { resume, retry, trackSelect } : new[] { retry, trackSelect });
             modalTitle.text = paused ? "Race paused" : raceTypeName + " results";
+            bool ranked = finished && places.HasValue;
+            LayOutResultColumns(ranked);
             modalBody.text = paused ? $"{raceCircuitName}\n{raceTypeName}\n\nEsc / B / Start   Resume"
-                : places.HasValue ? FormatPlaces(places.Value, split)
+                : ranked ? FormatPlaces(places.Value, 0)
                 : "Total\nLap 1\nLap 2\nLap 3";
-            modalTimes.text = paused || places.HasValue ? ""
+            modalTimes.text = paused ? ""
+                : ranked ? FormatPlaces(places.Value, PlacesPerColumn)
                 : $"{Format(rules.Elapsed)}\n{Format(rules.LapSplit(0))}\n{Format(rules.LapSplit(1))}\n{Format(rules.LapSplit(2))}";
-            recordStatus.text = paused || places.HasValue ? "" : result switch
+            if (ranked)
+            {
+                recordStatus.text = places.Value.SharedFirst ? "Shared first" : "";
+                return;
+            }
+            recordStatus.text = paused ? "" : result switch
             {
                 RecordResult.SaveFailed => "Personal best could not be saved",
                 RecordResult.Lap | RecordResult.Total => "NEW BEST LAP  /  NEW BEST TOTAL",
@@ -260,13 +275,31 @@ namespace DriftCircuit
             };
         }
 
-        private static string FormatPlaces(RaceResult result, bool split)
+        /// <summary>
+        /// A full field of ten needs two columns of five, using the two text boxes of the card.
+        /// Pause and time-trial results keep their wider single-column layout.
+        /// </summary>
+        private void LayOutResultColumns(bool ranked)
         {
-            string player = $"{result.PlayerPlace}    {(split ? "P1" : "Player")}     {Format(result.PlayerTime)}";
-            string opponent = $"{result.RivalPlace}    {(split ? "P2" : "Rival")}     " +
-                (result.RivalTime.HasValue ? Format(result.RivalTime.Value) : "Still racing");
-            string rows = result.PlayerPlace == 2 ? $"{opponent}\n{player}" : $"{player}\n{opponent}";
-            return result.PlayerPlace == 1 && result.RivalPlace == 1 ? $"{rows}\nShared first" : rows;
+            modalBody.rectTransform.sizeDelta = new Vector2(ranked ? 288 : 576, 148);
+            modalTimes.rectTransform.anchoredPosition = new Vector2(ranked ? 320 : 158, -100);
+            modalTimes.rectTransform.sizeDelta = new Vector2(ranked ? 288 : 450, 148);
+            modalBody.fontSize = modalTimes.fontSize = ranked ? 20 : 24;
+            modalTimes.font = ranked ? regularFont : boldFont;
+        }
+
+        /// <summary>One column of the finishing order, starting at the given standing.</summary>
+        private static string FormatPlaces(RaceResult result, int first)
+        {
+            var rows = new System.Text.StringBuilder();
+            for (int i = first; i < Math.Min(first + PlacesPerColumn, result.Standings.Length); i++)
+            {
+                RaceStanding standing = result.Standings[i];
+                if (rows.Length > 0) rows.Append('\n');
+                rows.Append($"{standing.Place}    {standing.Name}     ")
+                    .Append(standing.Time.HasValue ? Format(standing.Time.Value) : "Still racing");
+            }
+            return rows.ToString();
         }
 
         private static string FormatBest(double? seconds) => seconds.HasValue ? Format(seconds.Value) : "—";
