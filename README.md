@@ -146,8 +146,8 @@ These are known gaps to come back to. None of them blocks a race.
 With the project open in the licensed Windows Editor, run these commands from the repository root. Poll the second command until the run finishes.
 
 ```powershell
-unity command --project-path ./Game test run --mode all --async-tests true --timeout 1800
-unity command --project-path ./Game test status
+unity command --project-path ./DriftCircuit test run --mode all --async-tests true --timeout 1800
+unity command --project-path ./DriftCircuit test status
 ```
 
 The Play Mode suite uses virtual keyboard, gamepad and mouse input. It drives the City Cup time trials and the two revised Skyline Cup circuits through the main route, shortcut, and main route over three laps. It also checks Race Setup actions, controller reachability, mouse selection, modal focus, delayed account and leaderboard responses, and keyboard and controller room-code entry. The Docks time trial requires at least 22 m/s on the waterfront and compares the yard and quay times from Quay Approach to Finish. Rustrail tests cover the crossing schedule, the branch barrier, checkpoint recovery, the timed route comparison, and ghost playback after Retry.
@@ -178,10 +178,10 @@ The earlier Rustrail time-trial milestone passed 9 Edit Mode and 9 Play Mode tes
 
 ## Local setup
 
-Install the official Unity CLI and Unity Editor **6000.3.29f1** on Windows. Sign in with `unity auth login` and confirm an active Editor license with `unity license status`. Open the project from the repository root:
+Install the official Unity CLI and the Unity Editor version named in `DriftCircuit/ProjectSettings/ProjectVersion.txt` on Windows. Sign in with `unity auth login` and confirm an active Editor license with `unity license status`. Open the project from the repository root:
 
 ```powershell
-unity open ./Game
+unity open ./DriftCircuit
 ```
 
 Use the Windows Unity CLI for Editor operations, imports and Unity tests. Unity Package Manager resolves the project's dependencies on first open. The project uses URP, the Input System and Unity Pipeline. The manifest also includes Unity Analytics, Cloud Diagnostics and Push Notifications.

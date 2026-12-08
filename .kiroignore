@@ -1,0 +1,35 @@
+# Secrets, keys and licences
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.lic
+*.ulf
+*.alf
+unity-license/
+services-config.json
+
+# Database dumps and backups
+backups/
+*.dump
+
+# Unity caches and build output
+Library/
+Temp/
+Logs/
+UserSettings/
+obj/
+bin/
+Builds/
+
+node_modules/
+
+# Licensed vendor art and plugins stay out of AI context
+DriftCircuit/Assets/SyntyStudios/
+DriftCircuit/Assets/DriftCircuitLocal/
+DriftCircuit/Packages/com.tripo3d.unitybridge/
