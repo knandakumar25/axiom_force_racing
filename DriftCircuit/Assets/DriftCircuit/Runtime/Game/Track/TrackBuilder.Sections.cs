@@ -77,7 +77,10 @@ namespace DriftCircuit
                             "Stacked salvage yards" => "salvage",
                             "Spire terraces" => "office",
                             "Fortress walls" => "castle-wall",
-                            "Mountain cut" => "rock",
+                            "Mountain cut" or "Boulder field" or "Cliff cut" => "rock",
+                            "Old quarter" or "Market lanes" => "shop",
+                            "Tower blocks" or "Waterfront terraces" => "office",
+                            "Stone walls" => "castle-wall",
                             _ => "freight"
                         };
                         Vector3 size = model == "office" ? new(9, 10, 8) : new(6, 4, 6);

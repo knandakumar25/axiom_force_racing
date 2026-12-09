@@ -11,7 +11,7 @@ namespace DriftCircuit
         internal readonly CourseDefinition.Cup Cup;
 
         /// <summary>Describes one circuit. Change the revision whenever its road or gates change.</summary>
-        private CircuitIdentity(string id, string name, int revision, CourseDefinition.Cup cup)
+        internal CircuitIdentity(string id, string name, int revision, CourseDefinition.Cup cup)
         {
             Id = id;
             Name = name;

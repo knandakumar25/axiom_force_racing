@@ -84,11 +84,21 @@ public sealed class RaceSnapshotTests
             Directory.Delete(recordDirectory, true);
     }
 
+    /// <summary>The eight Axiom Force circuits: they each get a full baseline of their own.</summary>
+    private static IEnumerable<CourseDefinition> AxiomForceCircuits => CourseDefinition.AllCircuits.Take(8);
+
+    /// <summary>
+    /// The scene baselines of the World Tour: its first circuit of each road style. The other circuits
+    /// share their style's builders, and <see cref="WorldCircuitDataIsUnchanged"/> pins every road.
+    /// </summary>
+    private static IEnumerable<CourseDefinition> WorldStyleSamples =>
+        WorldCircuits.Specs.GroupBy(spec => spec.Style).Select(group => WorldCircuits.Courses.First(c => c.Id == group.First().Id));
+
     /// <summary>Circuit identity, road stations, gates, scenery spans and pickup tables.</summary>
     [Test]
     public void CircuitDataIsUnchanged()
     {
-        foreach (CourseDefinition circuit in CourseDefinition.AllCircuits)
+        foreach (CourseDefinition circuit in AxiomForceCircuits)
         {
             var lines = new List<string>
             {
@@ -115,6 +125,29 @@ public sealed class RaceSnapshotTests
             }
             Verify("circuit-" + circuit.Id, lines);
         }
+        Report();
+    }
+
+    /// <summary>
+    /// One line per World Tour circuit: identity, sizes, and a checksum of every station, gate, section
+    /// and pickup rounded to the centimetre. A generator change shows up as changed checksums and
+    /// needs a new revision for the circuits it touches.
+    /// </summary>
+    [Test]
+    public void WorldCircuitDataIsUnchanged()
+    {
+        var lines = new List<string>();
+        foreach (CourseDefinition circuit in CourseDefinition.AllCircuits.Skip(8))
+        {
+            uint sum = 2166136261;
+            void Mix(float value) => sum = (sum ^ (uint)Mathf.RoundToInt(value * 100f)) * 16777619;
+            foreach (Station s in circuit.Main.Concat(circuit.Shortcut)) { Mix(s.Center.x); Mix(s.Center.y); Mix(s.Center.z); Mix(s.Width); }
+            foreach (Checkpoint g in circuit.Gates.Concat(PickupLayouts.GatesFor(circuit))) { Mix(g.Center.x); Mix(g.Center.y); Mix(g.Center.z); }
+            foreach (RouteSection section in circuit.Design.Sections) { Mix(section.First); Mix(section.Last); Mix((int)section.Kind); }
+            lines.Add($"{circuit.Id} rev {circuit.Revision} cup {circuit.CircuitCup} stations {circuit.Main.Length}+{circuit.Shortcut.Length} " +
+                $"gates {circuit.Gates.Length} pickups {PickupLayouts.GatesFor(circuit).Length} water {circuit.Design.WaterHeight} sum {sum:x8}");
+        }
+        Verify("world-circuits", lines);
         Report();
     }
 
@@ -150,7 +183,7 @@ public sealed class RaceSnapshotTests
     public IEnumerator ScriptedRacesAreUnchanged()
     {
         GameApp.VisualsDisabledOverride = true;
-        foreach (CourseDefinition circuit in CourseDefinition.AllCircuits)
+        foreach (CourseDefinition circuit in AxiomForceCircuits.Concat(WorldStyleSamples))
         {
             yield return Trace(circuit, true, 1);
             if (circuit.Id is "stratos-docks" or "rustrail-junction")
@@ -166,7 +199,7 @@ public sealed class RaceSnapshotTests
         string suffix = art ? "art" : "plain";
         yield return Load();
         Verify($"menu-{suffix}", DumpScene());
-        foreach (CourseDefinition circuit in CourseDefinition.AllCircuits)
+        foreach (CourseDefinition circuit in AxiomForceCircuits.Concat(WorldStyleSamples))
         {
             foreach ((string mode, bool quick, int players) in new[] { ("trial", false, 1), ("quick", true, 1), ("split4", false, 4) })
             {

@@ -62,9 +62,19 @@ namespace DriftCircuit
                 "foundry-forge" => new(0x434767, 0xd09068, 0xffad73, 0x61584f, 19, -55, 1.45f, 0.0065f, 15, true),
                 "cyber-grave-circuit" => new(0x303a65, 0x969db3, 0xb3c7ff, 0x5e5864, 18, 37, 1.15f, 0.005f, 25),
                 "spire-outer-hull" => new(0x4684b9, 0xd1dfdf, 0xffdba9, 0x627c70, 30, 55, 1.5f, 0.0046f, 16, true),
-                _ => new(0x438fc1, 0xc9e1dc, 0xffebbb, 0x658450, 53, -45, 1.65f, 0.0039f, 43)
+                _ => WorldCircuits.TryGet(circuit.Id, out WorldCircuitSpec world)
+                    ? LookOf(world)
+                    : new(0x438fc1, 0xc9e1dc, 0xffebbb, 0x658450, 53, -45, 1.65f, 0.0039f, 43)
             };
             Atmosphere = new CircuitAtmosphere(circuit, course, look, owned);
+        }
+
+        /// <summary>Copies a World Tour circuit's colours and light into this assembly's look type.</summary>
+        private static Look LookOf(WorldCircuitSpec spec)
+        {
+            WorldLook l = spec.Look;
+            return new Look(l.Sky, l.Horizon, l.Sun, l.Ground, l.Pitch, l.Yaw, l.Intensity, l.Haze, l.Relief,
+                concrete: spec.Style == RouteStyle.DenseGrid);
         }
 
         /// <summary>Places the local render-only model or uses simple pieces made from project materials.</summary>

@@ -494,7 +494,7 @@ public sealed class RaceItemTests
     public void SkylineCupCoursesHaveValidStationsBankingAndPickups()
     {
         Assert.That(CourseDefinition.Skyline.Length, Is.EqualTo(4));
-        Assert.That(CourseDefinition.AllCircuits.Length, Is.EqualTo(8));
+        Assert.That(CourseDefinition.AllCircuits.Length, Is.EqualTo(48));
         Station lerped = Station.Lerp(new Station(0, 0, 6f, 0f), new Station(10, 0, 8f, 12f), 0.5f);
         Assert.That(lerped.Bank, Is.EqualTo(6f).Within(0.001f));
 
@@ -523,7 +523,7 @@ public sealed class RaceItemTests
             CourseDefinition.Tokyo, CourseDefinition.Viaduct, CourseDefinition.Docks, CourseDefinition.Rustrail,
             CourseDefinition.Foundry, CourseDefinition.CyberGrave, CourseDefinition.SpireHull, CourseDefinition.ApexDescent
         };
-        Assert.That(CourseDefinition.AllCircuits.Length, Is.EqualTo(earlier.Length));
+        Assert.That(CourseDefinition.AllCircuits.Length, Is.EqualTo(earlier.Length + WorldCircuits.Specs.Length));
         for (int i = 0; i < earlier.Length; i++)
         {
             CourseDefinition revised = CourseDefinition.AllCircuits[i];
@@ -532,7 +532,7 @@ public sealed class RaceItemTests
             Assert.That(revised.Revision, Is.EqualTo(earlier[i].Revision + 1), revised.Name);
             Assert.That(LineLength(revised), Is.GreaterThanOrEqualTo(1.5f * LineLength(earlier[i])), revised.Name);
         }
-        CollectionAssert.AreEqual(CourseDefinition.AllCircuits[4..], CourseDefinition.Skyline);
+        CollectionAssert.AreEqual(CourseDefinition.AllCircuits[4..8], CourseDefinition.Skyline);
     }
 
     /// <summary>Length of a closed main driving line in metres, including the closing segment.</summary>

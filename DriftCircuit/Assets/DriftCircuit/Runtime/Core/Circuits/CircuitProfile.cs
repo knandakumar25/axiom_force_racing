@@ -98,7 +98,9 @@ namespace DriftCircuit
                 AiChoosesCrossing = design.CrossingShift.HasValue,
                 WaterHeight = design.WaterHeight,
                 RandomItems = circuit.Id != CircuitIdentity.Docks.Id,
-                Overcast = circuit.Id == CircuitIdentity.Viaduct.Id
+                // A World Tour circuit states its own weather; the Viaduct is the one overcast Axiom Force circuit.
+                Overcast = WorldCircuits.TryGet(circuit.Id, out WorldCircuitSpec world)
+                    ? world.Overcast : circuit.Id == CircuitIdentity.Viaduct.Id
             };
         }
 

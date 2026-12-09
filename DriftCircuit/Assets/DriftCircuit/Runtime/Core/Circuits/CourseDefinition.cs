@@ -251,7 +251,36 @@ namespace DriftCircuit
             }, ApexBastionMain, ApexBastionInner, 3, "Outer descent", "Inner descent",
             new Landmark[] { new("Bastion plateau", new(0, -3, 0), new(220, 1, 185), Surface.Dark) }, Cup.Skyline);
 
-        internal enum Cup { City, Skyline }
+        /// <summary>
+        /// The groups of circuits shown in Race Setup. City and Skyline hold the Axiom Force locations;
+        /// the rest are the World Tour cups, one per region. New values go at the end: menu state and
+        /// tests index arrays by the number.
+        /// </summary>
+        internal enum Cup { City, Skyline, Europe, NorthAmerica, SouthAmerica, Africa, MiddleEast, SouthAsia, EastAsia, Oceania }
+
+        /// <summary>The cups in menu order.</summary>
+        internal static readonly Cup[] Cups = (Cup[])System.Enum.GetValues(typeof(Cup));
+
+        /// <summary>The circuits of one cup in menu order.</summary>
+        internal static CourseDefinition[] ForCup(Cup cup) => cup switch
+        {
+            Cup.City => All,
+            Cup.Skyline => Skyline,
+            _ => WorldCircuits.ForCup(cup)
+        };
+
+        /// <summary>The cup's display name, for example "City Cup" or "Europe Cup".</summary>
+        internal static string CupName(Cup cup) => cup switch
+        {
+            Cup.City => "City Cup",
+            Cup.Skyline => "Skyline Cup",
+            Cup.NorthAmerica => "North America Cup",
+            Cup.SouthAmerica => "South America Cup",
+            Cup.MiddleEast => "Middle East Cup",
+            Cup.SouthAsia => "South Asia Cup",
+            Cup.EastAsia => "East Asia Cup",
+            _ => cup + " Cup"
+        };
 
         internal static readonly CourseDefinition RedesignedTokyo = CityRouteDesigns.CreateTokyo(CircuitIdentity.Tokyo);
         internal static readonly CourseDefinition RedesignedViaduct = CityRouteDesigns.CreateViaduct(CircuitIdentity.Viaduct);
@@ -266,11 +295,22 @@ namespace DriftCircuit
         // The earlier objects stay defined so their records keep loading under their original revisions.
         public static readonly CourseDefinition[] Skyline =
             { RedesignedFoundry, RedesignedCyberGrave, RedesignedSpireHull, RedesignedApexDescent };
-        public static readonly CourseDefinition[] AllCircuits =
+        /// <summary>
+        /// Every served circuit: the eight Axiom Force circuits, then the generated World Tour
+        /// circuits cup by cup. Race Setup, the leaderboard, online rooms and tests use this list.
+        /// </summary>
+        public static readonly CourseDefinition[] AllCircuits = BuildAll();
+
+        private static CourseDefinition[] BuildAll()
         {
-            RedesignedTokyo, RedesignedViaduct, RedesignedDocks, RedesignedRustrail,
-            RedesignedFoundry, RedesignedCyberGrave, RedesignedSpireHull, RedesignedApexDescent
-        };
+            var list = new List<CourseDefinition>
+            {
+                RedesignedTokyo, RedesignedViaduct, RedesignedDocks, RedesignedRustrail,
+                RedesignedFoundry, RedesignedCyberGrave, RedesignedSpireHull, RedesignedApexDescent
+            };
+            list.AddRange(WorldCircuits.Courses);
+            return list.ToArray();
+        }
 
         public readonly string Id, Name, MainName, ShortcutName;
         public readonly int Revision, ShortcutRejoin;

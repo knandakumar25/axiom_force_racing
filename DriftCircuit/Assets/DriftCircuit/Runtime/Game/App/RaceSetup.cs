@@ -6,13 +6,21 @@ namespace DriftCircuit
     /// </summary>
     internal sealed class RaceSetup
     {
-        private readonly int[] selectedCircuitIndices = new int[2];
+        private readonly int[] selectedCircuitIndices = new int[CourseDefinition.Cups.Length];
         private readonly int[] driverIndices = { 0, 1, 2, 3 };
         private CourseDefinition.Cup activeCup = CourseDefinition.Cup.City;
 
         /// <summary>Circuits of the chosen cup, in menu order.</summary>
-        internal CourseDefinition[] Circuits =>
-            activeCup == CourseDefinition.Cup.City ? CourseDefinition.All : CourseDefinition.Skyline;
+        internal CourseDefinition[] Circuits => CourseDefinition.ForCup(activeCup);
+
+        /// <summary>The cup being shown.</summary>
+        internal CourseDefinition.Cup ActiveCup => activeCup;
+
+        /// <summary>True while one of the World Tour cups (any cup after City and Skyline) is shown.</summary>
+        internal bool InWorldTour => activeCup > CourseDefinition.Cup.Skyline;
+
+        /// <summary>The World Tour cup last shown, so the World Tour tab returns to it.</summary>
+        private CourseDefinition.Cup lastWorldCup = CourseDefinition.Cup.Europe;
 
         /// <summary>Position of the chosen circuit in <see cref="Circuits"/>; each cup remembers its own.</summary>
         internal int SelectedCircuitIndex => selectedCircuitIndices[(int)activeCup];
@@ -22,7 +30,22 @@ namespace DriftCircuit
         internal int PlayerCount { get; set; } = 2;
 
         /// <summary>Shows another cup.</summary>
-        internal void ChooseCup(CourseDefinition.Cup cup) => activeCup = cup;
+        internal void ChooseCup(CourseDefinition.Cup cup)
+        {
+            activeCup = cup;
+            if (InWorldTour) lastWorldCup = cup;
+        }
+
+        /// <summary>The World Tour tab: shows the World Tour cup that was open last, or the first one.</summary>
+        internal void ChooseWorldTour() => ChooseCup(lastWorldCup);
+
+        /// <summary>Moves to the next (+1) or previous (-1) World Tour cup, wrapping at the ends.</summary>
+        internal void StepWorldCup(int direction)
+        {
+            int first = (int)CourseDefinition.Cup.Europe, count = CourseDefinition.Cups.Length - first;
+            int current = InWorldTour ? (int)activeCup - first : (int)lastWorldCup - first;
+            ChooseCup((CourseDefinition.Cup)(first + (current + direction % count + count) % count));
+        }
 
         /// <summary>Selects a circuit within the current cup.</summary>
         internal void ChooseCircuit(int index) => selectedCircuitIndices[(int)activeCup] = index;

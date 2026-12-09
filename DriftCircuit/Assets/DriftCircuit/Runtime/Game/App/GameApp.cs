@@ -37,6 +37,7 @@ namespace DriftCircuit
         private int playerCount = 1;
 
         internal CourseDefinition[] SetupCircuits => setup.Circuits;
+        internal CourseDefinition.Cup SetupCup => setup.ActiveCup;
         internal int SelectedCircuitIndex => setup.SelectedCircuitIndex;
         internal SetupRaceType RaceType => setup.RaceType;
         internal int SetupPlayerCount => setup.PlayerCount;
@@ -133,6 +134,20 @@ namespace DriftCircuit
         internal void ChooseCup(CourseDefinition.Cup cup)
         {
             setup.ChooseCup(cup);
+            hud.UpdateSetup(this, records);
+        }
+
+        /// <summary>Menu action: opens the World Tour cups at the one shown last.</summary>
+        internal void ChooseWorldTour()
+        {
+            setup.ChooseWorldTour();
+            hud.UpdateSetup(this, records);
+        }
+
+        /// <summary>Menu action: moves to the next or previous World Tour cup.</summary>
+        internal void StepWorldCup(int direction)
+        {
+            setup.StepWorldCup(direction);
             hud.UpdateSetup(this, records);
         }
 

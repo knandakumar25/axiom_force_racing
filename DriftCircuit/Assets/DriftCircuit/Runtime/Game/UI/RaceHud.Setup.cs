@@ -14,9 +14,11 @@ namespace DriftCircuit
 
         private const string RoomCharacters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
-        private readonly Button[] circuitButtons = new Button[4], driverButtons = new Button[4];
+        private Button worldPrev, worldNext;
+        private Text worldCupName;
+        private readonly Button[] circuitButtons = new Button[5], driverButtons = new Button[4];
 
-        private readonly Button[] cupButtons = new Button[2], typeButtons = new Button[3], countButtons = new Button[3];
+        private readonly Button[] cupButtons = new Button[3], typeButtons = new Button[3], countButtons = new Button[3];
 
         private readonly Text[] boardRanks = new Text[BoardPageSize];
 
@@ -69,16 +71,25 @@ namespace DriftCircuit
 
             RectTransform list = Section("Circuit list", card, 0, 112, 348, 474);
             TextAt("Circuits heading", list, 20, 15, 302, 34, 24, Color.white, bold: true).text = "Circuits";
-            cupButtons[0] = ButtonAt("City Cup", list, 20, 62, 148, 42, () => trial.ChooseCup(CourseDefinition.Cup.City));
-            cupButtons[1] = ButtonAt("Skyline Cup", list, 180, 62, 148, 42, () => trial.ChooseCup(CourseDefinition.Cup.Skyline));
+            // Three tabs: the two Axiom Force cups and the World Tour, whose eight regional cups are paged below.
+            cupButtons[0] = ButtonAt("City Cup", list, 20, 62, 98, 42, () => trial.ChooseCup(CourseDefinition.Cup.City));
+            cupButtons[1] = ButtonAt("Skyline Cup", list, 124, 62, 98, 42, () => trial.ChooseCup(CourseDefinition.Cup.Skyline));
+            cupButtons[2] = ButtonAt("World Tour", list, 228, 62, 100, 42, trial.ChooseWorldTour);
+            foreach (Button tab in cupButtons)
+                ButtonLabel(tab).fontSize = 15;
+            worldPrev = ButtonAt("Previous Cup", list, 20, 110, 48, 38, () => trial.StepWorldCup(-1));
+            worldNext = ButtonAt("Next Cup", list, 280, 110, 48, 38, () => trial.StepWorldCup(1));
+            ButtonLabel(worldPrev).text = "<";
+            ButtonLabel(worldNext).text = ">";
+            worldCupName = TextAt("World cup name", list, 72, 110, 204, 38, 17, Aqua, TextAnchor.MiddleCenter, bold: true);
             for (int i = 0; i < circuitButtons.Length; i++)
             {
                 int slot = i;
-                circuitButtons[i] = ButtonAt("Circuit", list, 20, 126 + i * 78, 308, 64, () => trial.ChooseCircuit(slot));
+                circuitButtons[i] = ButtonAt("Circuit", list, 20, 156 + i * 62, 308, 54, () => trial.ChooseCircuit(slot));
                 Text label = ButtonLabel(circuitButtons[i]);
                 label.fontSize = 20;
                 label.alignment = TextAnchor.MiddleLeft;
-                label.rectTransform.sizeDelta = new Vector2(274, 64);
+                label.rectTransform.sizeDelta = new Vector2(274, 54);
             }
 
             RectTransform preview = Section("Circuit preview", card, 366, 112, 432, 474);
@@ -124,6 +135,7 @@ namespace DriftCircuit
 
             var buttons = new List<Button>(circuitButtons);
             buttons.AddRange(cupButtons);
+            buttons.AddRange(new[] { worldPrev, worldNext });
             buttons.AddRange(typeButtons);
             buttons.AddRange(countButtons);
             buttons.AddRange(driverButtons);
@@ -201,13 +213,23 @@ namespace DriftCircuit
         {
             CourseDefinition[] circuits = trial.SetupCircuits;
             CourseDefinition selected = circuits[trial.SelectedCircuitIndex];
-            for (int i = 0; i < circuits.Length; i++)
+            for (int i = 0; i < circuitButtons.Length; i++)
             {
+                // City and Skyline hold four circuits; a World Tour cup holds five.
+                bool shown = i < circuits.Length;
+                circuitButtons[i].gameObject.SetActive(shown);
+                if (!shown) continue;
                 circuitButtons[i].gameObject.name = circuits[i].Name;
                 MarkChoice(circuitButtons[i], i == trial.SelectedCircuitIndex, circuits[i].Name);
             }
-            for (int i = 0; i < cupButtons.Length; i++)
-                MarkChoice(cupButtons[i], i == (int)selected.CircuitCup, i == 0 ? "City Cup" : "Skyline Cup");
+            bool world = trial.SetupCup > CourseDefinition.Cup.Skyline;
+            MarkChoice(cupButtons[0], trial.SetupCup == CourseDefinition.Cup.City, "City Cup");
+            MarkChoice(cupButtons[1], trial.SetupCup == CourseDefinition.Cup.Skyline, "Skyline Cup");
+            MarkChoice(cupButtons[2], world, "World Tour");
+            worldPrev.gameObject.SetActive(world);
+            worldNext.gameObject.SetActive(world);
+            worldCupName.gameObject.SetActive(world);
+            worldCupName.text = CourseDefinition.CupName(trial.SetupCup);
             for (int i = 0; i < typeButtons.Length; i++)
                 MarkChoice(typeButtons[i], i == (int)trial.RaceType, typeButtons[i].name);
 

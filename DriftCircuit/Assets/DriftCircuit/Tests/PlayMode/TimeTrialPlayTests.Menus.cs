@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -153,6 +154,35 @@ public sealed partial class TimeTrialPlayTests
         {
             InputSystem.RemoveDevice(mouse);
         }
+    }
+
+    /// <summary>Every World Tour cup can be paged to, lists five circuits, and any circuit can be started from the menu.</summary>
+    [UnityTest]
+    public IEnumerator WorldTourCupsPageAndStartTheirCircuits()
+    {
+        yield return LoadScene(GameApp.MenuScenePath);
+        yield return Activate("World Tour");
+        Assert.That(trial.SetupCup, Is.EqualTo(CourseDefinition.Cup.Europe));
+        Assert.That(Label("World cup name").text, Is.EqualTo("Europe Cup"));
+        // Paging forward through all eight cups and back to the first.
+        for (int i = 1; i <= 8; i++)
+        {
+            yield return Activate("Next Cup");
+            Assert.That(trial.SetupCup, Is.EqualTo(i == 8 ? CourseDefinition.Cup.Europe : CourseDefinition.Cup.Europe + i));
+            Assert.That(trial.SetupCircuits.Length, Is.EqualTo(5));
+        }
+        yield return Activate("Previous Cup");
+        Assert.That(trial.SetupCup, Is.EqualTo(CourseDefinition.Cup.Oceania));
+        // Leaving for another tab and coming back returns to the cup that was open.
+        yield return Activate("City Cup");
+        yield return Activate("World Tour");
+        Assert.That(trial.SetupCup, Is.EqualTo(CourseDefinition.Cup.Oceania));
+
+        CourseDefinition target = WorldCircuits.Courses.First(c => c.CircuitCup == CourseDefinition.Cup.Africa && c.Name.StartsWith("Cairo"));
+        yield return PickCircuit(target);
+        Assert.That(Label("Selected circuit").text, Is.EqualTo(target.Name));
+        yield return Activate("Start Race");
+        Assert.That(trial.Circuit, Is.SameAs(target));
     }
 
     [UnityTest]

@@ -29,8 +29,35 @@ namespace DriftCircuit
         private static readonly Dictionary<string, SceneryProfile> ById = BuildTable();
 
         /// <summary>The scenery choices for a circuit; plain countryside for an unknown one.</summary>
-        internal static SceneryProfile For(CourseDefinition circuit) =>
-            ById.TryGetValue(circuit.Id, out SceneryProfile profile) ? profile : Plain;
+        internal static SceneryProfile For(CourseDefinition circuit)
+        {
+            if (ById.TryGetValue(circuit.Id, out SceneryProfile profile)) return profile;
+            if (!WorldCircuits.TryGet(circuit.Id, out WorldCircuitSpec world)) return Plain;
+            return ById[circuit.Id] = OfStyle(world.Style);
+        }
+
+        /// <summary>
+        /// Scenery of a World Tour circuit, by the style of its road. Props are listed in course
+        /// coordinates but the roadside placer only reads their model and size, so the positions are zero.
+        /// </summary>
+        private static SceneryProfile OfStyle(RouteStyle style)
+        {
+            TrialScenery.Placement[] Props(params (string Model, float X, float Y, float Z)[] items) =>
+                System.Array.ConvertAll(items, item => new TrialScenery.Placement(item.Model, 0, 0, item.X, item.Y, item.Z));
+            return style switch
+            {
+                RouteStyle.Harbour => new() { PavedYard = true, Dressing = Props(("freight", 12, 6, 7), ("pallet", 5, 1.4f, 5), ("freight", 9, 4, 5)) },
+                RouteStyle.Coastal => new() { Upland = true, Rocky = true, Dressing = Props(("rock", 6, 4, 6), ("retaining-wall", 12, 4, 3)) },
+                RouteStyle.Canal => new() { City = true, StreetZ = 30, PavementOffset = 5, Dressing = Props(("shop", 6, 4, 6), ("office", 9, 10, 8)) },
+                RouteStyle.Riverside => new() { City = true, StreetZ = 30, PavementOffset = 5, Dressing = Props(("office", 9, 14, 8), ("shop", 6, 4, 6)) },
+                RouteStyle.Island => new() { Upland = true, Dressing = Props(("rock", 7, 5, 7), ("scrub", 4, 2, 4)) },
+                RouteStyle.Hillside => new() { Upland = true, Dressing = Props(("shop", 6, 4, 6), ("retaining-wall", 12, 4, 3)) },
+                RouteStyle.Mountain => new() { Upland = true, Rocky = true, Dressing = Props(("rock", 8, 6, 8), ("retaining-wall", 14, 5, 3)) },
+                RouteStyle.Desert => new() { Rocky = true, Dressing = Props(("rock", 7, 4, 7), ("shop", 6, 4, 6)) },
+                RouteStyle.DenseGrid => new() { City = true, StreetZ = 40, PavementOffset = 4, Dressing = Props(("office", 9, 18, 8), ("office", 8, 12, 8)) },
+                _ => new() { Upland = true, Rocky = true, Dressing = Props(("rock", 8, 5, 8), ("castle-wall", 14, 8, 4)) }
+            };
+        }
 
         /// <summary>One entry per circuit.</summary>
         private static Dictionary<string, SceneryProfile> BuildTable() =>

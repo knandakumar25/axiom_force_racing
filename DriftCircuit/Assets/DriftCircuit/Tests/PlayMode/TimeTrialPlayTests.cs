@@ -119,9 +119,20 @@ public sealed partial class TimeTrialPlayTests
         yield return useKeyboard ? PressKey(Key.Enter) : PressPad(GamepadButton.South);
     }
 
+    /// <summary>Opens a cup in Race Setup: City and Skyline by their tabs, a World Tour cup by paging with Next Cup.</summary>
+    private IEnumerator ShowCup(CourseDefinition.Cup cup)
+    {
+        if (cup == CourseDefinition.Cup.City) { yield return Activate("City Cup"); yield break; }
+        if (cup == CourseDefinition.Cup.Skyline) { yield return Activate("Skyline Cup"); yield break; }
+        yield return Activate("World Tour");
+        for (int guard = 0; guard < CourseDefinition.Cups.Length && trial.SetupCup != cup; guard++)
+            yield return Activate("Next Cup");
+        Assert.That(trial.SetupCup, Is.EqualTo(cup));
+    }
+
     private IEnumerator PickCircuit(CourseDefinition circuit)
     {
-        yield return Activate(circuit.CircuitCup == CourseDefinition.Cup.City ? "City Cup" : "Skyline Cup");
+        yield return ShowCup(circuit.CircuitCup);
         yield return Activate(circuit.Name);
         Assert.That(trial.Rules, Is.Null);
     }
