@@ -1,0 +1,70 @@
+step 0100 ai00 4.00 0.58 -231.83 item None used 0 gate 0 lap 0
+step 0100 ai01 0.20 0.58 -235.03 item None used 0 gate 0 lap 0
+step 0100 ai02 0.20 0.58 -231.83 item None used 0 gate 0 lap 0
+step 0100 ai03 -3.60 0.58 -235.03 item None used 0 gate 0 lap 0
+step 0100 ai04 -3.60 0.58 -231.83 item None used 0 gate 0 lap 0
+step 0100 ai05 -7.40 0.58 -235.03 item None used 0 gate 0 lap 0
+step 0100 ai06 -7.40 0.58 -231.83 item None used 0 gate 0 lap 0
+step 0100 ai07 -11.20 0.58 -235.03 item None used 0 gate 0 lap 0
+step 0100 ai08 -11.20 0.58 -231.83 item None used 0 gate 0 lap 0
+step 0100 p1 4.00 0.58 -235.03 item None used 0
+step 0200 ai00 9.62 0.54 -231.49 item None used 0 gate 0 lap 0
+step 0200 ai01 6.88 0.53 -234.06 item None used 0 gate 0 lap 0
+step 0200 ai02 4.94 0.53 -231.37 item None used 0 gate 0 lap 0
+step 0200 ai03 0.54 0.53 -234.63 item None used 0 gate 0 lap 0
+step 0200 ai04 0.24 0.53 -231.46 item None used 0 gate 0 lap 0
+step 0200 ai05 -4.03 0.54 -234.75 item None used 0 gate 0 lap 0
+step 0200 ai06 -5.20 0.54 -231.67 item None used 0 gate 0 lap 0
+step 0200 ai07 -8.64 0.54 -234.82 item None used 0 gate 0 lap 0
+step 0200 ai08 -9.63 0.54 -231.72 item None used 0 gate 0 lap 0
+step 0200 p1 10.61 0.54 -235.03 item None used 0
+step 0300 ai00 50.11 0.63 -227.21 item None used 0 gate 0 lap 0
+step 0300 ai01 45.14 0.62 -227.66 item None used 0 gate 0 lap 0
+step 0300 ai02 34.79 0.59 -226.23 item None used 0 gate 0 lap 0
+step 0300 ai03 27.08 0.57 -232.10 item None used 0 gate 0 lap 0
+step 0300 ai04 31.92 0.58 -229.50 item None used 0 gate 0 lap 0
+step 0300 ai05 18.43 0.55 -231.85 item None used 0 gate 0 lap 0
+step 0300 ai06 20.99 0.56 -230.18 item None used 0 gate 0 lap 0
+step 0300 ai07 13.61 0.54 -232.38 item None used 0 gate 0 lap 0
+step 0300 ai08 13.57 0.54 -230.52 item None used 0 gate 0 lap 0
+step 0300 p1 55.91 0.65 -232.93 item None used 0
+step 0400 ai00 95.33 0.77 -214.03 item None used 0 gate 0 lap 0
+step 0400 ai01 90.64 0.76 -215.50 item None used 0 gate 0 lap 0
+step 0400 ai02 70.28 0.70 -218.84 item None used 0 gate 0 lap 0
+step 0400 ai03 60.74 0.66 -227.48 item None used 0 gate 0 lap 0
+step 0400 ai04 78.36 0.73 -219.62 item None used 0 gate 0 lap 0
+step 0400 ai05 54.37 0.65 -227.79 item None used 0 gate 0 lap 0
+step 0400 ai06 65.13 0.68 -223.33 item None used 0 gate 0 lap 0
+step 0400 ai07 40.67 0.61 -230.24 item None used 0 gate 0 lap 0
+step 0400 ai08 51.78 0.64 -226.07 item None used 0 gate 0 lap 0
+step 0400 p1 104.43 0.79 -217.36 item None used 0
+step 0500 ai00 138.09 0.76 -195.15 item None used 0 gate 1 lap 0
+step 0500 ai01 133.64 0.77 -197.20 item None used 0 gate 1 lap 0
+step 0500 ai02 106.41 0.79 -206.65 item None used 0 gate 0 lap 0
+step 0500 ai03 96.03 0.77 -215.95 item None used 0 gate 0 lap 0
+step 0500 ai04 122.92 0.78 -202.47 item None used 0 gate 0 lap 0
+step 0500 ai05 91.00 0.76 -216.54 item None used 0 gate 0 lap 0
+step 0500 ai06 111.29 0.79 -207.41 item None used 0 gate 0 lap 0
+step 0500 ai07 80.09 0.73 -220.49 item None used 0 gate 0 lap 0
+step 0500 ai08 98.35 0.78 -212.18 item None used 0 gate 0 lap 0
+step 0500 p1 150.71 0.74 -196.06 item None used 0
+step 0600 ai00 177.09 0.63 -171.01 item None used 0 gate 1 lap 0
+step 0600 ai01 173.03 0.65 -173.69 item None used 0 gate 1 lap 0
+step 0600 ai02 142.22 0.75 -189.93 item None used 0 gate 1 lap 0
+step 0600 ai03 130.54 0.78 -201.01 item None used 0 gate 0 lap 0
+step 0600 ai04 164.32 0.68 -179.79 item None used 0 gate 1 lap 0
+step 0600 ai05 125.68 0.78 -202.20 item None used 0 gate 0 lap 0
+step 0600 ai06 154.44 0.72 -185.76 item None used 0 gate 1 lap 0
+step 0600 ai07 119.09 0.79 -205.54 item None used 0 gate 0 lap 0
+step 0600 ai08 142.71 0.75 -192.00 item None used 0 gate 1 lap 0
+step 0600 p1 192.73 0.58 -167.25 item None used 0
+step 0700 ai00 209.35 0.60 -141.30 item None used 0 gate 1 lap 0
+step 0700 ai01 206.06 0.58 -144.89 item None used 0 gate 1 lap 0
+step 0700 ai02 177.19 0.62 -167.77 item None used 0 gate 1 lap 0
+step 0700 ai03 163.65 0.69 -182.42 item None used 0 gate 1 lap 0
+step 0700 ai04 200.18 0.56 -151.49 item None used 0 gate 1 lap 0
+step 0700 ai05 159.03 0.71 -184.22 item None used 0 gate 1 lap 0
+step 0700 ai06 192.56 0.57 -158.45 item None used 0 gate 1 lap 0
+step 0700 ai07 154.77 0.72 -186.95 item None used 0 gate 1 lap 0
+step 0700 ai08 183.13 0.60 -165.72 item None used 0 gate 1 lap 0
+step 0700 p1 225.95 0.70 -128.81 item FluxRibbon used 0

@@ -166,11 +166,11 @@ public sealed class RaceSnapshotTests
     }
 
     /// <summary>Everything the menu and each circuit build, with the optional art switched off.</summary>
-    [UnityTest, Timeout(300000)]
+    [UnityTest, Timeout(900000)]
     public IEnumerator BuiltScenesWithoutArtAreUnchanged() => BuiltScenes(false);
 
     /// <summary>The same with the local art catalog; skipped on a machine that does not have it.</summary>
-    [UnityTest, Timeout(300000)]
+    [UnityTest, Timeout(900000)]
     public IEnumerator BuiltScenesWithArtAreUnchanged()
     {
         if (!Resources.Load<TrialVisualCatalog>(TrialVisualCatalog.ResourceName))

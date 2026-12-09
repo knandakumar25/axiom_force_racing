@@ -1,6 +1,6 @@
 # Axiom Force: Drift Circuit
 
-A 3D arcade kart racer set in the Axiom Force world of Los Angeles in 2157. Its race loop centers on drifting for boost, choosing shortcuts and timing power-ups. It has eight circuits across the City and Skyline Cups; see the [game outline](GAME_OUTLINE.md). There is no story campaign, dialogue or narrative cutscene.
+A 3D arcade kart racer set in the Axiom Force world of Los Angeles in 2157. Its race loop centers on drifting for boost, choosing shortcuts and timing power-ups. It has 48 circuits: eight Axiom Force circuits in the City and Skyline Cups and a 40-circuit World Tour of real-world cities in eight regional cups; see the [game outline](GAME_OUTLINE.md). There is no story campaign, dialogue or narrative cutscene.
 
 The offline time trial runs for three laps on any of these circuits.
 
@@ -14,6 +14,12 @@ The offline time trial runs for three laps on any of these circuits.
 | Cyber Grave Circuit (Skyline Cup) | Stacked salvage yards, a banked exposed ridge and a flooded salvage trench, with a ridge ramp |
 | Spire Outer Hull (Skyline Cup) | A climbing sweep, an open-air transfer bridge and a transit bore beneath it, with a lower transfer ramp |
 | Apex Bastion Descent (Skyline Cup) | A mountainside climb, the fortress ridge and an outer descent through a rock tunnel, with the inner descent |
+
+### World Tour
+
+The World Tour adds 40 circuits in eight regional cups of five: Europe, North America, South America, Africa, Middle East, South Asia, East Asia and Oceania (for example Monaco, Rio de Janeiro, Cairo, Mumbai, Singapore and Sydney). Open them from the **World Tour** tab in Race Setup and page through the cups with the arrow buttons.
+
+These circuits are generated, not drawn by hand. Each is one row of `WorldCircuits.cs` (city, cup, road style, light and weather, seed); `WorldRouteGenerator.cs` grows a closed lap, a shortcut, four gates, structures and item planes from it. Props are the built-in primitives (the optional Synty art is not used for them), so circuits differ by road shape, colours, water and weather rather than by landmark models. They are layouts inspired by each city, not maps of it. All World Tour circuits are revision 1; changing the generator needs a new revision for every circuit it changes.
 
 Stratos Docks starts on the quay and returns to it after the submerged freight tunnel. Cyan lights mark the water lane and amber marks the pilings branch and tunnel portal. The bridge passes above the dive. The chase cameras apply underwater color individually in Local Split.
 

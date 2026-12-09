@@ -19,7 +19,7 @@ Signed-in players sync records and preferences. Each circuit has a leaderboard o
 
 ## Circuits
 
-Each cup has four circuits. Each circuit has one branch that rejoins the main route.
+Each cup has four circuits (World Tour cups have five). Each circuit has one branch that rejoins the main route.
 
 | Cup | Circuit | Driving challenge | Branch | Items |
 |---|---|---|---|---|
@@ -31,6 +31,21 @@ Each cup has four circuits. Each circuit has one branch that rejoins the main ro
 | Skyline Cup | **Cyber Grave Circuit** | A winding salvage yard with an exposed ridge and a flooded trench. | Ridge ramp | yes |
 | Skyline Cup | **Spire Outer Hull** | A climbing sweep, an open-air transfer bridge and a transit bore. | Lower transfer ramp | yes |
 | Skyline Cup | **Apex Bastion Descent** | A fortress climb leads to a long descent through a rock tunnel. | Inner descent | yes |
+
+### World Tour cups
+
+Forty generated circuits, five per cup; each has a shortcut that rejoins the main road, four timed gates and item planes. Road style sets the shape and structures; the circuit's mood sets the light.
+
+| Cup | Circuits (road style) |
+|---|---|
+| Europe | Monaco Harbour Hairpins (harbour), Amalfi Coast Road (coastal), Eifel Forest Ring (mountain), Lisbon Tram Hills (hillside), Edinburgh Old Town Run (hillside) |
+| North America | New York Avenue Grid (grid), Pacific Coast Highway (coastal), Mexico City Zocalo (grid), Vancouver Seawall (harbour), Chicago Riverwalk (riverside) |
+| South America | Rio Corcovado Descent (hillside), Buenos Aires Costanera (riverside), Cartagena Walled City (coastal), Lima Cliff Road (coastal), Santiago Andes Pass (mountain) |
+| Africa | Cairo Pyramid Road (desert), Cape Town Chapman's Drive (coastal), Marrakech Medina Loop (desert), Lagos Lagoon Bridges (canal), Nairobi Savanna Run (plateau) |
+| Middle East | Dubai Marina Night (grid), Istanbul Bosphorus Dash (canal), Doha Corniche (harbour), Petra Canyon Run (desert), Tashkent Silk Road (plateau) |
+| South Asia | Mumbai Marine Drive (coastal), Delhi Lutyens Circuit (grid), Colombo Galle Face (harbour), Kathmandu Valley Climb (mountain), Dhaka River Ghats (riverside) |
+| East Asia | Singapore Marina Bay (harbour), Seoul Han River (riverside), Shanghai Bund Night (grid), Bangkok Canal Rush (canal), Hanoi Lake Loop (canal) |
+| Oceania | Sydney Harbour Bridge (harbour), Auckland Volcano Rim (island), Reykjavik Lava Fields (plateau), Honolulu Diamond Head (island), Hobart Mount Wellington (mountain) |
 
 The shared website lists these names; change `axiom_force_website/src/pages/Games.jsx` with them.
 

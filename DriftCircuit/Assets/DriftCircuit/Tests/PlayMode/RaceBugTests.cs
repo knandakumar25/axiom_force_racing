@@ -261,7 +261,7 @@ public sealed class RaceBugTests
     }
 
     /// <summary>On the grid, the finish gantry's header is above the chase camera's view on every circuit.</summary>
-    [UnityTest]
+    [UnityTest, Timeout(900000)]
     public IEnumerator FinishHeaderStaysOutOfTheStartingView()
     {
         var blocked = new List<string>();

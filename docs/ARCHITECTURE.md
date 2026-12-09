@@ -39,6 +39,8 @@ State on 2026-12-08, after the restructure. Decisions are recorded in [adr/](adr
 
 Race Setup serves the redesigned layout of each circuit (`CourseDefinition.AllCircuits`). The earlier layouts (`CourseDefinition.Tokyo`, `Viaduct`, `Docks`, `Rustrail`, `Foundry`, `CyberGrave`, `SpireHull`, `ApexDescent`) are kept for tests (owner decision, 2026-12-08). Players cannot select them.
 
+World Tour circuits have no earlier layout. `WorldCircuits.Specs` lists them, `WorldRouteGenerator.Build` produces each `CourseDefinition` through `CityRouteDesigns.Create`, and `CircuitProfile`, `TrialEnvironment` and `SceneryProfile` read the spec by circuit id (see ADR 0004). `CourseDefinition.Cup` has ten values; Race Setup shows City, Skyline and a World Tour tab that pages the other eight.
+
 Both layouts of a circuit share its ID. Key scenery and lighting on `circuit.Id`, not on the layout object, or the served layout misses it. Structures placed at fixed coordinates (`TrialScenery.BuildSetPieces`, the earlier layouts' landmarks) still apply to the earlier layouts only.
 
 ## Race end

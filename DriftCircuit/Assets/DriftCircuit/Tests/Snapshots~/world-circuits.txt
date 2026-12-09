@@ -1,0 +1,40 @@
+amalfi-coast-road rev 1 cup Europe stations 28+5 gates 5 pickups 3 water -0.35 sum 21555abc
+auckland-volcano-rim rev 1 cup Oceania stations 28+5 gates 5 pickups 3 water -0.35 sum 5a0ea623
+bangkok-canal-rush rev 1 cup EastAsia stations 28+5 gates 5 pickups 3 water -0.35 sum cf1dc200
+buenos-aires-costanera rev 1 cup SouthAmerica stations 28+5 gates 5 pickups 3 water -0.35 sum 1150dea6
+cairo-pyramid-road rev 1 cup Africa stations 28+5 gates 5 pickups 3 water  sum 38e610fa
+cape-town-chapmans-drive rev 1 cup Africa stations 28+5 gates 5 pickups 3 water -0.35 sum 4e47a619
+cartagena-walled-city rev 1 cup SouthAmerica stations 28+5 gates 5 pickups 3 water -0.35 sum c468ce09
+chicago-riverwalk rev 1 cup NorthAmerica stations 28+5 gates 5 pickups 3 water -0.35 sum 15a92e7f
+colombo-galle-face rev 1 cup SouthAsia stations 28+5 gates 5 pickups 3 water -0.35 sum 54322e53
+delhi-lutyens-circuit rev 1 cup SouthAsia stations 28+5 gates 5 pickups 3 water  sum 653f0e25
+dhaka-river-ghats rev 1 cup SouthAsia stations 28+5 gates 5 pickups 3 water -0.35 sum 2e0b1cbb
+doha-corniche rev 1 cup MiddleEast stations 28+5 gates 5 pickups 3 water -0.35 sum 4d7871bf
+dubai-marina-night rev 1 cup MiddleEast stations 28+5 gates 5 pickups 3 water  sum fff1e56b
+edinburgh-old-town-run rev 1 cup Europe stations 28+5 gates 5 pickups 3 water  sum 81569fc4
+eifel-forest-ring rev 1 cup Europe stations 28+5 gates 5 pickups 3 water  sum 82edadf0
+hanoi-lake-loop rev 1 cup EastAsia stations 28+5 gates 5 pickups 3 water -0.35 sum 62c21cf3
+hobart-mount-wellington rev 1 cup Oceania stations 28+5 gates 5 pickups 3 water  sum 08ea679a
+honolulu-diamond-head rev 1 cup Oceania stations 28+5 gates 5 pickups 3 water -0.35 sum b5c366ac
+istanbul-bosphorus-dash rev 1 cup MiddleEast stations 28+5 gates 5 pickups 3 water -0.35 sum d9124069
+kathmandu-valley-climb rev 1 cup SouthAsia stations 28+5 gates 5 pickups 3 water  sum 23c30036
+lagos-lagoon-bridges rev 1 cup Africa stations 28+5 gates 5 pickups 3 water -0.35 sum fccf7d73
+lima-cliff-road rev 1 cup SouthAmerica stations 28+5 gates 5 pickups 3 water -0.35 sum c3666fe1
+lisbon-tram-hills rev 1 cup Europe stations 28+5 gates 5 pickups 3 water  sum f4c375dc
+marrakech-medina-loop rev 1 cup Africa stations 28+5 gates 5 pickups 3 water  sum f2f6f1cc
+mexico-city-zocalo rev 1 cup NorthAmerica stations 28+5 gates 5 pickups 3 water  sum ca875597
+monaco-harbour-hairpins rev 1 cup Europe stations 28+5 gates 5 pickups 3 water -0.35 sum 9b0d10bc
+mumbai-marine-drive rev 1 cup SouthAsia stations 28+5 gates 5 pickups 3 water -0.35 sum b656eb93
+nairobi-savanna-run rev 1 cup Africa stations 28+5 gates 5 pickups 3 water  sum c6d29459
+new-york-avenue-grid rev 1 cup NorthAmerica stations 28+5 gates 5 pickups 3 water  sum 2cc7b5fc
+pacific-coast-highway rev 1 cup NorthAmerica stations 28+5 gates 5 pickups 3 water -0.35 sum 599af872
+petra-canyon-run rev 1 cup MiddleEast stations 28+5 gates 5 pickups 3 water  sum d8014123
+reykjavik-lava-fields rev 1 cup Oceania stations 28+5 gates 5 pickups 3 water  sum 48fc5705
+rio-corcovado-descent rev 1 cup SouthAmerica stations 28+5 gates 5 pickups 3 water  sum 4905b0a5
+santiago-andes-pass rev 1 cup SouthAmerica stations 28+5 gates 5 pickups 3 water  sum e804bb60
+seoul-han-river rev 1 cup EastAsia stations 28+5 gates 5 pickups 3 water -0.35 sum fa9ac4cf
+shanghai-bund-night rev 1 cup EastAsia stations 28+5 gates 5 pickups 3 water  sum 9e2b429b
+singapore-marina-bay rev 1 cup EastAsia stations 28+5 gates 5 pickups 3 water -0.35 sum fb610dad
+sydney-harbour-bridge rev 1 cup Oceania stations 28+5 gates 5 pickups 3 water -0.35 sum 5614fca9
+tashkent-silk-road rev 1 cup MiddleEast stations 28+5 gates 5 pickups 3 water  sum 9ce1e4ff
+vancouver-seawall rev 1 cup NorthAmerica stations 28+5 gates 5 pickups 3 water -0.35 sum 56d43e29
