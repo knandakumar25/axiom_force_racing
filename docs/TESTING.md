@@ -9,8 +9,8 @@ unity open ./DriftCircuit
 unity command --project-path ./DriftCircuit test run --mode all --async-tests true --timeout 1800
 unity command --project-path ./DriftCircuit test status
 ./tools/check-guids.ps1
-npm --prefix backend start   # in a separate terminal, with local PostgreSQL running
-npm --prefix backend test
+backend/.venv/Scripts/python backend/manage.py serve  # in a separate terminal, with local PostgreSQL running
+backend/.venv/Scripts/python backend/manage.py test
 ./tools/website-smoke.ps1
 ```
 

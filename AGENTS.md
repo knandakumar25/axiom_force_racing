@@ -1,6 +1,6 @@
 # Axiom Force: Drift Circuit
 
-A 3D arcade kart racer in Unity with its own Express API. Read `README.md` and `GAME_OUTLINE.md` first; project facts are in `docs/PROJECT.md`.
+A 3D arcade kart racer in Unity with its own Django API. Read `README.md` and `GAME_OUTLINE.md` first; project facts are in `docs/PROJECT.md`.
 
 ## Skills (mandatory before every edit)
 

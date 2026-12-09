@@ -21,7 +21,7 @@ namespace DriftCircuit
         public int Gate;
     }
 
-    /// <summary>Connects to the Express WebSocket race relay (`/ws/race`) for online multiplayer rooms.</summary>
+    /// <summary>Connects to the Django (ASGI) WebSocket race relay (`/ws/race`) for online multiplayer rooms.</summary>
     internal sealed class NetRaceClient : IDisposable
     {
         [Serializable]

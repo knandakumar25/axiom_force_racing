@@ -24,7 +24,7 @@ Rustrail Junction is the final City Cup circuit. Follow the trestle into the rai
 Open `Assets/DriftCircuit/Scenes/TrackSelect.unity` in Unity and enter Play Mode. The game starts in **Race Setup** with City Cup, Little Tokyo–Skyport, and Time Trial selected. Choose a circuit to see its route map, best lap, best total, and driver credit. Each cup remembers its selection for the session. **Start Race** launches the selected circuit and race type. The dedicated Little Tokyo scene enters the race directly.
 
 - **Time Trial** has one driver and saves personal bests. **Quick Race** has player and rival driver selectors. **Local Split** offers two, three, or four local players, each with a driver selector. Quick Race and Local Split fill a 10-racer field with AI.
-- **Settings** holds **Ghost** and **Route Beacon**. When signed in, the game syncs race preferences and personal bests through the racing Express API (`http://127.0.0.1:8001`). Local records are available offline.
+- **Settings** holds **Ghost** and **Route Beacon**. When signed in, the game syncs race preferences and personal bests through the racing Django API (`http://127.0.0.1:8001`). Local records are available offline.
 - **Sign In** opens Clerk browser authentication. **Online** hosts a room for the selected circuit or joins a four-character room. Type the code or choose its characters with the controller, then select **Use Code** and **Join Room**. The host starts the room race, then guests select **Enter Online Race**. **Leaderboard** shows each track's fastest three-lap totals. It opens on the selected circuit; Previous Track and Next Track change circuit, and Previous and Next turn pages. Times come from signed-in players' time trials and the server does not verify them. It only refuses totals quicker than a kart could drive three laps of that circuit, so a believable made-up time would still be listed. Leaving an online race from Track Select also leaves the room.
 - Each player's HUD is anchored to their camera viewport. Two players use side-by-side views. Three and four players use a 2×2 grid, with the lower-right quadrant vacant in three-player mode.
 
@@ -146,19 +146,21 @@ Tripo DCC Bridge 1.0.14 is an optional local Editor plugin. Download the [offici
 
 ## Development services
 
+This repository runs on its own. Related repositories are optional: `axiom_force_website` for the player website, and `axiom_force_unity` as the source of the account code in `backend/` (see `backend/README.md`, "Keeping the shared code in step").
+
 Copy `.env.example` to `.env`. Set a unique development database password and a random JWT signing key of at least 32 characters. From the repository root, start the default stack:
 
 ```powershell
-npm --prefix backend start
+backend\.venv\Scripts\python backend\manage.py serve
 ```
 
 | Service | Address or command |
 | --- | --- |
 | PostgreSQL | `127.0.0.1:5433`, a separate local database |
-| Express API | `http://127.0.0.1:8001/api/health` |
+| Django API | `http://127.0.0.1:8001/api/health` |
 | Race room relay | `ws://127.0.0.1:8001/ws/race` |
 | Shared player website | [http://localhost:5173](http://localhost:5173), started from the sibling website checkout |
-| Backend tests | `npm --prefix backend test` |
+| Backend tests | `backend\.venv\Scripts\python backend\manage.py test` |
 | Browser smoke test | `./tools/website-smoke.ps1` |
 | Standalone C# tools | `dotnet --info` (local .NET SDK) |
 
@@ -179,7 +181,7 @@ No export has been run with the current setup, so it is unverified. The script b
 | Path | Contents |
 | --- | --- |
 | `DriftCircuit/` | Unity assets, packages and project settings |
-| `backend/` | Express API, SQL migrations and tests |
+| `backend/` | Django API, migrations and tests |
 | `tools/` | Asset reference check and the shared website smoke launcher |
 | `export/` | Opt-in exporter |
 | `AGENTS.md` and agent-specific instructions | Project workflows and rules |

@@ -7,7 +7,7 @@ using UnityEngine;
 namespace DriftCircuit
 {
     /// <summary>
-    /// Talks to the racing Express API (`/api/auth/` and `/api/game/`), which persists
+    /// Talks to the racing Django API (`/api/auth/` and `/api/game/`), which persists
     /// accounts, slots, documents, and leaderboards in PostgreSQL. Never opens PostgreSQL directly.
     /// </summary>
     internal sealed partial class HttpRacingSaveStore : IRacingSaveStore, IDisposable

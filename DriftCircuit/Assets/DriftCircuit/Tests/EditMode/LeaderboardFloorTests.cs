@@ -22,8 +22,8 @@ public sealed class LeaderboardFloorTests
     [Test]
     public void ServerFloorsMatchTheServedLayouts()
     {
-        string path = Path.Combine(Application.dataPath, "../../backend/src/lib/racing/trialFloors.js");
-        var floors = Regex.Matches(File.ReadAllText(path), @"(trial_\w+):\s*(\d+)")
+        string path = Path.Combine(Application.dataPath, "../../backend/game/racing/floors.py");
+        var floors = Regex.Matches(File.ReadAllText(path), @"'(trial_\w+)':\s*(\d+)")
             .Cast<Match>()
             .ToDictionary(m => m.Groups[1].Value, m => int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture));
         float fastest = DriverProfile.All.Max(driver => driver.BoostSpeed);
@@ -35,12 +35,12 @@ public sealed class LeaderboardFloorTests
             float shortest = Mathf.Min(Length(circuit, false), Length(circuit, true));
             int limit = Mathf.FloorToInt(TrialRules.LapCount * shortest * Slack / fastest);
             string key = HttpRacingSaveStore.TrialKey(circuit);
-            wanted.AppendLine($"  {key}: {limit},");
+            wanted.AppendLine($"  '{key}': {limit},");
             // Not far below the limit either, or the floor stops doing anything.
             if (!floors.TryGetValue(key, out int floor) || floor > limit || floor < limit - 10)
                 wrong.Add(key);
         }
-        Assert.That(wrong, Is.Empty, "Set these in trialFloors.js:\n" + wanted);
+        Assert.That(wrong, Is.Empty, "Set these in backend/game/racing/floors.py:\n" + wanted);
         Assert.That(floors.Count, Is.EqualTo(CourseDefinition.AllCircuits.Length));
     }
 

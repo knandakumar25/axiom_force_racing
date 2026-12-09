@@ -1,31 +1,70 @@
-# Accounts API Blueprint
+# Racing API
 
-## System Overview
+## System overview
 
-Express 5 on Node 26 serves password sign-in, Clerk browser sign-in, onboarding, profiles and emailed security codes. It replaces Django while retaining `/api/auth/` paths, public JSON shapes, `accounts_*` tables and PBKDF2 password hashes. Old Django-signed JWTs are rejected (`src/lib/tokens.js`).
+Django 6 and Django REST Framework serve the Drift Circuit game's password sign-in, Clerk browser
+sign-in, onboarding, profiles, emailed security codes, per-account saves and the online race
+relay. It replaces the Express (Node) API and keeps its `/api/auth/` and `/api/game/` paths, JSON
+shapes, `accounts_*` and `game_*` table names and `/ws/race` WebSocket. The account, sign-in and
+save code is a copy of the main game's accounts API (the `accounts/backend/` folder of the separate
+`axiom_force_unity` repository, the source of truth); the Drift Circuit rules live apart in `game/racing/`.
 
-## Interface
+## Standalone, with one optional sibling
 
-- [Runtime](./src/README.md): app composition, environment settings, pool, startup and migration runner.
-- [Migrations](./migrations/README.md): ordered account schema changes.
-- [Tests](./test/README.md): HTTP assertions and isolated PostgreSQL fixtures.
-- [Browser test tools](./scripts/README.md): disposable API and restricted proxy.
-- [package.json](./package.json) declares `start`, `migrate` and `test`.
+This repository runs on its own: create the venv, set the environment variables and run `manage.py serve`.
+It needs no other repository at run time. Only `tools/sync_shared.py` reads the main game's repository,
+and `WEBSITE_DIST` (default `../../axiom_force_website/dist`) is used only to serve a built website.
+
+## Setup and commands
+
+Run from this folder, in PowerShell. Requires Python 3.12 or newer and a local PostgreSQL.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements.txt
+# environment (see ..\.env.example): DB_PASSWORD, JWT_SIGNING_KEY (32+ characters), PORT=8001, ...
+.\.venv\Scripts\python manage.py serve          # migrate, then serve HTTP and /ws/race on PORT
+.\.venv\Scripts\python manage.py test           # needs CREATEDB; uses its own test database
+.\.venv\Scripts\python manage.py cleanup        # one expired-data cleanup pass
+```
+
+The database (`DB_NAME`) must exist. `serve` applies migrations with `--fake-initial`, so a
+database made by the Express version (including its `game_slot_doc_key_idx` index) is adopted in
+place.
+
+## Layout
+
+- `config/`: settings (from environment variables), URLs, WSGI, ASGI (routes `/ws/race` to the relay) and `e2e_*` for the browser test.
+- `accounts/`: identical to the main game's accounts app.
+- `game/`: save slots, retry-safe commits, account documents and the leaderboard (as the main game), plus:
+  - `game/racing/trials.py`: the `drift_circuit` slot, trial document keys, record validation and merging, the per-circuit board.
+  - `game/racing/floors.py`: the shortest believable total for each served circuit layout.
+  - `game/racing/rooms.py`: in-memory race rooms (create, join by code, start, relay state, leave).
+  - `game/racing/relay.py`: the ASGI websocket endpoint (`/ws/race`) over those rooms.
+- `scripts/`: the browser-test proxy ([README](./scripts/README.md)).
+- `tools/sync_shared.py`: keeps the shared account code identical to the main game's (see below).
+
+## Keeping the shared code in step
+
+The account code is copied because the repositories are separate. Fix bugs in the main game's
+`accounts/backend/` first, then from this folder run `python tools/sync_shared.py --check` (lists drift, exits 1)
+and `python tools/sync_shared.py` (copies the files over; pass `--source <path>` if the repositories are not
+side by side). Files racing keeps its own version of are listed in the script (`serve.py`, `game/saves.py`, `game/views.py`).
+Run the tests after a sync.
 
 ## Invariants
 
-- `loadConfig` requires `JWT_SIGNING_KEY` of at least 32 characters for normal startup (`src/config.js`).
-- `server.js` waits for PostgreSQL and completes migration before listening. Migration preserves existing account tables and checks required columns.
-- Refresh rotation and browser redemption use PostgreSQL transactions. Revoking refresh tokens leaves issued access tokens valid until expiry (`src/lib/tokens.js`).
-- `createApp` uses Bearer authentication and allows any CORS origin without credentials. Required, optional and absent authentication differ; see [libraries](./src/lib/README.md).
+- Trial documents (`trial_<circuit>_r<revision>`) live only in the `drift_circuit` slot, must match their key, and are merged: the fastest total owns the run data, `BestLap` is the minimum of both.
+- A total below the circuit's floor in `floors.py` is refused and left off the leaderboard.
+- Race messages are at most 4096 bytes; a larger one closes the socket with code 1009. Rooms hold up to 10 racers and live in process memory, so a restart ends every race.
+- The relay does not authenticate racers or check their movement.
+- The rest of the invariants are those of the main game's accounts API.
 
-## Side Effects
+## Side effects
 
-- Account operations read/write PostgreSQL. Startup applies pending migrations. The server purges eligible expired tokens, codes and browser sessions at startup and hourly (`src/server.js:cleanUp`).
-- Clerk calls and Resend delivery can make external HTTP requests. Without `RESEND_API_KEY`, mail is printed to stdout (`src/lib/mail.js:mailerFor`).
-- Startup opens an HTTP listener (default port 8000), timers and a database pool. Signal handlers close the listener and pool (`src/server.js:shutdown`).
+- `serve` opens a uvicorn listener, applies migrations and runs an hourly cleanup thread.
+- Clerk and Resend calls are outgoing HTTP. Without `RESEND_API_KEY` mail is printed to the console.
 
 ## Verification
 
-- From `backend/`: `npm test` runs Node tests serially and requires PostgreSQL with create/drop permission for `accounts_test`.
-- Documentation-only edits do not require tests; listed commands do not imply a completed test run.
+`manage.py test` runs the account and save tests plus the racing rules and relay tests against PostgreSQL. It does not exercise real Clerk or Resend.

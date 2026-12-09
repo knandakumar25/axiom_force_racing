@@ -8,7 +8,7 @@ The main game already has an accounts API. The racer is a separate repository an
 
 ## Decision
 
-Run a separate Express API and PostgreSQL volume (`127.0.0.1:8001` and `5433`). The account, sign-in and mail code follows the main game's design; Drift Circuit rules are kept apart in `backend/src/lib/racing/`.
+Run a separate Django API and PostgreSQL database (`127.0.0.1:8001` and `5433`). The account, sign-in and mail code follows the main game's design; Drift Circuit rules are kept apart in `backend/game/racing/`.
 
 ## Alternatives
 

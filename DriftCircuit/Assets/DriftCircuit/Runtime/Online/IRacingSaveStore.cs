@@ -21,7 +21,7 @@ namespace DriftCircuit
         public double time;
     }
 
-    /// <summary>Account-linked save and settings contract backed by the Express/PostgreSQL API.</summary>
+    /// <summary>Account-linked save and settings contract backed by the Django/PostgreSQL API.</summary>
     internal interface IRacingSaveStore
     {
         bool IsSignedIn { get; }

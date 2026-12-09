@@ -462,7 +462,7 @@ public sealed class RaceItemTests
         Assert.That(RaceItems.TryPlacement(owner, CourseDefinition.Viaduct, out _, out _), Is.True);
     }
 
-    /// <summary>InMemoryRacingSaveStore mirrors the Express/PostgreSQL save contract when signed in.</summary>
+    /// <summary>InMemoryRacingSaveStore mirrors the Django/PostgreSQL save contract when signed in.</summary>
     [Test]
     public void InMemoryRacingSaveStoreSyncsRecordsAndSettings()
     {
