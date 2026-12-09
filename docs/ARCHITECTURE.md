@@ -47,4 +47,4 @@ Both layouts of a circuit share its ID. Key scenery and lighting on `circuit.Id`
 
 ## Backend
 
-Drift Circuit code is in `backend/src/lib/racing/`; accounts, sign-in and mail code is shared in design with the main game's API but the two services and databases are separate.
+Drift Circuit code is in `backend/game/racing/` (trial records and leaderboard floors in `trials.py` and `floors.py`, the race relay in `relay.py` and `rooms.py`); accounts, sign-in and mail code is shared in design with the main game's API but the two services and databases are separate.

@@ -266,11 +266,18 @@ namespace DriftCircuit
                     {
                         string json = sb.ToString();
                         sb.Clear();
-                        Receive(json);
+                        // A malformed frame (JsonUtility throws) drops only that one message. Letting it reach the
+                        // outer catch would report "disconnected" while the socket stays open and nothing reads it.
+                        try { Receive(json); }
+                        catch { /* skip the bad message and keep reading */ }
                     }
                 }
             }
-            catch { }
+            catch
+            {
+                // A transport failure (dropped socket, aborted close) ends the loop: the "disconnected" message
+                // below tells the game, so the exception text is not needed. Bad frames are handled above.
+            }
             // A cancelled token means this client closed the connection itself and has already forgotten the room.
             if (!token.IsCancellationRequested)
                 incoming.Enqueue(new WireMessage { type = "disconnected" });
@@ -286,7 +293,12 @@ namespace DriftCircuit
                 await socket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true,
                     cts?.Token ?? CancellationToken.None);
             }
-            catch { }
+            catch
+            {
+                // A failed send is not reported here. On a dead socket the receive loop also fails and raises
+                // "disconnected". After a local disconnect (token cancelled, socket disposed) the room is already
+                // cleared, so there is nothing left to tell the game. A half-open connection has no send timeout.
+            }
             finally
             {
                 sendGate.Release();

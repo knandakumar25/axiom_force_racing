@@ -9,7 +9,7 @@ unity open ./DriftCircuit
 unity command --project-path ./DriftCircuit test run --mode all --async-tests true --timeout 1800
 unity command --project-path ./DriftCircuit test status
 ./tools/check-guids.ps1
-backend/.venv/Scripts/python backend/manage.py serve  # in a separate terminal, with local PostgreSQL running
+backend/.venv/Scripts/python backend/manage.py serve  # to play against the API; tests do not need it (set PORT=8001 to match the game's default URL, otherwise it listens on 8000)
 backend/.venv/Scripts/python backend/manage.py test
 ./tools/website-smoke.ps1
 ```
@@ -29,7 +29,7 @@ The full Unity run takes about 20 minutes. Leave the Editor, keyboard and contro
 | `Tests/PlayMode/RaceBugTests.cs` | One regression test for each fixed race fault |
 | `Tests/PlayMode/OnlineConnectionTests.cs` | The room client against a stand-in relay on this machine |
 | `Tests/PlayMode/RaceSnapshotTests.cs` | Every served circuit as built, and the screens, compared as text |
-| `backend/test/` | API, saves, leaderboard and relay |
+| `backend/accounts/tests/`, `backend/game/tests/` | API, saves, leaderboard and relay (Django `manage.py test`) |
 
 ## Snapshots
 

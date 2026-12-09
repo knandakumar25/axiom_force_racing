@@ -20,6 +20,6 @@
 | `DriftCircuit/Assets/DriftCircuit/` | `Runtime/`, `Editor/`, `Scenes/`, `Resources/`, `Tests/` |
 | `backend/` | Django API, migrations, tests |
 | `tools/` | Check and smoke-test scripts |
-| `unity/`, `export/` | Headless Editor image and opt-in exporter |
+| `export/` | Opt-in local exporter |
 
 Commit Unity assets with their `.meta` files. Licensed vendor art and the Tripo plugin are local only.

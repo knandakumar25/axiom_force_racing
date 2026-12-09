@@ -33,4 +33,4 @@ Skills are in your agent's user folder (`~/.claude/skills`, `~/.agents/skills`, 
 ## Project facts (every agent)
 
 - Read `docs/PROJECT.md` before starting work.
-- Read `docs/TESTING.md` before changing code, the API or `compose.yaml`.
+- Read `docs/TESTING.md` before changing code or the API.

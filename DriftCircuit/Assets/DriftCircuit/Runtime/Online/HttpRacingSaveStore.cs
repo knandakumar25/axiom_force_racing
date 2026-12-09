@@ -36,7 +36,7 @@ namespace DriftCircuit
         internal HttpRacingSaveStore(string baseUrlOverride = null, string tokenPathOverride = null,
             HttpMessageHandler handler = null)
         {
-            // Compose binds the development API to IPv4 loopback. Some Unity hosts resolve localhost to IPv6 first.
+            // The development API listens on IPv4 loopback. Some Unity hosts resolve localhost to IPv6 first, so the default is 127.0.0.1.
             baseUrl = (baseUrlOverride ?? Environment.GetEnvironmentVariable("AXIOM_RACING_API_URL") ?? "http://127.0.0.1:8001").TrimEnd('/');
             string tokenPath = tokenPathOverride ?? Path.Combine(Application.persistentDataPath, "racing-auth.json");
             http = handler == null ? new HttpClient() : new HttpClient(handler);

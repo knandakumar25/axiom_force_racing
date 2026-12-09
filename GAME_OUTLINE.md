@@ -48,10 +48,10 @@ Each kart holds one item and uses it with one button. Item gates do not block th
 | **Pulse Shield** | Absorbs one disruption within a short window. | It runs out if nothing hits. |
 | **Flux Ribbon** | Leaves a marked patch that briefly reduces grip. | Steer round it or shield. It expires quickly. |
 | **Signal Tap** | A visible pulse straight ahead that slows the first rival it reaches. | No tracking. Change lane or shield. |
-| **Slipstream Link** | Helps a kart close the gap while it holds a line behind a rival. | Ends when the driver leaves the draft. |
+| **Slipstream Link** | Helps a kart close the gap while it holds a line behind a rival. | Pauses when the driver leaves the draft and resumes if they re-enter within its fixed 4 s window. |
 | **Route Beacon** | Highlights the branch and its entry. | Information only. |
 
-Stratos Docks grants a fixed item at each gate. The other circuits with items draw from a shuffled pool that favours Relay Boost and Slipstream Link for a trailing kart.
+Stratos Docks grants a fixed item at each gate. The other circuits with items draw from a shuffled pool. When the shared bag refills it adds extra Relay Boost and Slipstream Link entries, which every kart can draw; "trailing" in the code means behind the first rival or player 2, not behind the field.
 
 ## Not built
 

@@ -199,7 +199,11 @@ namespace DriftCircuit
                 };
                 using HttpResponseMessage response = await http.SendAsync(req);
             }
-            catch { }
+            catch
+            {
+                // Cancelling the browser sign-in is best effort. The server expires the pending session
+                // by itself, so a failed request needs no message to the player.
+            }
         }
 
         /// <summary>Invalidates the session and removes its saved credentials.</summary>
