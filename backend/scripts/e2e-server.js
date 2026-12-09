@@ -3,7 +3,7 @@
  *
  * Replaces Django's `tools/playwright/backend_server.py`. Run it inside the backend container:
  *
- *   docker compose exec -T backend node scripts/e2e-server.js
+ *   node scripts/e2e-server.js          (from backend/)
  *
  * It recreates its own database, `test_browser_handoff` (never `accounts_db`), applies the
  * migrations, keeps every outgoing email in memory, and serves the real API on container port

@@ -9,8 +9,8 @@
 ## Technology
 
 - Unity (URP, Input System), C#, project in `DriftCircuit/`. The Editor version is in `DriftCircuit/ProjectSettings/ProjectVersion.txt`.
-- Express API and PostgreSQL in Docker (API on 127.0.0.1:8001, database on 5433). Copy `.env.example` to `.env` first.
-- Standalone C#/.NET tooling runs through the opt-in `csharp` Docker service.
+- Express API and a local PostgreSQL (API on 127.0.0.1:8001, database on 5433). Copy `.env.example` to `.env` first.
+- Standalone C#/.NET tooling runs with the locally installed .NET SDK.
 - iOS needs a separately approved Mac workflow.
 
 ## Layout

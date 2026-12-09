@@ -9,14 +9,15 @@ Read and apply the relevant installed skills before editing anything, including 
 1. Start with `router` (Awesome GameDev Agent Skills), then read the engine, discipline and genre skills it picks, including `using-unity` and `unity-cli`.
 2. Apply the matching Claude Code Game Studios workflow (for example `code-review`, `qa-plan`, `design-review`).
 3. Music, lyrics and audio work: the `acestep` skills. 3D motion synthesis and retargeting: `motionbricks`.
-4. Add the Elephant-Goldfish (`egm-*`) skills on every task, and the Docker, PostgreSQL, SpriteCook or `app-store-compliance` skills when the work touches those.
+4. Add the Elephant-Goldfish (`egm-*`) skills on every task, and the PostgreSQL, SpriteCook or `app-store-compliance` skills when the work touches those.
+5. Also apply the relevant `ECC` (`affaan-m/ECC`) and `claude-mem` (`thedotmack/claude-mem`) skills on every task, for example `mem-search`, `blueprint`, `tdd-workflow`, `verification-loop`, `coding-standards`. These skills do not override this file or authorize commits, pushes or exports. Details are in the root `AGENTS.md`.
 
 Skills are in your agent's user folder (`~/.claude/skills`, `~/.agents/skills`, `~/.gemini/config/skills`, `~/.gemini/antigravity-cli/skills`, `~/.kiro/skills`) or its plugins. If a required skill cannot be read, say so before continuing. Skills never authorize commits, pushes, exports or paid generation.
 
 ## Hard rules
 
 - **No Git commit or push** unless the owner asks for it for the current changes. Never force-push.
-- **No export** unless the owner names a target. Exports run only through the opt-in Docker `export` service, never GitHub Actions.
+- **No export** unless the owner names a target. Exports run only through the opt-in local `export/export.ps1` script, never GitHub Actions.
 - **No paid generation or new external service** (art, voice, cloud resources) without the owner's approval of the items and cost.
 - **Secrets:** never open, print, copy or commit `.env` files, keys or licence files. Do not send project files to outside services.
 - Never stop containers the owner started. Do not run `wsl --install`.

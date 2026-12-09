@@ -2,7 +2,7 @@
  * Loopback proxy that lets a Windows game process reach the throwaway test API
  * (`e2e-server.js`) for a live sign-in check. Replaces Django's `tools/playwright/local_proxy.py`.
  *
- *   docker compose run --rm --no-deps -p 127.0.0.1:18002:8002 backend node scripts/e2e-proxy.js
+ *   node scripts/e2e-proxy.js          (from backend/, with e2e-server.js running)
  *
  * Only `/api/...` is forwarded to `backend:8002`; the test-only `/__test__/...` routes (mail and
  * fixtures) stay unreachable from the host. Only the method, path, query, Content-Type and

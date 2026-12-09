@@ -6,7 +6,7 @@
  * requests (`purgeExpired`), so those tables do not grow without limit, and retries Clerk
  * deletions for deleted accounts that Clerk could not take at the time (`processClerkDeletions`).
  *
- * SIGTERM and SIGINT (`docker compose stop`) close the listener and the pool before exiting.
+ * SIGTERM and SIGINT (Ctrl+C or a process stop) close the listener and the pool before exiting.
  */
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';

@@ -10,7 +10,7 @@ Express 5 on Node 26 serves password sign-in, Clerk browser sign-in, onboarding,
 - [Migrations](./migrations/README.md): ordered account schema changes.
 - [Tests](./test/README.md): HTTP assertions and isolated PostgreSQL fixtures.
 - [Browser test tools](./scripts/README.md): disposable API and restricted proxy.
-- [package.json](./package.json) declares `start`, `migrate` and `test`. [Dockerfile](./Dockerfile) has `runtime` and `dev` targets; `dev` adds tests and browser helpers. Both run as `node`.
+- [package.json](./package.json) declares `start`, `migrate` and `test`.
 
 ## Invariants
 
@@ -28,5 +28,4 @@ Express 5 on Node 26 serves password sign-in, Clerk browser sign-in, onboarding,
 ## Verification
 
 - From `backend/`: `npm test` runs Node tests serially and requires PostgreSQL with create/drop permission for `accounts_test`.
-- From repository root with the development container: `docker compose exec -T backend npm test`. Backend source is baked into the image; rebuild after source changes before verifying in that container.
 - Documentation-only edits do not require tests; listed commands do not imply a completed test run.

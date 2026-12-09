@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace DriftCircuit.Editor
 {
-    /// <summary>Headless CI/Docker player build entry points invoked via -executeMethod.</summary>
+    /// <summary>Headless player build entry points invoked via -executeMethod.</summary>
     public static class BuildScript
     {
         public static void PerformBuild()

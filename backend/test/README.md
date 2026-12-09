@@ -32,4 +32,3 @@ Node's built-in test runner and Supertest verify the Express API, transport cont
 
 - From `backend/`: `npm test` (Node >=26 and installed development dependencies, PostgreSQL reachable).
 - Focused transport check: `node --test test/clerkClient.test.js test/mailTransport.test.js`.
-- From repository root using the rebuilt development image: `docker compose exec -T backend npm test`.

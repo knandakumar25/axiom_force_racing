@@ -9,8 +9,8 @@ unity open ./DriftCircuit
 unity command --project-path ./DriftCircuit test run --mode all --async-tests true --timeout 1800
 unity command --project-path ./DriftCircuit test status
 ./tools/check-guids.ps1
-docker compose up -d --wait db backend
-docker compose exec -T backend npm test
+npm --prefix backend start   # in a separate terminal, with local PostgreSQL running
+npm --prefix backend test
 ./tools/website-smoke.ps1
 ```
 
@@ -18,13 +18,7 @@ The full Unity run takes about 20 minutes. Leave the Editor, keyboard and contro
 
 `check-guids.ps1` needs `uv` and the `unity-csharp-scripting` skill. It ignores the licensed vendor art, which has missing script references of its own.
 
-`website-smoke.ps1` needs the sibling website checkout and its Compose site running.
-
-To test backend changes without rebuilding the running container, use PowerShell (Git Bash rewrites the mount paths):
-
-```powershell
-docker compose run --rm --no-deps -T -v "./backend/src:/app/src:ro" -v "./backend/test:/app/test:ro" backend npm test
-```
+`website-smoke.ps1` needs the sibling website checkout and its site running (`start.ps1`).
 
 ## What the tests cover
 
@@ -53,6 +47,6 @@ A test that feeds input once per frame must fix the frame length, or it depends 
 
 ## API rules
 
-- Rebuild after editing: `docker compose up -d --build backend`. Do not recreate a container the owner started without asking.
+- Restart the API after editing.
 - This API and its data are separate from the main game's accounts stack.
-- Read the PostgreSQL and Docker skills first.
+- Read the PostgreSQL skills first.

@@ -149,18 +149,18 @@ Tripo DCC Bridge 1.0.14 is an optional local Editor plugin. Download the [offici
 Copy `.env.example` to `.env`. Set a unique development database password and a random JWT signing key of at least 32 characters. From the repository root, start the default stack:
 
 ```powershell
-docker compose up -d --wait db backend
+npm --prefix backend start
 ```
 
 | Service | Address or command |
 | --- | --- |
-| PostgreSQL | `127.0.0.1:5433`, with a separate Compose data volume |
+| PostgreSQL | `127.0.0.1:5433`, a separate local database |
 | Express API | `http://127.0.0.1:8001/api/health` |
 | Race room relay | `ws://127.0.0.1:8001/ws/race` |
 | Shared player website | [http://localhost:5173](http://localhost:5173), started from the sibling website checkout |
-| Backend tests | `docker compose exec -T backend npm test` |
+| Backend tests | `npm --prefix backend test` |
 | Browser smoke test | `./tools/website-smoke.ps1` |
-| Standalone C# tools | `docker compose run --rm csharp --info` |
+| Standalone C# tools | `dotnet --info` (local .NET SDK) |
 
 Unity checks the saved session against the racing API on startup and updates Track Select when the check finishes. If the access token has expired, Unity rotates and saves the token pair, then retries the request. When the API is unavailable, time trials, records and preferences still work locally. Set `AXIOM_RACING_API_URL` to point Unity at a different API.
 
@@ -170,9 +170,9 @@ Fresh browser sign-in requires an approval frontend connected to the **racing** 
 
 ## Exports
 
-The targets are Windows, Linux, Web, Android, macOS and iOS. The local Docker export service is opt-in and requires an explicit owner request and target. It is excluded from GitHub Actions and regular test runs.
+The targets are Windows, Linux, Web, Android, macOS and iOS. The local `export/export.ps1` script is opt-in and requires an explicit owner request and target. It is excluded from GitHub Actions and regular test runs.
 
-No export has been run with the current setup, so it is unverified. The Docker service builds Linux, Windows, Web and Android; macOS and iOS need a separately approved native Mac workflow. See [export/README.md](export/README.md).
+No export has been run with the current setup, so it is unverified. The script builds Linux, Windows, Web and Android; macOS and iOS need a separately approved native Mac workflow. See [export/README.md](export/README.md).
 
 ## Repository layout
 
@@ -181,9 +181,9 @@ No export has been run with the current setup, so it is unverified. The Docker s
 | `DriftCircuit/` | Unity assets, packages and project settings |
 | `backend/` | Express API, SQL migrations and tests |
 | `tools/` | Asset reference check and the shared website smoke launcher |
-| `unity/` and `export/` | Headless Editor image recipe and opt-in exporter |
+| `export/` | Opt-in exporter |
 | `AGENTS.md` and agent-specific instructions | Project workflows and rules |
 | `docs/` | Project facts, architecture, decisions and testing |
 
-Commit Unity source assets together with their `.meta` files, the package manifests and project settings. Git excludes generated caches, local credentials, build outputs and the local Tripo download. The Docker build contexts each include only the inputs needed by that image.
+Commit Unity source assets together with their `.meta` files, the package manifests and project settings. Git excludes generated caches, local credentials, build outputs and the local Tripo download.
 
