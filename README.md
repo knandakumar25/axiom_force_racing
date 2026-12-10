@@ -150,6 +150,8 @@ Use the Windows Unity CLI for Editor operations, imports and Unity tests. Unity 
 
 Tripo DCC Bridge 1.0.14 is an optional local Editor plugin. Download the [official Unity Bridge ZIP](https://www.tripo3d.ai/blog/tripo-dcc-bridge-for-unity) and extract its package folder to `DriftCircuit/Packages/com.tripo3d.unitybridge/` if you need it. The directory should directly contain the vendor's `package.json`. Git excludes the vendor files, so each checkout can install the plugin locally. If package resolution fails on a certificate error, see the workspace handoff notes.
 
+Epic Online Services Plugin for Unity 6.3.1 (EOS SDK 1.20.1.2) is a local plugin for the planned Epic Games Store release. **Nothing in the game uses it yet.** Download `com.playeveryware.eos-6.3.1.tgz` from the [plugin releases](https://github.com/EOS-Contrib/eos_plugin_for_unity/releases/tag/v6.3.1) and extract the contents of its `package/` folder to `DriftCircuit/Packages/com.playeveryware.eos/`. Git excludes the folder. The plugin's notes say v7.0.0 will rename its namespaces, and that Windows games must ship the Visual C++ runtime. Do not enter Epic product keys until their config files are excluded from Git.
+
 ## Development services
 
 This repository runs on its own. Related repositories are optional: `axiom_force_website` for the player website, and `axiom_force_unity` as the source of the account code in `backend/` (see `backend/README.md`, "Keeping the shared code in step").
@@ -193,5 +195,5 @@ No export has been run with the current setup, so it is unverified. The script b
 | `AGENTS.md` and agent-specific instructions | Project workflows and rules |
 | `docs/` | Project facts, architecture, decisions and testing |
 
-Commit Unity source assets together with their `.meta` files, the package manifests and project settings. Git excludes generated caches, local credentials, build outputs and the local Tripo download.
+Commit Unity source assets together with their `.meta` files, the package manifests and project settings. Git excludes generated caches, local credentials, build outputs and the local Tripo and Epic plugin downloads.
 

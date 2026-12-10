@@ -44,6 +44,7 @@ services-config.json
 /DriftCircuit/Assets/DriftCircuitLocal/
 /DriftCircuit/Assets/DriftCircuitLocal.meta
 /DriftCircuit/Packages/com.tripo3d.unitybridge/
+/DriftCircuit/Packages/com.playeveryware.eos/
 
 # Tool caches and local editor settings
 node_modules/
