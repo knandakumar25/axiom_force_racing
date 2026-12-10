@@ -39,12 +39,12 @@ namespace DriftCircuit
             return ++boardRequest;
         }
 
-        public void UpdateLeaderboard(int request, LeaderboardEntry[] entries)
+        public void UpdateLeaderboard(int request, LeaderboardEntry[] entries, string unavailable = null)
         {
             if (request != boardRequest || currentDialog != boardDialog)
                 return;
             boardEntries = entries ?? Array.Empty<LeaderboardEntry>();
-            PaintBoard(entries == null ? "Leaderboard offline" : entries.Length == 0 ? "No leaderboard entries" : null);
+            PaintBoard(entries == null ? unavailable ?? "Leaderboard offline" : entries.Length == 0 ? "No leaderboard entries" : null);
         }
 
         private void TurnBoardPage(int direction)

@@ -10,7 +10,7 @@ State on 2026-12-08, after the restructure. Decisions are recorded in [adr/](adr
 | `Online/` | `DriftCircuit.Online` | Account sign-in session (`RacingApiSession`), save stores and the race room client | Core |
 | `Game/` | `DriftCircuit` | Everything that builds or runs the game | Core, Online |
 
-`Eos/` (`DriftCircuit.Eos`, references Core, Online and the EOS plugin) is optional: it compiles only with the plugin installed, implements `IPlatformServices` and registers itself. Nothing references it. See [adr/0007](adr/0007-eos-identity.md).
+`Eos/` (`DriftCircuit.Eos`, references Core, Online and the EOS plugin) is optional: it compiles only with the plugin installed, implements `IPlatformServices` and `IPlatformCloud` and registers itself. `PlatformRacingSaveStore` in `Online/` uses them for records and leaderboards. Nothing references it. See [adr/0007](adr/0007-eos-identity.md).
 
 Achievements: `Core/Rules/AchievementRules.cs` and `ShortcutTracker.cs` decide, `Core/Records/AchievementStore.cs` remembers, and `Game/Race/AchievementTracker.cs` reports to the platform. See [adr/0006](adr/0006-achievements.md).
 

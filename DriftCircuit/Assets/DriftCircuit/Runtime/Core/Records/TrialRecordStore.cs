@@ -146,7 +146,24 @@ namespace DriftCircuit
         private static bool IsStorageError(Exception error) =>
             error is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException;
 
-        private static bool IsValid(CourseDefinition course, TrialRecord record)
+        /// <summary>
+        /// Combines two valid records of one layout: the fastest total keeps every field of its
+        /// run, and the faster lap of the two is kept with it.
+        /// </summary>
+        internal static TrialRecord Merge(TrialRecord current, TrialRecord incoming)
+        {
+            TrialRecord fastest = incoming.BestTotal < current.BestTotal ? incoming : current;
+            return new TrialRecord
+            {
+                Version = fastest.Version, Circuit = fastest.Circuit, Revision = fastest.Revision,
+                BestLap = Math.Min(current.BestLap, incoming.BestLap), BestTotal = fastest.BestTotal,
+                DriverId = fastest.DriverId, DriverName = fastest.DriverName,
+                Checkpoints = fastest.Checkpoints, Poses = fastest.Poses
+            };
+        }
+
+        /// <summary>True for a complete, consistent record of this layout.</summary>
+        internal static bool IsValid(CourseDefinition course, TrialRecord record)
         {
             if (record == null || record.Version != Version || record.Circuit != course.Id
                 || record.Revision != course.Revision || !double.IsFinite(record.BestTotal)

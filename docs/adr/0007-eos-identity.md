@@ -15,7 +15,9 @@ The owner chose to move accounts, saves and multiplayer to Epic Online Services 
 
 ## Consequences
 
-- Until records move to Epic, a signed-in player's laps are not backed up or ranked.
+- Records go to Player Data Storage, one file per circuit layout, merged with the cloud copy before writing; leaderboards are one MIN stat per layout in milliseconds. Records are uploaded only, never copied back. Two computers writing at the same moment can lose one write, and times can be faked; impossibly quick ones are refused and hidden.
 - "Delete My Data" removes cloud files and a guest's device sign-in. A client cannot delete achievements or stats; this needs an answer before a store release.
 - Linking a guest to an Epic account that already has progress switches to that progress; the guest's is not merged.
 - `backend/epic/` is now unused by the game and goes with the rest of the API.
+- EOS is enabled on Android and iOS at the owner's request; mobile is not yet compiled or built.
+- Leaderboard names come from Epic's account lookup. Guest sign-ins have none, so they show as "Racer".

@@ -12,7 +12,7 @@ namespace DriftCircuit
     {
         private readonly NetRaceClient client = new();
         private readonly IRacingSaveStore store;
-        /// <summary>The signed-in platform player's name, or null for guests and signed-out players.</summary>
+        /// <summary>With a platform: the player's name, or null for guests and signed-out players.</summary>
         private readonly Func<string> platformName;
         private readonly RaceHud hud;
         private readonly Action<CourseDefinition> enterRace;
@@ -138,6 +138,7 @@ namespace DriftCircuit
 
         /// <summary>The account name when signed in, otherwise the driver's name.</summary>
         private string DisplayName(DriverProfile driver) =>
-            platformName?.Invoke() ?? (store.IsSignedIn ? store.Username : driver.DisplayName);
+            platformName != null ? platformName() ?? driver.DisplayName
+                : store.IsSignedIn ? store.Username : driver.DisplayName;
     }
 }

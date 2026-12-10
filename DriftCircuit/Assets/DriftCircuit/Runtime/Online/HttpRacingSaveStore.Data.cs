@@ -102,8 +102,7 @@ namespace DriftCircuit
         }
 
         /// <summary>The account document key of a circuit layout, which also names its leaderboard.</summary>
-        internal static string TrialKey(CourseDefinition circuit) =>
-            FormattableString.Invariant($"trial_{circuit.Id.Replace('-', '_')}_r{circuit.Revision}");
+        internal static string TrialKey(CourseDefinition circuit) => LeaderboardFloors.Key(circuit);
 
         /// <summary>Reads the public leaderboard of one circuit layout for display.</summary>
         public async Task<LeaderboardEntry[]> FetchLeaderboardAsync(CourseDefinition circuit)

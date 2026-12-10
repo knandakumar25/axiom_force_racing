@@ -192,7 +192,8 @@ namespace DriftCircuit
         {
             LeaderboardEntry[] entries = await store.FetchLeaderboardAsync(boardCircuit);
             if (alive() && inMenu())
-                hud.UpdateLeaderboard(request, entries);
+                hud.UpdateLeaderboard(request, entries,
+                    platform != null && platform.Player == null ? "Sign in to see the leaderboard" : null);
         }
 
         private CourseDefinition boardCircuit;

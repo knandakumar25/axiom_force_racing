@@ -90,13 +90,14 @@ namespace DriftCircuit
             input = new TrialInput();
             records = new TrialRecordStore(RecordDirectoryOverride ??
                 Path.Combine(Application.persistentDataPath, "time-trial-records"));
-            saveStore = SaveStoreOverride ?? new HttpRacingSaveStore();
             settings = new RaceSettings();
-            recorder = new TimeTrialRecorder(records, saveStore);
             hud = new RaceHud(transform, TogglePause, Retry, OpenTrackSelect, this);
             // A test that replaces the store or the record folder must never reach the real platform.
             IPlatformServices platform = SaveStoreOverride != null || RecordDirectoryOverride != null
                 ? PlatformOverride : PlatformServices.Create();
+            saveStore = SaveStoreOverride ?? (platform is IPlatformCloud cloud
+                ? new PlatformRacingSaveStore(platform, cloud) : new HttpRacingSaveStore());
+            recorder = new TimeTrialRecorder(records, saveStore);
             if (platform != null)
                 hud.AddPlatformAccount(() => account.PlatformEpic(), () => account.PlatformGuestOrSignOut(),
                     () => account.PlatformDelete());
@@ -106,9 +107,14 @@ namespace DriftCircuit
                 : Path.Combine(Application.persistentDataPath, "achievements.json");
             achievements = new AchievementTracker(new AchievementStore(progress), records, platform);
             account = new AccountController(saveStore, hud, () => this && isActiveAndEnabled, () => session == null,
-                platform, OpenUrlOverride, () => _ = achievements.SendAllAsync());
+                platform, OpenUrlOverride, () =>
+                {
+                    // Whatever was earned or driven while signed out goes to this player now.
+                    _ = achievements.SendAllAsync();
+                    _ = UploadRecordsAsync();
+                });
             online = new OnlineRaceController(saveStore, hud, circuit => StartCircuit(circuit, online: true),
-                () => platform?.Player is { IsGuest: false } player ? player.Name : null);
+                platform == null ? null : () => platform.Player is { IsGuest: false } player ? player.Name : null);
             if (startAtTrackSelect)
                 OpenTrackSelect();
             else
@@ -198,6 +204,17 @@ namespace DriftCircuit
         }
 
         internal void OpenOnlineModal() => hud.ShowOnlineModal();
+        /// <summary>Sends every local time-trial record to the account now signed in.</summary>
+        private async System.Threading.Tasks.Task UploadRecordsAsync()
+        {
+            foreach (CourseDefinition circuit in CourseDefinition.AllCircuits)
+            {
+                TrialRecord record = records.Load(circuit);
+                if (record != null)
+                    await saveStore.SyncRecordAsync(circuit, record);
+            }
+        }
+
         internal void HostOnlineRoom() => online.Host(setup.SelectedCircuit, P1Driver);
         internal void JoinOnlineRoom(string code) => online.Join(code, P1Driver);
         internal void StartOnlineRace() => online.StartRace();

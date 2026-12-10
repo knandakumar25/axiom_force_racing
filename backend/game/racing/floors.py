@@ -2,9 +2,8 @@
 
 Each figure is the shortest route at the fastest kart's boost speed, less 10% for corner cutting,
 in whole seconds. A total below it cannot have been driven. It does not catch a believable time
-that was made up. The game's `LeaderboardFloorTests` fails, and prints these figures, when a
-layout changes. The World Tour circuits are generated, so their figures come from that test's
-output. A layout with no entry (an earlier revision) has no floor.
+that was made up. The game now keeps its own copy (`LeaderboardFloors.cs`), which its tests check;
+this one is no longer checked and goes when this API is removed. A layout with no entry (an earlier revision) has no floor.
 """
 
 MIN_TOTAL_SECONDS = {

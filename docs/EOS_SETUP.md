@@ -82,3 +82,16 @@ Say that steps 1 to 3 are done. The check is that `DriftCircuit/Assets/Streaming
 ## Client policy
 
 The built-in game client policy cannot unlock achievements. Use a **Custom** policy with "user required" on, and tick these without any "any user" actions: Player Data Storage (including **access** and **delete**), Achievements (unlock for the local user), Lobbies, Stats and Leaderboards. Leave Trusted Server off.
+
+## Leaderboards
+
+Each circuit layout needs a stat and a leaderboard in the deployment the game's settings name (currently the portal's **Live Deployment**; move testing to a separate one before release). Turn on **Never expire this Leaderboard**. For the first circuit:
+
+1. **Stats > Create stat**: name `trial_little_tokyo_skyport_r2`, aggregation **MIN**.
+2. **Leaderboards > Create leaderboard**: ID `trial_little_tokyo_skyport_r2`, that stat, never expiring.
+
+The game sends the three-lap total in whole milliseconds. The names of all layouts are in `Runtime/Core/Rules/LeaderboardFloors.cs`. A layout without a leaderboard shows no entries.
+
+## Reading what is stored
+
+In Play mode, sign in on Race Setup, then choose **Drift Circuit > Download My EOS Files**. The console prints the folder.

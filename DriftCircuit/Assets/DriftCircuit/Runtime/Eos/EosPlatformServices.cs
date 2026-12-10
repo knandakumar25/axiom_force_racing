@@ -1,11 +1,15 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using System.Threading.Tasks;
 using Epic.OnlineServices;
 using Epic.OnlineServices.Achievements;
 using Epic.OnlineServices.Auth;
 using Epic.OnlineServices.Connect;
+using Epic.OnlineServices.Leaderboards;
 using Epic.OnlineServices.PlayerDataStorage;
+using Epic.OnlineServices.Stats;
 using Epic.OnlineServices.UserInfo;
 using PlayEveryWare.EpicOnlineServices;
 using UnityEngine;
@@ -19,7 +23,7 @@ namespace DriftCircuit
     /// switched off. Nothing contacts Epic until the player chooses a sign-in, has chosen one
     /// before, or the Epic Games Launcher started the game.
     /// </summary>
-    internal sealed class EosPlatformServices : IPlatformServices
+    internal sealed class EosPlatformServices : IPlatformServices, IPlatformCloud
     {
         /// <summary>Editor preference that makes "Sign In With Epic" use the Developer Authentication Tool.</summary>
         internal const string DevAuthPreference = "DriftCircuit.EpicDevAuth";
@@ -35,6 +39,11 @@ namespace DriftCircuit
         private const int TimeoutMilliseconds = 30000;
         /// <summary>How long the player has to finish signing in at Epic's own screen.</summary>
         private const int PlayerTimeoutMilliseconds = 300000;
+
+        /// <summary>How much of a cloud file moves per callback.</summary>
+        private const int ChunkBytes = 65536;
+        /// <summary>Places shown on a leaderboard.</summary>
+        private const uint BoardPlaces = 50;
 
         /// <summary>One instance for the whole run, so the sign-in survives scene changes.</summary>
         private static EosPlatformServices shared;
@@ -53,6 +62,9 @@ namespace DriftCircuit
         /// <summary>The player's game-services id, or null while signed out.</summary>
         internal ProductUserId UserId { get; private set; }
 
+        /// <summary>The instance the game uses, or null before one is made.</summary>
+        internal static EosPlatformServices Current => shared;
+
 #if UNITY_EDITOR
         /// <summary>Sign-in through the Developer Authentication Tool, for the Editor trial.</summary>
         internal static EosPlatformServices ForDevTool() => new(null) { forTrial = true };
@@ -67,10 +79,35 @@ namespace DriftCircuit
             PlatformServices.Factory = CreateIfConfigured;
         }
 
+        /// <summary>The plugin's settings file for the system the game runs on.</summary>
+#if UNITY_EDITOR_OSX || UNITY_STANDALONE_OSX
+        private const string ConfigFile = "eos_macos_config.json";
+#elif UNITY_EDITOR_LINUX || UNITY_STANDALONE_LINUX
+        private const string ConfigFile = "eos_linux_config.json";
+#elif UNITY_IOS && !UNITY_EDITOR
+        private const string ConfigFile = "eos_ios_config.json";
+#elif UNITY_ANDROID && !UNITY_EDITOR
+        private const string ConfigFile = "eos_android_config.json";
+#else
+        private const string ConfigFile = "eos_windows_config.json";
+#endif
+
+        /// <summary>Whether the settings were shipped or entered.</summary>
+        private static bool Configured()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            // StreamingAssets sit inside the Android package, where File cannot look. A missing
+            // setting then shows up as a failed sign-in.
+            return true;
+#else
+            return File.Exists(Path.Combine(Application.streamingAssetsPath, "EOS", ConfigFile));
+#endif
+        }
+
         /// <summary>The platform when its settings exist, else null.</summary>
         private static IPlatformServices CreateIfConfigured()
         {
-            if (!File.Exists(Path.Combine(Application.streamingAssetsPath, "EOS", "eos_windows_config.json")))
+            if (!Configured())
                 return null;
             return shared ??= new EosPlatformServices(
                 EOSManager.EOSSingleton.GetCommandLineArgsFromEpicLauncher().authPassword);
@@ -194,7 +231,7 @@ namespace DriftCircuit
         /// </summary>
         public async Task<bool> DeleteDataAsync()
         {
-            if (Player == null || !await DeleteCloudFilesAsync(UserId))
+            if (Player == null || !await DeleteCloudFilesAsync())
                 return false;
             if (Player.IsGuest)
             {
@@ -370,38 +407,208 @@ namespace DriftCircuit
                 ? data.Value.DisplayName.ToString() : "Epic player";
         }
 
-        /// <summary>Deletes every cloud file the player has. True when none is left.</summary>
-        private static async Task<bool> DeleteCloudFilesAsync(ProductUserId user)
+        /// <summary>The names of the player's cloud files, or null when they cannot be listed.</summary>
+        internal async Task<string[]> ListFilesAsync()
         {
-            PlayerDataStorageInterface storage =
-                EOSManager.Instance.GetEOSPlatformInterface().GetPlayerDataStorageInterface();
+            ProductUserId user = UserId;
+            if (user == null)
+                return null;
+            PlayerDataStorageInterface storage = Storage();
             var listed = new TaskCompletionSource<(Result, uint)>();
             var query = new QueryFileListOptions { LocalUserId = user };
             storage.QueryFileList(ref query, null, (ref QueryFileListCallbackInfo info) =>
                 listed.TrySetResult((info.ResultCode, info.FileCount)));
             (Result result, uint count) = await Within(listed.Task, TimeoutMilliseconds, (Result.TimedOut, 0u));
             if (result == Result.NotFound)
-                return true;
+                return Array.Empty<string>();
             if (result != Result.Success)
             {
                 Debug.LogWarning($"Cloud files could not be listed: {result}");
-                return false;
+                return null;
             }
-            var names = new Utf8String[count];
+            var names = new string[count];
             for (uint i = 0; i < count; i++)
             {
                 var copy = new CopyFileMetadataAtIndexOptions { LocalUserId = user, Index = i };
                 if (storage.CopyFileMetadataAtIndex(ref copy, out FileMetadata? file) != Result.Success)
-                    return false;
-                names[i] = file.Value.Filename;
+                    return null;
+                names[i] = file.Value.Filename.ToString();
             }
-            foreach (Utf8String name in names)
+            return names;
+        }
+
+        /// <summary>Reads a cloud file; a missing file is a successful read with no text.</summary>
+        public async Task<PlatformFile> ReadFileAsync(string name)
+        {
+            ProductUserId user = UserId;
+            if (user == null)
+                return PlatformFile.Failed;
+            var received = new List<byte>();
+            var done = new TaskCompletionSource<Result>();
+            var options = new ReadFileOptions
+            {
+                LocalUserId = user,
+                Filename = name,
+                ReadChunkLengthBytes = ChunkBytes,
+                ReadFileDataCallback = (ref ReadFileDataCallbackInfo info) =>
+                {
+                    received.AddRange(info.DataChunk);
+                    return ReadResult.ContinueReading;
+                }
+            };
+            PlayerDataStorageFileTransferRequest request = Storage().ReadFile(ref options, null,
+                (ref ReadFileCallbackInfo info) => done.TrySetResult(info.ResultCode));
+            Result result = await Within(done.Task, TimeoutMilliseconds, Result.TimedOut);
+            request?.Release();
+            if (result == Result.NotFound)
+                return new PlatformFile(true, null);
+            if (result != Result.Success)
+            {
+                Debug.LogWarning($"Cloud file could not be read: {result}");
+                return PlatformFile.Failed;
+            }
+            return new PlatformFile(true, Encoding.UTF8.GetString(received.ToArray()));
+        }
+
+        /// <summary>Creates or replaces a cloud file, handing the SDK one chunk at a time.</summary>
+        public async Task<bool> WriteFileAsync(string name, string text)
+        {
+            ProductUserId user = UserId;
+            if (user == null)
+                return false;
+            byte[] bytes = Encoding.UTF8.GetBytes(text);
+            int sent = 0;
+            var done = new TaskCompletionSource<Result>();
+            var options = new WriteFileOptions
+            {
+                LocalUserId = user,
+                Filename = name,
+                ChunkLengthBytes = ChunkBytes,
+                WriteFileDataCallback = (ref WriteFileDataCallbackInfo info, out ArraySegment<byte> buffer) =>
+                {
+                    int length = Math.Min((int)info.DataBufferLengthBytes, bytes.Length - sent);
+                    buffer = new ArraySegment<byte>(bytes, sent, length);
+                    sent += length;
+                    return sent >= bytes.Length ? WriteResult.CompleteRequest : WriteResult.ContinueWriting;
+                }
+            };
+            PlayerDataStorageFileTransferRequest request = Storage().WriteFile(ref options, null,
+                (ref WriteFileCallbackInfo info) => done.TrySetResult(info.ResultCode));
+            Result result = await Within(done.Task, TimeoutMilliseconds, Result.TimedOut);
+            request?.Release();
+            if (result != Result.Success)
+                Debug.LogWarning($"Cloud file could not be written: {result}");
+            return result == Result.Success;
+        }
+
+        /// <summary>Adds a value to the stat behind a leaderboard; the portal makes it keep the lowest.</summary>
+        public async Task<bool> SubmitScoreAsync(string board, int value)
+        {
+            ProductUserId user = UserId;
+            if (user == null)
+                return false;
+            var done = new TaskCompletionSource<Result>();
+            var options = new IngestStatOptions
+            {
+                LocalUserId = user,
+                TargetUserId = user,
+                Stats = new[] { new IngestData { StatName = board, IngestAmount = value } }
+            };
+            EOSManager.Instance.GetEOSPlatformInterface().GetStatsInterface().IngestStat(ref options, null,
+                (ref IngestStatCompleteCallbackInfo info) => done.TrySetResult(info.ResultCode));
+            Result result = await Within(done.Task, TimeoutMilliseconds, Result.TimedOut);
+            if (result != Result.Success)
+                Debug.LogWarning($"Time could not be sent to the leaderboard: {result}");
+            return result == Result.Success;
+        }
+
+        /// <summary>The first 50 places of a board; empty when the portal has no such board yet.</summary>
+        public async Task<PlatformScore[]> QueryBoardAsync(string board)
+        {
+            ProductUserId user = UserId;
+            if (user == null)
+                return null;
+            LeaderboardsInterface boards = EOSManager.Instance.GetEOSPlatformInterface().GetLeaderboardsInterface();
+            var done = new TaskCompletionSource<Result>();
+            var query = new QueryLeaderboardRanksOptions { LeaderboardId = board, LocalUserId = user };
+            boards.QueryLeaderboardRanks(ref query, null,
+                (ref OnQueryLeaderboardRanksCompleteCallbackInfo info) => done.TrySetResult(info.ResultCode));
+            Result result = await Within(done.Task, TimeoutMilliseconds, Result.TimedOut);
+            if (result == Result.NotFound)
+                return Array.Empty<PlatformScore>();
+            if (result != Result.Success)
+            {
+                Debug.LogWarning($"Leaderboard could not be read: {result}");
+                return null;
+            }
+            var count = new GetLeaderboardRecordCountOptions();
+            uint total = Math.Min(boards.GetLeaderboardRecordCount(ref count), BoardPlaces);
+            var records = new List<LeaderboardRecord>();
+            for (uint i = 0; i < total; i++)
+            {
+                var copy = new CopyLeaderboardRecordByIndexOptions { LeaderboardRecordIndex = i };
+                if (boards.CopyLeaderboardRecordByIndex(ref copy, out LeaderboardRecord? record) == Result.Success
+                    && record.HasValue)
+                    records.Add(record.Value);
+            }
+            Dictionary<ProductUserId, string> names = await NamesAsync(user, records);
+            return records.ConvertAll(record => new PlatformScore((int)record.Rank,
+                names.TryGetValue(record.UserId, out string name) ? name : record.UserDisplayName?.ToString(),
+                record.Score)).ToArray();
+        }
+
+        /// <summary>
+        /// The display names of the ranked players, which the board itself often leaves empty. Players
+        /// without a name, or a refused lookup, are simply left out.
+        /// </summary>
+        private static async Task<Dictionary<ProductUserId, string>> NamesAsync(ProductUserId user,
+            List<LeaderboardRecord> records)
+        {
+            var names = new Dictionary<ProductUserId, string>();
+            if (records.Count == 0)
+                return names;
+            var done = new TaskCompletionSource<Result>();
+            var query = new QueryProductUserIdMappingsOptions
+            {
+                LocalUserId = user,
+                ProductUserIds = records.ConvertAll(record => record.UserId).ToArray()
+            };
+            Connect().QueryProductUserIdMappings(ref query, null,
+                (ref QueryProductUserIdMappingsCallbackInfo info) => done.TrySetResult(info.ResultCode));
+            Result result = await Within(done.Task, TimeoutMilliseconds, Result.TimedOut);
+            if (result != Result.Success)
+            {
+                Debug.LogWarning($"Leaderboard names could not be read: {result}");
+                return names;
+            }
+            foreach (LeaderboardRecord record in records)
+            {
+                var copy = new CopyProductUserInfoOptions { TargetUserId = record.UserId };
+                if (Connect().CopyProductUserInfo(ref copy, out ExternalAccountInfo? account) == Result.Success
+                    && account.HasValue && !string.IsNullOrEmpty(account.Value.DisplayName?.ToString()))
+                    names[record.UserId] = account.Value.DisplayName.ToString();
+            }
+            return names;
+        }
+
+        /// <summary>The SDK's cloud file interface.</summary>
+        private static PlayerDataStorageInterface Storage() =>
+            EOSManager.Instance.GetEOSPlatformInterface().GetPlayerDataStorageInterface();
+
+        /// <summary>Deletes every cloud file the player has. True when none is left.</summary>
+        private async Task<bool> DeleteCloudFilesAsync()
+        {
+            ProductUserId user = UserId;
+            string[] names = await ListFilesAsync();
+            if (names == null)
+                return false;
+            foreach (string name in names)
             {
                 var deleted = new TaskCompletionSource<Result>();
                 var options = new DeleteFileOptions { LocalUserId = user, Filename = name };
-                storage.DeleteFile(ref options, null,
+                Storage().DeleteFile(ref options, null,
                     (ref DeleteFileCallbackInfo info) => deleted.TrySetResult(info.ResultCode));
-                result = await Within(deleted.Task, TimeoutMilliseconds, Result.TimedOut);
+                Result result = await Within(deleted.Task, TimeoutMilliseconds, Result.TimedOut);
                 if (result != Result.Success && result != Result.NotFound)
                 {
                     Debug.LogWarning($"A cloud file could not be deleted: {result}");

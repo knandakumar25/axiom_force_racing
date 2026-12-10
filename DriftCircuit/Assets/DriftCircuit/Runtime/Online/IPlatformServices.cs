@@ -75,6 +75,56 @@ namespace DriftCircuit
         Task<bool> UnlockAchievementsAsync(string[] ids);
     }
 
+    /// <summary>The outcome of reading a cloud file.</summary>
+    internal readonly struct PlatformFile
+    {
+        /// <summary>A read that could not be done; the file may or may not exist.</summary>
+        internal static readonly PlatformFile Failed = new(false, null);
+
+        internal PlatformFile(bool ok, string text)
+        {
+            Ok = ok;
+            Text = text;
+        }
+
+        /// <summary>True when the platform answered.</summary>
+        internal bool Ok { get; }
+        /// <summary>The file's text, or null when there is no such file.</summary>
+        internal string Text { get; }
+    }
+
+    /// <summary>One line of a platform leaderboard.</summary>
+    internal sealed class PlatformScore
+    {
+        internal PlatformScore(int rank, string name, int value)
+        {
+            Rank = rank;
+            Name = name;
+            Value = value;
+        }
+
+        internal int Rank { get; }
+        /// <summary>The player's display name, or null.</summary>
+        internal string Name { get; }
+        internal int Value { get; }
+    }
+
+    /// <summary>The signed-in player's cloud files and the shared leaderboards.</summary>
+    internal interface IPlatformCloud
+    {
+        /// <summary>Reads one of the player's files.</summary>
+        Task<PlatformFile> ReadFileAsync(string name);
+
+        /// <summary>Creates or replaces one of the player's files.</summary>
+        Task<bool> WriteFileAsync(string name, string text);
+
+        /// <summary>Reports a score; the board keeps each player's lowest.</summary>
+        Task<bool> SubmitScoreAsync(string board, int value);
+
+        /// <summary>The best scores of a board, lowest first, or null when they cannot be read.</summary>
+        Task<PlatformScore[]> QueryBoardAsync(string board);
+    }
+
     /// <summary>Where an optional platform assembly registers itself.</summary>
     internal static class PlatformServices
     {

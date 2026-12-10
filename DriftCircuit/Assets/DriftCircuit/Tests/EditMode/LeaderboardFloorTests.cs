@@ -1,17 +1,14 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Text;
-using System.Text.RegularExpressions;
 using DriftCircuit;
 using NUnit.Framework;
 using UnityEngine;
 
 /// <summary>
-/// Keeps the server's shortest believable race times in step with the circuits the game serves. A new
-/// layout or revision fails here until the server has a figure for it.
+/// Keeps the shortest believable race times in step with the circuits the game serves. A new layout
+/// or revision fails here until <see cref="LeaderboardFloors"/> has a figure for it.
 /// </summary>
 public sealed class LeaderboardFloorTests
 {
@@ -20,12 +17,8 @@ public sealed class LeaderboardFloorTests
 
     /// <summary>Every served layout has a floor no higher than the fastest the karts could physically go.</summary>
     [Test]
-    public void ServerFloorsMatchTheServedLayouts()
+    public void FloorsMatchTheServedLayouts()
     {
-        string path = Path.Combine(Application.dataPath, "../../backend/game/racing/floors.py");
-        var floors = Regex.Matches(File.ReadAllText(path), @"'(trial_\w+)':\s*(\d+)")
-            .Cast<Match>()
-            .ToDictionary(m => m.Groups[1].Value, m => int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture));
         float fastest = DriverProfile.All.Max(driver => driver.BoostSpeed);
 
         var wanted = new StringBuilder();
@@ -34,14 +27,15 @@ public sealed class LeaderboardFloorTests
         {
             float shortest = Mathf.Min(Length(circuit, false), Length(circuit, true));
             int limit = Mathf.FloorToInt(TrialRules.LapCount * shortest * Slack / fastest);
-            string key = HttpRacingSaveStore.TrialKey(circuit);
-            wanted.AppendLine($"  '{key}': {limit},");
+            string key = LeaderboardFloors.Key(circuit);
+            wanted.AppendLine($"  {{ \"{key}\", {limit} }},");
             // Not far below the limit either, or the floor stops doing anything.
-            if (!floors.TryGetValue(key, out int floor) || floor > limit || floor < limit - 10)
+            int floor = LeaderboardFloors.For(key);
+            if (floor == 0 || floor > limit || floor < limit - 10)
                 wrong.Add(key);
         }
-        Assert.That(wrong, Is.Empty, "Set these in backend/game/racing/floors.py:\n" + wanted);
-        Assert.That(floors.Count, Is.EqualTo(CourseDefinition.AllCircuits.Length));
+        Assert.That(wrong, Is.Empty, "Set these in LeaderboardFloors:\n" + wanted);
+        Assert.That(LeaderboardFloors.Count, Is.EqualTo(CourseDefinition.AllCircuits.Length));
     }
 
     /// <summary>Length of one lap along the main route or through the branch.</summary>
