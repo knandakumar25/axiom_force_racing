@@ -31,10 +31,20 @@ Add your Epic account to the portal's organization if sign-in is refused.
 
 ### Trying sign-in in the Editor
 
-1. Put `EPIC_CLIENT_ID=<your client ID>` in the racing `.env`, then run `manage.py migrate` and start the API on port 8001.
+1. For guest sign-in nothing else is needed: press Play on Race Setup, open **Account** and choose **Play As Guest**.
 2. Start the Developer Authentication Tool on port `8888` with a credential named `dev`.
-3. In Unity, tick **Drift Circuit > Epic Dev Sign-In**, then press Play on Race Setup. The button should read **Epic Account**.
+3. For an Epic account, tick **Drift Circuit > Epic Dev Sign-In**, press Play on Race Setup, open **Account** and choose **Sign In With Epic**. The racing API is not needed.
 4. Untick the menu item afterwards.
+
+### EOS trial (before the move off Django)
+
+1. In the portal, add a stat named `probe` with aggregation `SUM` (Game Services > Stats).
+2. With the Developer Authentication Tool running, press Play in Unity.
+3. Choose **Drift Circuit > EOS Trial (Play mode)** and read the "EOS trial" message in the Console.
+
+**EOS Trial as guest** does the same without the sign-in tool or an Epic account, and also unlocks `first_lap`. Use it while Epic sign-in waits for a verified domain.
+
+Each line says `ok` or `FAILED` with Epic's reason, for cloud files, the stat and a lobby. It does not need the racing API.
 
 ## 4. Achievements (portal > Game Services > Achievements)
 
@@ -68,3 +78,7 @@ The achievements can be created later; sign-in work does not wait for them.
 ## When you are done
 
 Say that steps 1 to 3 are done. The check is that `DriftCircuit/Assets/StreamingAssets/EOS/` contains `eos_product_config.json` and `eos_windows_config.json`; only the file names are checked.
+
+## Client policy
+
+The built-in game client policy cannot unlock achievements. Use a **Custom** policy with "user required" on, and tick these without any "any user" actions: Player Data Storage (including **access** and **delete**), Achievements (unlock for the local user), Lobbies, Stats and Leaderboards. Leave Trusted Server off.

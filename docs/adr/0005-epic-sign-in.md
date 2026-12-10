@@ -1,5 +1,7 @@
 # 0005. Epic sign-in through an optional platform assembly
 
+Superseded by [0007](0007-eos-identity.md) (2026-12-10): the game no longer signs in to the racing API with Epic.
+
 Status: accepted, 2026-12-10.
 
 ## Context

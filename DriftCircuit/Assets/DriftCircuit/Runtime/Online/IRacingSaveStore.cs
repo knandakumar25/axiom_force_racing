@@ -33,14 +33,6 @@ namespace DriftCircuit
         Task<bool> PollBrowserSignInAsync();
         Task CancelBrowserSignInAsync();
         void SignOut();
-        /// <summary>True while signed in with a platform account that is tied to an account made elsewhere.</summary>
-        bool PlatformAccountLinked { get; }
-        /// <summary>Signs in with an Epic ID token; the session is kept in memory only.</summary>
-        Task<bool> SignInWithEpicAsync(string idToken);
-        /// <summary>Ties the Epic account to the account that is signed in now.</summary>
-        Task<bool> LinkEpicAsync(string idToken);
-        /// <summary>Deletes the account that Epic sign-in made, and signs out.</summary>
-        Task<bool> DeleteEpicAccountAsync(string idToken);
         Task<bool> SyncRecordAsync(CourseDefinition circuit, TrialRecord record);
         Task<bool> SyncSettingsAsync(bool showGhost, bool showBeacon);
         /// <summary>The fastest times on one circuit layout, or null when they cannot be read.</summary>

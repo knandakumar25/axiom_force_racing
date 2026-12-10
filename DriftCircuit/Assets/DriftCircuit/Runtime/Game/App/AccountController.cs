@@ -5,8 +5,8 @@ using UnityEngine;
 namespace DriftCircuit
 {
     /// <summary>
-    /// Drives the account controls on Race Setup: session restore, browser sign-in and polling,
-    /// the Epic account actions, and the leaderboard. Replies that arrive after the app has gone
+    /// Drives the account controls on Race Setup: platform sign-in (or, without a platform,
+    /// the browser sign-in and its polling) and the leaderboard. Replies that arrive after the app has gone
     /// away are dropped.
     /// </summary>
     internal sealed class AccountController
@@ -17,28 +17,25 @@ namespace DriftCircuit
         private readonly Func<bool> inMenu;
         private readonly IPlatformServices platform;
         private readonly Action<string> openUrl;
-        private readonly Func<Task> uploadRecords;
         private readonly Action platformSignedIn;
         private float pollTimer;
         private bool pollBusy;
-        private bool linking;
         private bool confirmingDelete;
         private bool platformBusy;
+        /// <summary>What the last platform action has to tell the player, or null.</summary>
+        private string notice;
 
         /// <summary>Creates the controller.</summary>
         /// <param name="alive">False once the owning component is destroyed or disabled.</param>
         /// <param name="inMenu">True while no race is running.</param>
-        /// <param name="platform">The store platform that signs the player in, or null.</param>
+        /// <param name="platform">The online platform that signs the player in, or null.</param>
         /// <param name="openUrl">Opens the browser; tests replace it.</param>
-        /// <param name="uploadRecords">Uploads every local record to the account now signed in.</param>
         /// <param name="platformSignedIn">Runs each time the platform signs the player in.</param>
         internal AccountController(IRacingSaveStore store, RaceHud hud, Func<bool> alive, Func<bool> inMenu,
-            IPlatformServices platform = null, Action<string> openUrl = null, Func<Task> uploadRecords = null,
-            Action platformSignedIn = null)
+            IPlatformServices platform = null, Action<string> openUrl = null, Action platformSignedIn = null)
         {
             this.platform = platform;
             this.openUrl = openUrl ?? Application.OpenURL;
-            this.uploadRecords = uploadRecords;
             this.platformSignedIn = platformSignedIn;
             this.store = store;
             this.hud = hud;
@@ -51,16 +48,16 @@ namespace DriftCircuit
         {
             hud.ShowAccountStatus(store.StatusText, store.IsSignedIn, store.SignInPending);
             if (platform != null)
-                hud.ShowPlatformAccount(store.StatusText, store.IsSignedIn, store.PlatformAccountLinked,
-                    linking, confirmingDelete);
+                hud.ShowPlatformAccount(platform.Player, platformBusy, confirmingDelete, notice);
         }
 
         /// <summary>Updates the visible account controls once the saved session has been checked.</summary>
         internal async Task RestoreSessionAsync()
         {
-            // A platform decides who is playing, so a session saved by another sign-in is not used.
+            // A platform decides who is playing, so a session saved by the browser sign-in is not used.
+            // Nothing remembered is normal, so a failure here says nothing.
             if (platform != null)
-                await PlatformSignInAsync();
+                await RunPlatformAsync(() => SignInAsync(PlatformSignIn.Remembered, null));
             else
                 await store.TryRestoreSessionAsync();
             if (alive() && inMenu())
@@ -95,110 +92,82 @@ namespace DriftCircuit
                 RefreshStatus();
         }
 
-        /// <summary>Signs in with the platform's token; leaves the player offline when that fails.</summary>
-        private async Task PlatformSignInAsync()
+        /// <summary>The Epic button: signs in when signed out, or adds Epic to a guest.</summary>
+        internal async void PlatformEpic()
         {
-            string token = await platform.SignInAsync();
-            if (alive() && !string.IsNullOrEmpty(token))
-            {
-                // Achievements live on the platform, so they do not depend on the racing API.
-                platformSignedIn?.Invoke();
-                await store.SignInWithEpicAsync(token);
-            }
+            if (platform == null)
+                return;
+            if (platform.Player == null)
+                await RunPlatformAsync(() => SignInAsync(PlatformSignIn.Epic,
+                    "Epic sign-in did not work. Try again, or play as a guest."));
+            else if (platform.Player.IsGuest)
+                await RunPlatformAsync(async () =>
+                {
+                    PlatformLink result = await platform.LinkEpicAsync();
+                    notice = result == PlatformLink.Failed ? "The Epic account could not be linked."
+                        : result == PlatformLink.SwitchedToExisting
+                            ? "That Epic account already had progress, so you are using it now." : null;
+                    if (result != PlatformLink.Failed && alive())
+                        platformSignedIn?.Invoke();
+                });
         }
 
-        /// <summary>
-        /// The dialog's main button: signs in when offline, cancels a link in progress, or starts
-        /// one by opening the browser for the account to link.
-        /// </summary>
-        internal async void PlatformPrimary()
+        /// <summary>The second button: plays as a guest when signed out, otherwise signs out.</summary>
+        internal async void PlatformGuestOrSignOut()
         {
-            if (platform == null || platformBusy)
+            if (platform == null)
                 return;
-            platformBusy = true;
-            confirmingDelete = false;
-            try
-            {
-                if (linking)
-                {
-                    linking = false;
-                    await store.CancelBrowserSignInAsync();
-                    await PlatformSignInAsync();
-                }
-                else if (!store.IsSignedIn)
-                {
-                    await PlatformSignInAsync();
-                }
-                else if (!store.PlatformAccountLinked)
-                {
-                    // The browser sign-in proves ownership of the other account.
-                    linking = true;
-                    store.SignOut();
-                    string url = await store.StartBrowserSignInAsync();
-                    if (!alive())
-                        return;
-                    if (string.IsNullOrEmpty(url))
-                    {
-                        linking = false;
-                        await PlatformSignInAsync();
-                    }
-                    else
-                    {
-                        openUrl(url);
-                    }
-                }
-            }
-            finally
-            {
-                platformBusy = false;
-                if (alive())
-                    RefreshStatus();
-            }
+            if (platform.Player == null)
+                await RunPlatformAsync(() => SignInAsync(PlatformSignIn.Guest,
+                    "Guest sign-in did not work. Check your connection."));
+            else
+                await RunPlatformAsync(() => platform.SignOutAsync());
         }
 
         /// <summary>The delete button: the first press asks for a second one, which deletes.</summary>
         internal async void PlatformDelete()
         {
-            if (platform == null || platformBusy || !store.IsSignedIn || store.PlatformAccountLinked)
+            if (platform == null || platformBusy || platform.Player == null)
                 return;
             if (!confirmingDelete)
             {
                 confirmingDelete = true;
+                notice = null;
                 RefreshStatus();
                 return;
             }
+            await RunPlatformAsync(async () => notice = await platform.DeleteDataAsync()
+                ? "Your cloud data was deleted." : "Your data could not be deleted. Try again later.");
+        }
+
+        /// <summary>Signs in and, when it works, sends what is waiting; sets the notice when it does not.</summary>
+        private async Task SignInAsync(PlatformSignIn how, string failure)
+        {
+            if (!await platform.SignInAsync(how))
+                notice = failure;
+            else if (alive())
+                platformSignedIn?.Invoke();
+        }
+
+        /// <summary>Runs one platform action at a time, redrawing the dialog before and after.</summary>
+        private async Task RunPlatformAsync(Func<Task> action)
+        {
+            if (platformBusy)
+                return;
             platformBusy = true;
             confirmingDelete = false;
+            notice = null;
             try
             {
-                string token = await platform.SignInAsync();
-                if (alive() && !string.IsNullOrEmpty(token))
-                    await store.DeleteEpicAccountAsync(token);
+                if (alive() && inMenu())
+                    RefreshStatus();
+                await action();
             }
             finally
             {
                 platformBusy = false;
-                if (alive())
+                if (alive() && inMenu())
                     RefreshStatus();
-            }
-        }
-
-        /// <summary>After the browser approved the other account, ties Epic to it and re-uploads records.</summary>
-        private async Task FinishLinkAsync()
-        {
-            linking = false;
-            string token = await platform.SignInAsync();
-            bool linked = alive() && !string.IsNullOrEmpty(token) && await store.LinkEpicAsync(token);
-            if (!alive())
-                return;
-            if (!linked)
-            {
-                store.SignOut();
-                await PlatformSignInAsync();
-            }
-            else if (uploadRecords != null)
-            {
-                await uploadRecords();
             }
         }
 
@@ -246,10 +215,7 @@ namespace DriftCircuit
             {
                 if (await store.PollBrowserSignInAsync() && alive())
                 {
-                    if (linking)
-                        await FinishLinkAsync();
-                    if (alive())
-                        RefreshStatus();
+                    RefreshStatus();
                 }
             }
             finally { pollBusy = false; }

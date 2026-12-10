@@ -12,6 +12,8 @@ namespace DriftCircuit
     {
         private readonly NetRaceClient client = new();
         private readonly IRacingSaveStore store;
+        /// <summary>The signed-in platform player's name, or null for guests and signed-out players.</summary>
+        private readonly Func<string> platformName;
         private readonly RaceHud hud;
         private readonly Action<CourseDefinition> enterRace;
         private Keyboard codeKeyboard;
@@ -21,9 +23,11 @@ namespace DriftCircuit
 
         /// <summary>Creates the controller.</summary>
         /// <param name="enterRace">Starts an online race on the room's circuit.</param>
-        internal OnlineRaceController(IRacingSaveStore store, RaceHud hud, Action<CourseDefinition> enterRace)
+        internal OnlineRaceController(IRacingSaveStore store, RaceHud hud, Action<CourseDefinition> enterRace,
+            Func<string> platformName = null)
         {
             this.store = store;
+            this.platformName = platformName;
             this.hud = hud;
             this.enterRace = enterRace;
         }
@@ -133,6 +137,7 @@ namespace DriftCircuit
         }
 
         /// <summary>The account name when signed in, otherwise the driver's name.</summary>
-        private string DisplayName(DriverProfile driver) => store.IsSignedIn ? store.Username : driver.DisplayName;
+        private string DisplayName(DriverProfile driver) =>
+            platformName?.Invoke() ?? (store.IsSignedIn ? store.Username : driver.DisplayName);
     }
 }

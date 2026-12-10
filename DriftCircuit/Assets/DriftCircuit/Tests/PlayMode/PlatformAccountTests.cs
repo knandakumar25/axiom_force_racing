@@ -10,25 +10,29 @@ using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 
-/// <summary>Race Setup's Epic account dialog, with a stand-in platform and the in-memory store.</summary>
+/// <summary>Race Setup's account dialog, with a stand-in platform and the in-memory store.</summary>
 public sealed class PlatformAccountTests
 {
     private readonly List<string> opened = new();
-    private InMemoryRacingSaveStore store;
+    private FakePlatform platform;
     private GameApp app;
     private string recordDirectory;
 
-    /// <summary>Loads Race Setup as if a store platform had started the game, with one saved record.</summary>
-    [UnitySetUp]
-    public IEnumerator LoadMenu()
+    /// <summary>Clears the test state; each test decides what the platform remembers.</summary>
+    [SetUp]
+    public void CreatePlatform()
     {
         opened.Clear();
+        platform = new FakePlatform();
+    }
+
+    /// <summary>Loads Race Setup with the stand-in platform.</summary>
+    private IEnumerator LoadMenu()
+    {
         recordDirectory = Path.Combine(Application.temporaryCachePath, "platform-tests-" + System.Guid.NewGuid());
-        SaveRecord(new TrialRecordStore(recordDirectory), CourseDefinition.AllCircuits[0]);
-        store = new InMemoryRacingSaveStore();
         GameApp.RecordDirectoryOverride = recordDirectory;
-        GameApp.SaveStoreOverride = store;
-        GameApp.PlatformOverride = new FakePlatform();
+        GameApp.SaveStoreOverride = new InMemoryRacingSaveStore();
+        GameApp.PlatformOverride = platform;
         GameApp.OpenUrlOverride = opened.Add;
         yield return SceneManager.LoadSceneAsync(GameApp.MenuScenePath, LoadSceneMode.Additive);
         foreach (GameObject root in SceneManager.GetSceneByPath(GameApp.MenuScenePath).GetRootGameObjects())
@@ -52,96 +56,159 @@ public sealed class PlatformAccountTests
             Directory.Delete(recordDirectory, true);
     }
 
-    /// <summary>The platform signs the player in at launch, with no browser.</summary>
+    /// <summary>With nothing remembered the player starts signed out and is offered both choices.</summary>
     [UnityTest]
-    public IEnumerator PlatformSignsInAtLaunch()
+    public IEnumerator StartsSignedOutAndOffersEpicOrGuest()
     {
-        Assert.That(store.IsSignedIn, Is.True);
-        Assert.That(store.Username, Is.EqualTo("EpicRacer"));
-        Assert.That(ButtonNamed("Sign In").GetComponentInChildren<Text>().text, Is.EqualTo("Epic Account"));
+        yield return LoadMenu();
+        Press("Sign In");
+
+        Assert.That(platform.Calls, Is.EqualTo(new[] { "Remembered" }));
+        Assert.That(Label("Sign In"), Is.EqualTo("Account"));
+        Assert.That(Label("Epic Sign In"), Is.EqualTo("Sign In With Epic"));
+        Assert.That(Label("Guest Or Sign Out"), Is.EqualTo("Play As Guest"));
+        Assert.That(ButtonNamed("Delete My Data").gameObject.activeSelf, Is.False);
         Assert.That(opened, Is.Empty);
-        yield break;
     }
 
-    /// <summary>Linking opens the browser once, ties the account and uploads the local records.</summary>
+    /// <summary>A remembered player is signed in at launch without pressing anything.</summary>
     [UnityTest]
-    public IEnumerator LinkingOpensTheBrowserAndUploadsRecords()
+    public IEnumerator ARememberedPlayerIsSignedInAtLaunch()
     {
+        platform.RememberedPlayer = new PlatformPlayer("EpicRacer", false);
+        yield return LoadMenu();
         Press("Sign In");
-        Press("Link Existing Account");
-        yield return null;
-        Assert.That(opened.Count, Is.EqualTo(1));
 
-        float deadline = Time.realtimeSinceStartup + 15f;
-        while (!store.PlatformAccountLinked && Time.realtimeSinceStartup < deadline)
-            yield return null;
-        yield return null;
-
-        Assert.That(store.PlatformAccountLinked, Is.True);
-        Assert.That(store.SyncedRecords.Count, Is.EqualTo(1));
-        Assert.That(ButtonNamed("Delete Account").gameObject.activeSelf, Is.False);
+        Assert.That(Status(), Is.EqualTo("Signed in as EpicRacer"));
+        Assert.That(Label("Guest Or Sign Out"), Is.EqualTo("Sign Out"));
+        Assert.That(ButtonNamed("Epic Sign In").gameObject.activeSelf, Is.False);
     }
 
-    /// <summary>Cancelling a link returns to the platform account.</summary>
+    /// <summary>A guest can add an Epic account.</summary>
     [UnityTest]
-    public IEnumerator CancellingALinkSignsBackIn()
+    public IEnumerator AGuestCanLinkAnEpicAccount()
     {
+        yield return LoadMenu();
         Press("Sign In");
-        Press("Link Existing Account");
+        Press("Guest Or Sign Out");
         yield return null;
-        Press("Link Existing Account");
-        yield return null;
+        Assert.That(Status(), Is.EqualTo("Playing as a guest"));
+        Assert.That(Label("Epic Sign In"), Is.EqualTo("Link Epic Account"));
 
-        Assert.That(store.SignInPending, Is.False);
-        Assert.That(store.Username, Is.EqualTo("EpicRacer"));
+        Press("Epic Sign In");
+        yield return null;
+        Assert.That(platform.Calls.Last(), Is.EqualTo("Link"));
+        Assert.That(Status(), Is.EqualTo("Signed in as EpicRacer"));
     }
 
-    /// <summary>One press only asks; the second deletes.</summary>
+    /// <summary>A refused sign-in says so and leaves both choices.</summary>
+    [UnityTest]
+    public IEnumerator ARefusedSignInSaysSo()
+    {
+        platform.Refuse = true;
+        yield return LoadMenu();
+        Press("Sign In");
+        Press("Epic Sign In");
+        yield return null;
+
+        Assert.That(Note(), Is.EqualTo("Epic sign-in did not work. Try again, or play as a guest."));
+        Assert.That(ButtonNamed("Guest Or Sign Out").gameObject.activeSelf, Is.True);
+    }
+
+    /// <summary>Signing out returns to the two choices.</summary>
+    [UnityTest]
+    public IEnumerator SigningOutReturnsToTheChoices()
+    {
+        platform.RememberedPlayer = new PlatformPlayer("EpicRacer", false);
+        yield return LoadMenu();
+        Press("Sign In");
+        Press("Guest Or Sign Out");
+        yield return null;
+
+        Assert.That(platform.Player, Is.Null);
+        Assert.That(Label("Guest Or Sign Out"), Is.EqualTo("Play As Guest"));
+    }
+
+    /// <summary>One press only asks, and warns what stays; the second deletes.</summary>
     [UnityTest]
     public IEnumerator DeletingNeedsASecondPress()
     {
+        platform.RememberedPlayer = new PlatformPlayer("Guest", true);
+        yield return LoadMenu();
         Press("Sign In");
-        Press("Delete Account");
+        Press("Delete My Data");
         yield return null;
-        Assert.That(store.IsSignedIn, Is.True);
+        Assert.That(platform.Player, Is.Not.Null);
+        Assert.That(Note(), Does.Contain("Achievements and stats stay with Epic"));
 
-        Press("Delete Account");
+        Press("Delete My Data");
         yield return null;
-        Assert.That(store.IsSignedIn, Is.False);
+        Assert.That(platform.Calls.Last(), Is.EqualTo("Delete"));
+        Assert.That(platform.Player, Is.Null);
     }
 
     /// <summary>The button object with this name; names stay while labels change.</summary>
     private Button ButtonNamed(string name) =>
         app.GetComponentsInChildren<Button>(true).Single(button => button.name == name);
 
+    /// <summary>The words on a button.</summary>
+    private string Label(string name) => ButtonNamed(name).GetComponentInChildren<Text>(true).text;
+
+    /// <summary>The account dialog's status line.</summary>
+    private string Status() => TextNamed("Platform status");
+
+    /// <summary>The account dialog's explanation.</summary>
+    private string Note() => TextNamed("Platform note");
+
+    /// <summary>The words of the text object with this name.</summary>
+    private string TextNamed(string name) =>
+        app.GetComponentsInChildren<Text>(true).Single(text => text.name == name).text;
+
     /// <summary>Presses a button as a confirm input would.</summary>
     private void Press(string name) => ButtonNamed(name).onClick.Invoke();
 
-    /// <summary>Writes a finished three-lap record for one circuit.</summary>
-    private static void SaveRecord(TrialRecordStore records, CourseDefinition course)
-    {
-        var rules = new TrialRules(course.Gates, course.Start);
-        rules.Tick(TrialRules.CountdownLength, course.Start);
-        var times = new double[TrialRules.LapCount * course.Gates.Length];
-        int index = 0;
-        for (int lap = 0; lap < TrialRules.LapCount; lap++)
-            foreach (Checkpoint gate in course.Gates)
-            {
-                rules.Rebase(gate.Center - gate.Forward);
-                rules.Tick(40.0 / course.Gates.Length, gate.Center + gate.Forward);
-                times[index++] = rules.Elapsed;
-            }
-        records.SaveResult(course, rules, times, new[]
-        {
-            new GhostPose(0, course.Start, Quaternion.LookRotation(course.StartForward)),
-            new GhostPose(rules.Elapsed, course.Gates[^1].Center, Quaternion.LookRotation(course.Gates[^1].Forward))
-        });
-    }
-
-    /// <summary>A platform that always has a token.</summary>
+    /// <summary>A platform that answers at once and records what it was asked.</summary>
     private sealed class FakePlatform : IPlatformServices
     {
-        public Task<string> SignInAsync() => Task.FromResult("platform-token");
+        internal readonly List<string> Calls = new();
+        internal PlatformPlayer RememberedPlayer;
+        internal bool Refuse;
+
+        public PlatformPlayer Player { get; private set; }
+
+        /// <summary>Signs in as the kind of player asked for.</summary>
+        public Task<bool> SignInAsync(PlatformSignIn how)
+        {
+            Calls.Add(how.ToString());
+            if (!Refuse)
+                Player = how == PlatformSignIn.Epic ? new PlatformPlayer("EpicRacer", false)
+                    : how == PlatformSignIn.Guest ? new PlatformPlayer("Guest", true) : RememberedPlayer;
+            return Task.FromResult(Player != null);
+        }
+
+        /// <summary>Turns the guest into an Epic player.</summary>
+        public Task<PlatformLink> LinkEpicAsync()
+        {
+            Calls.Add("Link");
+            Player = new PlatformPlayer("EpicRacer", false);
+            return Task.FromResult(PlatformLink.Linked);
+        }
+
+        /// <summary>Signs out.</summary>
+        public Task SignOutAsync()
+        {
+            Calls.Add("SignOut");
+            Player = null;
+            return Task.CompletedTask;
+        }
+
+        /// <summary>Signs out as a delete would.</summary>
+        public Task<bool> DeleteDataAsync()
+        {
+            Calls.Add("Delete");
+            Player = null;
+            return Task.FromResult(true);
+        }
 
         /// <summary>Accepts anything; achievement sending is checked in AchievementPlayTests.</summary>
         public Task<bool> UnlockAchievementsAsync(string[] ids) => Task.FromResult(true);

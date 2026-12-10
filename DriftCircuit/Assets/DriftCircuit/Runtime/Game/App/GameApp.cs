@@ -18,7 +18,7 @@ namespace DriftCircuit
         internal const string BeaconPreference = "DriftCircuit.ShowBeacon";
         internal static string RecordDirectoryOverride { get; set; }
         internal static IRacingSaveStore SaveStoreOverride { get; set; }
-        /// <summary>Test seam: the store platform to use together with <see cref="SaveStoreOverride"/>.</summary>
+        /// <summary>Test seam: the online platform to use when the store or record folder is replaced.</summary>
         internal static IPlatformServices PlatformOverride { get; set; }
         /// <summary>Test seam: receives sign-in addresses instead of the system browser.</summary>
         internal static System.Action<string> OpenUrlOverride { get; set; }
@@ -94,18 +94,21 @@ namespace DriftCircuit
             settings = new RaceSettings();
             recorder = new TimeTrialRecorder(records, saveStore);
             hud = new RaceHud(transform, TogglePause, Retry, OpenTrackSelect, this);
-            // A test that replaces the store must never reach a real platform.
-            IPlatformServices platform = SaveStoreOverride != null ? PlatformOverride : PlatformServices.Create();
+            // A test that replaces the store or the record folder must never reach the real platform.
+            IPlatformServices platform = SaveStoreOverride != null || RecordDirectoryOverride != null
+                ? PlatformOverride : PlatformServices.Create();
             if (platform != null)
-                hud.AddPlatformAccount(() => account.PlatformPrimary(), () => account.PlatformDelete());
+                hud.AddPlatformAccount(() => account.PlatformEpic(), () => account.PlatformGuestOrSignOut(),
+                    () => account.PlatformDelete());
             // Tests keep progress inside their record folder, so they never touch the player's.
             string progress = RecordDirectoryOverride != null
                 ? Path.Combine(RecordDirectoryOverride, "achievements", "progress.json")
                 : Path.Combine(Application.persistentDataPath, "achievements.json");
             achievements = new AchievementTracker(new AchievementStore(progress), records, platform);
             account = new AccountController(saveStore, hud, () => this && isActiveAndEnabled, () => session == null,
-                platform, OpenUrlOverride, UploadRecordsAsync, () => _ = achievements.SendAllAsync());
-            online = new OnlineRaceController(saveStore, hud, circuit => StartCircuit(circuit, online: true));
+                platform, OpenUrlOverride, () => _ = achievements.SendAllAsync());
+            online = new OnlineRaceController(saveStore, hud, circuit => StartCircuit(circuit, online: true),
+                () => platform?.Player is { IsGuest: false } player ? player.Name : null);
             if (startAtTrackSelect)
                 OpenTrackSelect();
             else
@@ -195,17 +198,6 @@ namespace DriftCircuit
         }
 
         internal void OpenOnlineModal() => hud.ShowOnlineModal();
-        /// <summary>Sends every local time-trial record to the account now signed in.</summary>
-        private async System.Threading.Tasks.Task UploadRecordsAsync()
-        {
-            foreach (CourseDefinition circuit in CourseDefinition.AllCircuits)
-            {
-                TrialRecord record = records.Load(circuit);
-                if (record != null && !await saveStore.SyncRecordAsync(circuit, record))
-                    return;
-            }
-        }
-
         internal void HostOnlineRoom() => online.Host(setup.SelectedCircuit, P1Driver);
         internal void JoinOnlineRoom(string code) => online.Join(code, P1Driver);
         internal void StartOnlineRace() => online.StartRace();

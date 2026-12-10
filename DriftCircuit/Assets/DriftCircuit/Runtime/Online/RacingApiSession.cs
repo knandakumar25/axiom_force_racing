@@ -32,9 +32,6 @@ namespace DriftCircuit
 
         internal bool IsSignedIn => sessionVerified;
 
-        /// <summary>True when the platform account in use is tied to an account made elsewhere.</summary>
-        internal bool PlatformAccountLinked { get; private set; }
-
         internal bool SignInPending => !string.IsNullOrEmpty(pendingSessionId);
 
         internal string Username => IsSignedIn ? (session.username ?? "Racer") : "Offline";
@@ -209,112 +206,12 @@ namespace DriftCircuit
             }
         }
 
-        /// <summary>Signs in with an Epic ID token, creating the racing account the first time.</summary>
-        internal async Task<bool> SignInWithEpicAsync(string idToken)
-        {
-            session = null;
-            sessionVerified = false;
-            PlatformAccountLinked = false;
-            pendingSessionId = pendingSecret = null;
-            try
-            {
-                using HttpResponseMessage response = await PostEpicAsync("/api/auth/epic/", new EpicRequest { id_token = idToken });
-                // A sign-in that finished meanwhile is left alone.
-                if (session == null && response.IsSuccessStatusCode
-                    && UseEpicReply(await response.Content.ReadAsStringAsync()))
-                    return true;
-                if (session == null)
-                    StatusText = "Epic sign-in failed (local records)";
-                return false;
-            }
-            catch
-            {
-                if (session == null)
-                    StatusText = "API offline (local records)";
-                return false;
-            }
-        }
-
-        /// <summary>Ties the Epic account to the signed-in account and continues as that account.</summary>
-        internal async Task<bool> LinkEpicAsync(string idToken)
-        {
-            TokenSession account = session;
-            if (!IsSignedIn || account == null)
-                return false;
-            try
-            {
-                using HttpResponseMessage response = await SendAuthorizedAsync(account, HttpMethod.Post,
-                    "/api/auth/epic/link/", JsonUtility.ToJson(new EpicRequest { id_token = idToken }));
-                if (session != account || !response.IsSuccessStatusCode
-                    || !UseEpicReply(await response.Content.ReadAsStringAsync()))
-                    return false;
-                // The browser sign-in that proved ownership is not kept: Epic signs in from now on.
-                if (File.Exists(tokenPath)) File.Delete(tokenPath);
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
-        /// <summary>Deletes the account that Epic sign-in made, then signs out.</summary>
-        internal async Task<bool> DeleteEpicAccountAsync(string idToken)
-        {
-            try
-            {
-                using HttpResponseMessage response = await PostEpicAsync("/api/auth/epic/delete/",
-                    new EpicRequest { id_token = idToken, confirmation = "DELETE" });
-                if (!response.IsSuccessStatusCode)
-                    return false;
-                // Only the memory-only Epic session is dropped; a saved browser sign-in is not ours.
-                session = null;
-                sessionVerified = false;
-                StatusText = "Account deleted (local records)";
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
-        /// <summary>Posts to an Epic route that needs no Bearer token.</summary>
-        private async Task<HttpResponseMessage> PostEpicAsync(string path, EpicRequest body)
-        {
-            using var req = new HttpRequestMessage(HttpMethod.Post, baseUrl + path)
-            {
-                Content = new StringContent(JsonUtility.ToJson(body), Encoding.UTF8, "application/json")
-            };
-            return await http.SendAsync(req);
-        }
-
-        /// <summary>Adopts the token pair of an Epic reply as a memory-only session.</summary>
-        private bool UseEpicReply(string json)
-        {
-            EpicSessionResponse reply = JsonUtility.FromJson<EpicSessionResponse>(json);
-            if (reply == null || string.IsNullOrEmpty(reply.access))
-                return false;
-            session = new TokenSession
-            {
-                access = reply.access,
-                refresh = reply.refresh,
-                username = reply.user?.username ?? "Racer",
-                memoryOnly = true
-            };
-            sessionVerified = true;
-            PlatformAccountLinked = reply.linked;
-            StatusText = SessionStatus("Epic");
-            return true;
-        }
-
         /// <summary>Invalidates the session and removes its saved credentials.</summary>
         internal void SignOut()
         {
             pendingSessionId = pendingSecret = null;
             session = null;
             sessionVerified = false;
-            PlatformAccountLinked = false;
             if (File.Exists(tokenPath)) File.Delete(tokenPath);
             StatusText = "Offline (local records)";
         }
@@ -388,8 +285,6 @@ namespace DriftCircuit
         /// <summary>Replaces the saved token pair together and reports storage errors without discarding live tokens.</summary>
         private bool TryPersistSession(TokenSession account)
         {
-            if (account.memoryOnly)
-                return true;
             string temporary = tokenPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {

@@ -33,7 +33,7 @@ Open `Assets/DriftCircuit/Scenes/TrackSelect.unity` in Unity and enter Play Mode
 - **Settings** holds **Ghost** and **Route Beacon**. When signed in, the game syncs race preferences and personal bests through the racing Django API (`http://127.0.0.1:8001`). Local records are available offline.
 - **Sign In** opens Clerk browser authentication. **Online** hosts a room for the selected circuit or joins a four-character room. Type the code or choose its characters with the controller, then select **Use Code** and **Join Room**. The host starts the room race, then guests select **Enter Online Race**. **Leaderboard** shows each track's fastest three-lap totals. It opens on the selected circuit; Previous Track and Next Track change circuit, and Previous and Next turn pages. Times come from signed-in players' time trials and the server does not verify them. It only refuses totals quicker than a kart could drive three laps of that circuit, so a believable made-up time would still be listed. Leaving an online race from Track Select also leaves the room.
 - **Achievements (not yet tested against Epic):** twenty, for laps, wins, drift boosts, power-ups, shortcuts, records, online races and cups; the list is in `docs/EOS_SETUP.md`. Only player one earns them. Progress is kept on this PC and sent to Epic when signed in.
-- **Epic Games Store (not yet tested against Epic):** when the Epic launcher starts the game, it signs in with the Epic account and the Sign In button reads **Epic Account**. There you can link an existing racing account through the browser, or delete the account Epic sign-in created.
+- **Account:** with the Epic Online Services plugin and its settings installed, the **Account** button offers **Sign In With Epic** or **Play As Guest** (tied to this computer; a guest can link an Epic account later), plus sign out and **Delete My Data**. The choice is remembered. Guest sign-in is tested against Epic; Epic account sign-in is not yet. While signed in this way, lap records stay on this computer: cloud records and leaderboard uploads are being moved to Epic and are not available yet. Delete My Data cannot remove achievements or stats.
 - Each player's HUD is anchored to their camera viewport. Two players use side-by-side views. Three and four players use a 2×2 grid, with the lower-right quadrant vacant in three-player mode.
 
 The UI uses the Regular and Bold cuts of Chakra Petch by Cadson Demak. The fonts ship with their SIL Open Font License. [Font source](https://github.com/google/fonts/tree/main/ofl/chakrapetch) · [License](DriftCircuit/Assets/DriftCircuit/Resources/Fonts/OFL.txt)
@@ -161,8 +161,10 @@ This repository runs on its own. Related repositories are optional: `axiom_force
 Copy `.env.example` to `.env`. Set a unique development database password and a random JWT signing key of at least 32 characters. From the repository root, start the default stack:
 
 ```powershell
-backend\.venv\Scripts\python backend\manage.py serve
+.\tools\start-api.ps1
 ```
+
+The script loads `.env` and runs `manage.py serve`; Django does not read the file by itself.
 
 | Service | Address or command |
 | --- | --- |

@@ -112,8 +112,23 @@ public sealed class AchievementPlayTests
     {
         internal readonly List<string> Sent = new();
 
+        public PlatformPlayer Player { get; private set; }
+
         /// <summary>Always signs in.</summary>
-        public Task<string> SignInAsync() => Task.FromResult("platform-token");
+        public Task<bool> SignInAsync(PlatformSignIn how)
+        {
+            Player = new PlatformPlayer("EpicRacer", false);
+            return Task.FromResult(true);
+        }
+
+        /// <summary>Not used here.</summary>
+        public Task<PlatformLink> LinkEpicAsync() => Task.FromResult(PlatformLink.Failed);
+
+        /// <summary>Not used here.</summary>
+        public Task SignOutAsync() => Task.CompletedTask;
+
+        /// <summary>Not used here.</summary>
+        public Task<bool> DeleteDataAsync() => Task.FromResult(false);
 
         /// <summary>Records the ids.</summary>
         public Task<bool> UnlockAchievementsAsync(string[] ids)

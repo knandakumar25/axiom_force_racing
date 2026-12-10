@@ -52,32 +52,6 @@ namespace DriftCircuit
             return Task.CompletedTask;
         }
 
-        public bool PlatformAccountLinked { get; private set; }
-
-        /// <summary>Accepts any non-empty token; the name shows whether the account was linked.</summary>
-        public Task<bool> SignInWithEpicAsync(string idToken)
-        {
-            if (string.IsNullOrEmpty(idToken)) return Task.FromResult(false);
-            SignInForTests(PlatformAccountLinked ? "BrowserRacer" : "EpicRacer");
-            return Task.FromResult(true);
-        }
-
-        /// <summary>Links the signed-in test account.</summary>
-        public Task<bool> LinkEpicAsync(string idToken)
-        {
-            if (!IsSignedIn || string.IsNullOrEmpty(idToken)) return Task.FromResult(false);
-            PlatformAccountLinked = true;
-            return Task.FromResult(true);
-        }
-
-        /// <summary>Signs out, as deleting the account would.</summary>
-        public Task<bool> DeleteEpicAccountAsync(string idToken)
-        {
-            if (!IsSignedIn || PlatformAccountLinked || string.IsNullOrEmpty(idToken)) return Task.FromResult(false);
-            SignOut();
-            return Task.FromResult(true);
-        }
-
         public void SignOut()
         {
             SignInPending = false;
