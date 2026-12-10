@@ -23,7 +23,7 @@ namespace DriftCircuit
     /// switched off. Nothing contacts Epic until the player chooses a sign-in, has chosen one
     /// before, or the Epic Games Launcher started the game.
     /// </summary>
-    internal sealed class EosPlatformServices : IPlatformServices, IPlatformCloud
+    internal sealed partial class EosPlatformServices : IPlatformServices, IPlatformCloud
     {
         /// <summary>Editor preference that makes "Sign In With Epic" use the Developer Authentication Tool.</summary>
         internal const string DevAuthPreference = "DriftCircuit.EpicDevAuth";
@@ -202,6 +202,8 @@ namespace DriftCircuit
         /// <summary>Signs out of both services and forgets the choice and Epic's saved login.</summary>
         public async Task SignOutAsync()
         {
+            // The others must not keep seeing a player who signed out.
+            await LeaveRoomAsync();
             PlayerPrefs.DeleteKey(ChoiceKey);
             PlayerPrefs.Save();
             ProductUserId user = UserId;

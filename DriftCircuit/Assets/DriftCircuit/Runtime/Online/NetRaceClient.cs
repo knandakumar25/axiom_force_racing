@@ -10,19 +10,11 @@ using UnityEngine;
 
 namespace DriftCircuit
 {
-    internal struct RemotePeerState
-    {
-        public int PeerId;
-        public string DriverId;
-        public Vector3 Position;
-        public float RotationY;
-        public float Speed;
-        public int Lap;
-        public int Gate;
-    }
-
-    /// <summary>Connects to the Django (ASGI) WebSocket race relay (`/ws/race`) for online multiplayer rooms.</summary>
-    internal sealed class NetRaceClient : IDisposable
+    /// <summary>
+    /// Connects to the Django (ASGI) WebSocket race relay (`/ws/race`) for online multiplayer rooms.
+    /// Used only when there is no online platform.
+    /// </summary>
+    internal sealed class NetRaceClient : IRaceRoom
     {
         [Serializable]
         private sealed class WireMessage

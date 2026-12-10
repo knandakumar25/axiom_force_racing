@@ -22,7 +22,7 @@ Skills are in your agent's user folder (`~/.claude/skills`, `~/.agents/skills`, 
 - **Secrets:** never open, print, copy or commit `.env` files, keys or licence files. Do not send project files to outside services.
 - Never stop containers the owner started. Do not run `wsl --install`.
 - Document every class and method you write, in the code.
-- After editing code or assets, run the tests in `docs/TESTING.md` and report failures honestly.
+- After editing code or assets, run only the tests the change affects (commands in `docs/TESTING.md`) and report failures honestly. Do not run the full suite unless the owner asks. Say which tests ran.
 - Use plain English. Say what is wrong or unverified before what works.
 - Follow the skill rule above before every edit.
 - **Python packages:** run `pip-review --auto` (installed globally) every time, before starting work, and also in the backend venv: `backend/.venv/Scripts/python -m pip_review --auto`, so installed packages are up to date. Re-run the tests afterwards if it upgraded anything a project uses.

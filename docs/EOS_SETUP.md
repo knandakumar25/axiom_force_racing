@@ -83,6 +83,10 @@ Say that steps 1 to 3 are done. The check is that `DriftCircuit/Assets/Streaming
 
 The built-in game client policy cannot unlock achievements. Use a **Custom** policy with "user required" on, and tick these without any "any user" actions: Player Data Storage (including **access** and **delete**), Achievements (unlock for the local user), Lobbies, Stats and Leaderboards. Leave Trusted Server off.
 
+## Online rooms
+
+Nothing needs creating in the portal: lobbies are made by the game, with the code, circuit, layout revision and started flag as public lobby attributes. The policy above needs **Lobbies**. Kart movement uses EOS peer-to-peer with relays forced; whether the policy needs anything more for that is unknown until two players have raced.
+
 ## Leaderboards
 
 Each circuit layout needs a stat and a leaderboard in the deployment the game's settings name (currently the portal's **Live Deployment**; move testing to a separate one before release). Turn on **Never expire this Leaderboard**. For the first circuit:

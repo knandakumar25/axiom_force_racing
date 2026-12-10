@@ -35,7 +35,7 @@ Achievements: `Core/Rules/AchievementRules.cs` and `ShortcutTracker.cs` decide, 
 
 `GameApp` passes Unity's callbacks on. `GameApp.Rules` is null exactly when the menu is showing.
 
-- `Update`: relay messages, button presses latched for the next physics step, menu navigation, HUD.
+- `Update`: online room changes, button presses latched for the next physics step, menu navigation, HUD.
 - `FixedUpdate`: `RaceSession.FixedStep`. The order matters: gates and finishes, recoveries, crossing barrier, pickups, item use, driving.
 - `LateUpdate`: ghost and cameras.
 

@@ -113,7 +113,11 @@ namespace DriftCircuit
                     _ = achievements.SendAllAsync();
                     _ = UploadRecordsAsync();
                 });
-            online = new OnlineRaceController(saveStore, hud, circuit => StartCircuit(circuit, online: true),
+            // Rooms come from the platform when it has them, else from the race relay.
+            IRaceRoom room = platform is IPlatformRooms platformRooms
+                ? new PlatformRaceRoom(platformRooms, () => platform.Player != null)
+                : new NetRaceClient();
+            online = new OnlineRaceController(room, saveStore, hud, circuit => StartCircuit(circuit, online: true),
                 platform == null ? null : () => platform.Player is { IsGuest: false } player ? player.Name : null);
             if (startAtTrackSelect)
                 OpenTrackSelect();

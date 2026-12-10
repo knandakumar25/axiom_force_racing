@@ -1,12 +1,18 @@
 # Testing and code rules
 
+## Which tests to run
+
+Run only the tests the change affects: the test classes or methods that cover the changed code and the code that calls it. Run the full suite only when the owner asks. Say which tests ran and that the rest did not.
+
 ## Commands
 
 Run from the repository root.
 
 ```powershell
 unity open ./DriftCircuit
-unity command --project-path ./DriftCircuit test run --mode all --async-tests true --timeout 1800
+unity command --project-path ./DriftCircuit test run --mode editor --async-tests true            # all edit-mode tests, quick
+unity command --project-path ./DriftCircuit test run --mode playmode --filter <class or method> --async-tests true
+unity command --project-path ./DriftCircuit test run --mode all --async-tests true --timeout 3600  # full run: only when asked
 unity command --project-path ./DriftCircuit test status
 ./tools/check-guids.ps1
 backend/.venv/Scripts/python backend/manage.py serve  # to play against the API; tests do not need it (set PORT=8001 to match the game's default URL, otherwise it listens on 8000)
@@ -24,7 +30,7 @@ The full Unity run takes about 40 minutes (222 tests, 2026-12-10). Close games a
 
 | Where | What |
 |---|---|
-| `Tests/EditMode/` | Rules, circuits, records, item logic, the API client and the room client |
+| `Tests/EditMode/` | Rules, circuits, records, item logic, the API client, and online rooms over a stand-in lobby and relay |
 | `Tests/PlayMode/TimeTrialPlayTests*.cs` | Driving, races, items and menus with virtual devices, grouped by area |
 | `Tests/PlayMode/RaceBugTests.cs` | One regression test for each fixed race fault |
 | `Tests/PlayMode/OnlineConnectionTests.cs` | The room client against a stand-in relay on this machine |

@@ -654,7 +654,7 @@ namespace DriftCircuit
             }
         }
 
-        /// <summary>Destroys the karts of players who are no longer reported by the relay.</summary>
+        /// <summary>Destroys the karts of players who are no longer in the room.</summary>
         private void RemoveDeparted(IReadOnlyDictionary<int, RemotePeerState> peers)
         {
             List<int> departed = null;

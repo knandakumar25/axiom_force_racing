@@ -5,12 +5,12 @@ using UnityEngine.InputSystem;
 namespace DriftCircuit
 {
     /// <summary>
-    /// Owns the relay connection: the online room dialog, entering a started race and sending the
+    /// Owns the online room: the room dialog, entering a started race and sending the
     /// local kart's state. The remote karts themselves belong to the running race.
     /// </summary>
     internal sealed class OnlineRaceController : IDisposable
     {
-        private readonly NetRaceClient client = new();
+        private readonly IRaceRoom client;
         private readonly IRacingSaveStore store;
         /// <summary>With a platform: the player's name, or null for guests and signed-out players.</summary>
         private readonly Func<string> platformName;
@@ -22,10 +22,12 @@ namespace DriftCircuit
         private float sendTimer;
 
         /// <summary>Creates the controller.</summary>
+        /// <param name="client">The room service in use; disposed with the controller.</param>
         /// <param name="enterRace">Starts an online race on the room's circuit.</param>
-        internal OnlineRaceController(IRacingSaveStore store, RaceHud hud, Action<CourseDefinition> enterRace,
-            Func<string> platformName = null)
+        internal OnlineRaceController(IRaceRoom client, IRacingSaveStore store, RaceHud hud,
+            Action<CourseDefinition> enterRace, Func<string> platformName = null)
         {
+            this.client = client;
             this.store = store;
             this.platformName = platformName;
             this.hud = hud;
@@ -43,14 +45,14 @@ namespace DriftCircuit
         internal async void Join(string code, DriverProfile driver) =>
             await client.JoinRoomAsync(code, driver.Id, DisplayName(driver));
 
-        /// <summary>Tells the relay this player has left, so others stop seeing the kart.</summary>
+        /// <summary>Tells the others this player has left, so others stop seeing the kart.</summary>
         internal void LeaveRoom()
         {
             startPending = false;
             _ = client.LeaveRoomAsync();
         }
 
-        /// <summary>The dialog's start button: enters a running race or asks the relay to start one.</summary>
+        /// <summary>The dialog's start button: enters a running race or asks for it to start.</summary>
         internal async void StartRace()
         {
             if (!hud.OnlineOpen || !client.IsConnected || startPending)
@@ -71,7 +73,7 @@ namespace DriftCircuit
         /// <summary>Forgets a start request, for example when the dialog closes or a race begins.</summary>
         internal void CancelPendingStart() => startPending = false;
 
-        /// <summary>Processes relay messages each frame; in the menu it also refreshes the dialog.</summary>
+        /// <summary>Applies room changes each frame; in the menu it also refreshes the dialog.</summary>
         internal void Pump(bool inMenu)
         {
             bool roomStarted = client.DrainUpdates();
