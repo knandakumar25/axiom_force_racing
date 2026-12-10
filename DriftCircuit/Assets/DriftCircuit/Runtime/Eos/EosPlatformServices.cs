@@ -1,9 +1,12 @@
+using System;
 using System.IO;
 using System.Threading.Tasks;
 using Epic.OnlineServices;
+using Epic.OnlineServices.Achievements;
 using Epic.OnlineServices.Auth;
 using PlayEveryWare.EpicOnlineServices;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace DriftCircuit
 {
@@ -25,6 +28,7 @@ namespace DriftCircuit
         private readonly string exchangeCode;
         private bool codeUsed;
         private Task<string> signingIn;
+        private Task<ProductUserId> connecting;
 
         /// <summary>Uses the launcher's one-time code, or the dev tool when the code is null.</summary>
         private EosPlatformServices(string exchangeCode) => this.exchangeCode = exchangeCode;
@@ -98,6 +102,73 @@ namespace DriftCircuit
                 }
             });
             // Never leave the menu waiting for a callback that does not come.
+            Task finished = await Task.WhenAny(result.Task, Task.Delay(TimeoutMilliseconds));
+            return finished == result.Task ? result.Task.Result : null;
+        }
+
+        /// <summary>
+        /// Unlocks achievements once the player has signed in. It never starts a sign-in itself:
+        /// what is refused here is sent again after the next sign-in.
+        /// </summary>
+        public async Task<bool> UnlockAchievementsAsync(string[] ids)
+        {
+            if (Object.FindAnyObjectByType<EOSManager>() == null)
+                return false;
+            EpicAccountId user = EOSManager.Instance.GetLocalUserId();
+            if (user == null || !user.IsValid())
+                return false;
+            ProductUserId player = await ConnectAsync(user);
+            if (player == null)
+                return false;
+            var options = new UnlockAchievementsOptions
+            {
+                UserId = player,
+                AchievementIds = Array.ConvertAll(ids, id => new Utf8String(id))
+            };
+            var result = new TaskCompletionSource<bool>();
+            EOSManager.Instance.GetEOSPlatformInterface().GetAchievementsInterface().UnlockAchievements(
+                ref options, null, (ref OnUnlockAchievementsCompleteCallbackInfo info) =>
+                {
+                    if (info.ResultCode != Result.Success)
+                        Debug.LogWarning($"Achievement unlock failed: {info.ResultCode}");
+                    result.TrySetResult(info.ResultCode == Result.Success);
+                });
+            Task finished = await Task.WhenAny(result.Task, Task.Delay(TimeoutMilliseconds));
+            return finished == result.Task && result.Task.Result;
+        }
+
+        /// <summary>
+        /// The player's game-services id (EOS Connect), creating it on first use. Concurrent callers
+        /// share one attempt.
+        /// </summary>
+        private async Task<ProductUserId> ConnectAsync(EpicAccountId user)
+        {
+            ProductUserId known = EOSManager.Instance.GetProductUserId();
+            if (known != null && known.IsValid())
+                return known;
+            if (connecting == null || connecting.IsCompleted)
+                connecting = LogInToConnectAsync(user);
+            return await connecting;
+        }
+
+        /// <summary>Connect login with the Epic account, or null when it fails.</summary>
+        private static async Task<ProductUserId> LogInToConnectAsync(EpicAccountId user)
+        {
+            var result = new TaskCompletionSource<ProductUserId>();
+            EOSManager.Instance.StartConnectLoginWithEpicAccount(user, info =>
+            {
+                if (info.ResultCode == Result.Success)
+                    result.TrySetResult(info.LocalUserId);
+                else if (info.ResultCode == Result.InvalidUser)
+                    EOSManager.Instance.CreateConnectUserWithContinuanceToken(info.ContinuanceToken,
+                        created => result.TrySetResult(
+                            created.ResultCode == Result.Success ? created.LocalUserId : null));
+                else
+                {
+                    Debug.LogWarning($"Epic game-services sign-in failed: {info.ResultCode}");
+                    result.TrySetResult(null);
+                }
+            });
             Task finished = await Task.WhenAny(result.Task, Task.Delay(TimeoutMilliseconds));
             return finished == result.Task ? result.Task.Result : null;
         }

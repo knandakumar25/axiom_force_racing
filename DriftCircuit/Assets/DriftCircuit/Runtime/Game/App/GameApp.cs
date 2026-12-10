@@ -31,6 +31,7 @@ namespace DriftCircuit
         private TrialRecordStore records;
         private IRacingSaveStore saveStore;
         private TimeTrialRecorder recorder;
+        private AchievementTracker achievements;
         private TrialVisualCatalog visuals;
         private TrialInput input;
         private RaceHud hud;
@@ -97,8 +98,13 @@ namespace DriftCircuit
             IPlatformServices platform = SaveStoreOverride != null ? PlatformOverride : PlatformServices.Create();
             if (platform != null)
                 hud.AddPlatformAccount(() => account.PlatformPrimary(), () => account.PlatformDelete());
+            // Tests keep progress inside their record folder, so they never touch the player's.
+            string progress = RecordDirectoryOverride != null
+                ? Path.Combine(RecordDirectoryOverride, "achievements", "progress.json")
+                : Path.Combine(Application.persistentDataPath, "achievements.json");
+            achievements = new AchievementTracker(new AchievementStore(progress), records, platform);
             account = new AccountController(saveStore, hud, () => this && isActiveAndEnabled, () => session == null,
-                platform, OpenUrlOverride, UploadRecordsAsync);
+                platform, OpenUrlOverride, UploadRecordsAsync, () => _ = achievements.SendAllAsync());
             online = new OnlineRaceController(saveStore, hud, circuit => StartCircuit(circuit, online: true));
             if (startAtTrackSelect)
                 OpenTrackSelect();
@@ -121,7 +127,7 @@ namespace DriftCircuit
             this.online.CancelPendingStart();
             playerCount = players;
             session = new RaceSession(definition, quickRace, online, players, transform, setup, settings, input,
-                recorder, visuals);
+                recorder, visuals, achievements);
             hud.ShowCircuit(definition.Name, quickRace, session.Viewports, session.ItemsEnabled, online);
             session.BeginCountdown();
             session.RefreshHud(hud);

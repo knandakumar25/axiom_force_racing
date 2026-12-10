@@ -18,6 +18,7 @@ namespace DriftCircuit
         private readonly IPlatformServices platform;
         private readonly Action<string> openUrl;
         private readonly Func<Task> uploadRecords;
+        private readonly Action platformSignedIn;
         private float pollTimer;
         private bool pollBusy;
         private bool linking;
@@ -30,12 +31,15 @@ namespace DriftCircuit
         /// <param name="platform">The store platform that signs the player in, or null.</param>
         /// <param name="openUrl">Opens the browser; tests replace it.</param>
         /// <param name="uploadRecords">Uploads every local record to the account now signed in.</param>
+        /// <param name="platformSignedIn">Runs each time the platform signs the player in.</param>
         internal AccountController(IRacingSaveStore store, RaceHud hud, Func<bool> alive, Func<bool> inMenu,
-            IPlatformServices platform = null, Action<string> openUrl = null, Func<Task> uploadRecords = null)
+            IPlatformServices platform = null, Action<string> openUrl = null, Func<Task> uploadRecords = null,
+            Action platformSignedIn = null)
         {
             this.platform = platform;
             this.openUrl = openUrl ?? Application.OpenURL;
             this.uploadRecords = uploadRecords;
+            this.platformSignedIn = platformSignedIn;
             this.store = store;
             this.hud = hud;
             this.alive = alive;
@@ -96,7 +100,11 @@ namespace DriftCircuit
         {
             string token = await platform.SignInAsync();
             if (alive() && !string.IsNullOrEmpty(token))
+            {
+                // Achievements live on the platform, so they do not depend on the racing API.
+                platformSignedIn?.Invoke();
                 await store.SignInWithEpicAsync(token);
+            }
         }
 
         /// <summary>

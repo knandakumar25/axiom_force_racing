@@ -22,6 +22,9 @@ namespace DriftCircuit
 
         internal RecordResult Result { get; private set; }
 
+        /// <summary>The finished run improved a record that existed before it; a first record does not count.</summary>
+        internal bool BeatRecord => Comparison != null && (Result & (RecordResult.Lap | RecordResult.Total)) != 0;
+
         /// <summary>Creates a recorder over local records and the account store.</summary>
         internal TimeTrialRecorder(TrialRecordStore records, IRacingSaveStore store)
         {

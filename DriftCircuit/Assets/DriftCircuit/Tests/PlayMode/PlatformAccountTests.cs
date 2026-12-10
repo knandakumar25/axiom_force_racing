@@ -142,5 +142,8 @@ public sealed class PlatformAccountTests
     private sealed class FakePlatform : IPlatformServices
     {
         public Task<string> SignInAsync() => Task.FromResult("platform-token");
+
+        /// <summary>Accepts anything; achievement sending is checked in AchievementPlayTests.</summary>
+        public Task<bool> UnlockAchievementsAsync(string[] ids) => Task.FromResult(true);
     }
 }

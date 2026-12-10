@@ -30,6 +30,9 @@ namespace DriftCircuit
         private readonly List<AiDriver> aiDrivers = new();
         private readonly Dictionary<int, Kart> remoteKarts = new();
         private readonly TimeTrialRecorder recorder;
+        // Achievements belong to player one, who owns the account; computer racers never earn them.
+        private readonly AchievementTracker achievements;
+        private readonly ShortcutTracker shortcut;
         private float previousTimeScale;
         private float shownGo;
         private bool ownsPause;
@@ -101,7 +104,8 @@ namespace DriftCircuit
         /// <param name="quickRace">Adds a computer field and items for a single player.</param>
         /// <param name="online">Races other players' karts, with no computer field and no items.</param>
         internal RaceSession(CourseDefinition circuit, bool quickRace, bool online, int playerCount, Transform parent,
-            RaceSetup setup, RaceSettings settings, TrialInput input, TimeTrialRecorder recorder, TrialVisualCatalog visuals)
+            RaceSetup setup, RaceSettings settings, TrialInput input, TimeTrialRecorder recorder, TrialVisualCatalog visuals,
+            AchievementTracker achievements)
         {
             Circuit = circuit;
             Mode = online ? RaceMode.Online : playerCount > 1 ? RaceMode.LocalSplit
@@ -109,6 +113,10 @@ namespace DriftCircuit
             this.settings = settings;
             this.input = input;
             this.recorder = recorder;
+            this.achievements = achievements;
+            shortcut = new ShortcutTracker(
+                RouteSampler.Sample(circuit.Main, true, circuit.RouteBounds.HasValue),
+                RouteSampler.Sample(circuit.Shortcut, false, circuit.RouteBounds.HasValue));
             raceRoot = new GameObject(circuit.Name);
             raceRoot.transform.SetParent(parent, false);
             course = new TrackBuilder(circuit, raceRoot.transform, owned, visuals);
@@ -189,6 +197,7 @@ namespace DriftCircuit
             rivalPool?.Reset();
             shownGo = 0f;
             recorder.Reset(Circuit, Solo);
+            shortcut.Reset();
             Result = null;
 
             Vector3 gridSide = Vector3.Cross(Vector3.up, Circuit.StartForward) * AiDriver.GridOffset;
@@ -364,6 +373,13 @@ namespace DriftCircuit
                 int oldGate = player.Rules.NextGate;
                 int oldLap = player.Rules.Laps;
                 Sample(player);
+                if (p == 0)
+                {
+                    if (player.Rules.Laps > oldLap)
+                        achievements.Unlock(AchievementRules.FirstLap);
+                    if (!player.OutOfBounds && shortcut.Advance(player.Kart.Body.position))
+                        achievements.Unlock(AchievementRules.Shortcut);
+                }
                 if (p == 0 && (player.Rules.NextGate != oldGate || player.Rules.Laps != oldLap))
                 {
                     if (Solo)
@@ -415,6 +431,7 @@ namespace DriftCircuit
             if (Solo)
             {
                 recorder.Finish(Circuit, Rules, PlayerOne.Driver);
+                achievements.Finished(Circuit, timeTrial: true, online: false, wonQuickRace: false, recorder.BeatRecord);
                 return;
             }
             foreach (Racer rival in rivals)
@@ -425,6 +442,9 @@ namespace DriftCircuit
             for (int i = 0; i < rivals.Count; i++)
                 field.Add(Entry(i == 0 ? "Rival" : $"Rival {i + 1}", rivals[i]));
             Result = RaceResult.Rank(field);
+            bool won = Mode == RaceMode.QuickRace
+                && System.Array.Exists(Result.Value.Standings, s => s.Name == "Player" && s.Place == 1);
+            achievements.Finished(Circuit, timeTrial: false, Mode == RaceMode.Online, won, beatRecord: false);
         }
 
         /// <summary>One racer's finish time, or how far it had got.</summary>
@@ -453,6 +473,8 @@ namespace DriftCircuit
                         player.ResetRequested = false;
                         player.OutOfBounds = false;
                         PlacePlayer(p, respawn, forward);
+                        if (p == 0)
+                            shortcut.Reset();
                         Items?.Recover(player.Kart);
                         if (p == 0 && Solo)
                             recorder.Capture(Rules.Elapsed, PlayerOne, reset: true);
@@ -509,6 +531,8 @@ namespace DriftCircuit
                     Items?.Activate(player.Kart, player.Kart.Grounded, input.Slot(p).Brake.ReadValue<float>());
                 player.ItemRequested = false;
             }
+            if (PlayerOne.ItemsUsed > 0)
+                achievements.Unlock(AchievementRules.FirstItem);
 
             foreach (Racer rival in rivals)
             {
@@ -544,6 +568,8 @@ namespace DriftCircuit
                 player.Kart.Step(throttle, brake, steer, drift, player.Kart.Grounded,
                     Time.fixedDeltaTime, false, RaceItems.IsInSlipstream(player.Kart, draftTarget));
                 player.Kart.AdvanceEffects(Time.fixedDeltaTime);
+                if (p == 0 && player.Kart.DriftBoosts > 0)
+                    achievements.Unlock(AchievementRules.FirstDriftBoost);
             }
             foreach (Racer rival in rivals)
             {

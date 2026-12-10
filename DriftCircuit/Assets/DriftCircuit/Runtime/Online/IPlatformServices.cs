@@ -14,6 +14,12 @@ namespace DriftCircuit
         /// or null when the platform refuses or cannot be reached.
         /// </summary>
         Task<string> SignInAsync();
+
+        /// <summary>
+        /// Unlocks achievements for the signed-in player. False when nobody is signed in or the
+        /// platform refuses; unlocking one twice is harmless.
+        /// </summary>
+        Task<bool> UnlockAchievementsAsync(string[] ids);
     }
 
     /// <summary>Where an optional platform assembly registers itself.</summary>

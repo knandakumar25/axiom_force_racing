@@ -14,7 +14,7 @@ backend/.venv/Scripts/python backend/manage.py test
 ./tools/website-smoke.ps1
 ```
 
-The full Unity run takes about 40 minutes (203 tests, 2026-12-10). Close games and other heavy apps first; with a game running, one snapshot test timed out. Leave the Editor, keyboard and controller alone while it runs; the tests use virtual devices and real input can fail them. Do not edit files under `DriftCircuit/Assets/` during a run.
+The full Unity run takes about 40 minutes (214 tests, 2026-12-10). Close games and other heavy apps first; with a game running, one snapshot test timed out. Leave the Editor, keyboard and controller alone while it runs; the tests use virtual devices and real input can fail them. Do not edit files under `DriftCircuit/Assets/` during a run.
 
 `check-guids.ps1` needs `uv` and the `unity-csharp-scripting` skill. It ignores the licensed vendor art, which has missing script references of its own.
 

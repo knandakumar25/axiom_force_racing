@@ -12,6 +12,8 @@ State on 2026-12-08, after the restructure. Decisions are recorded in [adr/](adr
 
 `Eos/` (`DriftCircuit.Eos`, references Core, Online and the EOS plugin) is optional: it compiles only with the plugin installed, implements `IPlatformServices` and registers itself. Nothing references it. See [adr/0005](adr/0005-epic-sign-in.md).
 
+Achievements: `Core/Rules/AchievementRules.cs` and `ShortcutTracker.cs` decide, `Core/Records/AchievementStore.cs` remembers, and `Game/Race/AchievementTracker.cs` reports to the platform. See [adr/0006](adr/0006-achievements.md).
+
 ## Game assembly
 
 | Folder | Main types |

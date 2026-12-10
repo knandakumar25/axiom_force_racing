@@ -37,6 +37,8 @@ namespace DriftCircuit
         internal int ItemsCollected { get; private set; }
         internal int ItemsUsed { get; private set; }
         internal int ItemsUsedMask { get; private set; }
+        /// <summary>Boosts earned by drifting since the race started.</summary>
+        internal int DriftBoosts { get; private set; }
         internal int PlacementVersion { get; private set; }
         public bool BoostReady => charge >= 0.49999f;
         public bool BoostActive => boost > 0.0000001d;
@@ -180,6 +182,7 @@ namespace DriftCircuit
             ClearEffects();
             ItemsCollected = ItemsUsed = 0;
             ItemsUsedMask = 0;
+            DriftBoosts = 0;
         }
 
         /// <summary>Consumes a held item only for forward, grounded driving without braking.</summary>
@@ -290,7 +293,10 @@ namespace DriftCircuit
             if (!driftHeld)
             {
                 if (drifting && BoostReady && grounded && speed > 4f)
+                {
                     ActivateBoost();
+                    DriftBoosts++;
+                }
                 driftAllowed = true;
             }
             float sideways = Vector3.Dot(velocity, right);
