@@ -10,6 +10,8 @@ State on 2026-12-08, after the restructure. Decisions are recorded in [adr/](adr
 | `Online/` | `DriftCircuit.Online` | Account sign-in session (`RacingApiSession`), save stores and the race room client | Core |
 | `Game/` | `DriftCircuit` | Everything that builds or runs the game | Core, Online |
 
+`Eos/` (`DriftCircuit.Eos`, references Core, Online and the EOS plugin) is optional: it compiles only with the plugin installed, implements `IPlatformServices` and registers itself. Nothing references it. See [adr/0005](adr/0005-epic-sign-in.md).
+
 ## Game assembly
 
 | Folder | Main types |

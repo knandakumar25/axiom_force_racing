@@ -861,7 +861,9 @@ PlayerSettings:
   webWasm2023: 0
   webEnableSubmoduleStrippingCompatibility: 0
   scriptingDefineSymbols:
+    Android: EOS_DISABLE
     Standalone: 
+    iPhone: EOS_DISABLE
   additionalCompilerArguments: {}
   platformArchitecture: {}
   scriptingBackend:

@@ -22,4 +22,4 @@
 | `tools/` | Check and smoke-test scripts |
 | `export/` | Opt-in local exporter |
 
-Commit Unity assets with their `.meta` files. Licensed vendor art, the Tripo plugin and the Epic Online Services plugin (installed, not yet used; see `README.md`) are local only.
+Commit Unity assets with their `.meta` files. Licensed vendor art, the Tripo plugin and the Epic Online Services plugin (used for Epic sign-in; see `README.md`) are local only.

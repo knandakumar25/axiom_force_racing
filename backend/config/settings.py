@@ -65,6 +65,11 @@ INSTALLED_APPS = [
     'accounts',
     'game',
 ]
+# Epic sign-in exists only in the racing API, which copies this file (its `epic/` folder).
+if (BASE_DIR / 'epic').is_dir():
+    INSTALLED_APPS.append('epic')
+#: The Epic client id that ID tokens must be issued to; empty refuses every Epic token.
+EPIC_CLIENT_ID = os.environ.get('EPIC_CLIENT_ID', '')
 AUTH_USER_MODEL = 'accounts.User'
 
 MIDDLEWARE = [

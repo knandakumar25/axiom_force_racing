@@ -29,6 +29,8 @@ def website(request, path=''):
 urlpatterns = [
     re_path(r'^api/health/?$', HealthView.as_view()),
     re_path(r'^api/auth/', include('accounts.urls')),
+    # Only the racing API has the `epic` app.
+    *([re_path(r'^api/auth/epic/', include('epic.urls'))] if 'epic' in settings.INSTALLED_APPS else []),
     re_path(r'^api/game/', include('game.urls')),
     re_path(r'^(?P<path>.*)$', website),
 ]

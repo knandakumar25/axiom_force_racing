@@ -1,0 +1,70 @@
+# Epic Online Services setup for Drift Circuit
+
+Do these steps once. Menu names in Epic's portal change; if one does not match, use the nearest one.
+
+**Never paste an ID, secret or encryption key into a chat, issue or commit.** The Unity files that hold them are excluded from Git.
+
+## 1. Portal (dev.epicgames.com/portal)
+
+1. Create a **product** named "Axiom Force: Drift Circuit".
+2. Under **Product Settings**, note that a sandbox and deployment already exist for development. Use the **Dev** one.
+3. Under **Product Settings > Clients**, create a **client policy** of the game-client type, then a **client** that uses it.
+4. Under **Epic Account Services**, create the **application**. Enable the **Basic Profile** permission only, fill in the brand settings it asks for, and **link the client** from step 3 to the application.
+5. Do **not** add anything under **Identity Providers**. Epic accounts are built in; that list is only for outside providers such as Steam.
+
+## 2. Unity
+
+1. Open `DriftCircuit/` and choose the **EOS Plugin > EOS Configuration** menu.
+2. Product tab: product name, product ID, a product version (`1.0`), the client ID and client secret, and the Dev sandbox and deployment IDs.
+3. Windows tab: pick that deployment and client. For the encryption key use the window's generate button, or any 64 hexadecimal characters.
+4. Set **Auth Scope Flags** to **Basic Profile**, then click **Save All Changes** at the bottom. Leave Easy Anti-Cheat and code signing off. The window sizes itself to its content and does not scroll, so on a scaled laptop screen the button can be off the bottom edge: hide the taskbar automatically or lower the Windows display scale, then reopen the window.
+
+Until this is saved, **Windows player builds of Drift Circuit fail** with an "EOS configuration" error. That is the plugin's build check.
+
+## 3. Developer Authentication Tool (Editor sign-in)
+
+1. In the portal, download the **C# SDK** again. The tool is a zip inside its `SDK/Tools/` folder.
+2. Extract it somewhere outside this repository and run it.
+3. Choose a port (for example `8888`), sign in with your Epic account and give the credential a name (for example `dev`). Leave it running while testing.
+
+Add your Epic account to the portal's organization if sign-in is refused.
+
+### Trying sign-in in the Editor
+
+1. Put `EPIC_CLIENT_ID=<your client ID>` in the racing `.env`, then run `manage.py migrate` and start the API on port 8001.
+2. Start the Developer Authentication Tool on port `8888` with a credential named `dev`.
+3. In Unity, tick **Drift Circuit > Epic Dev Sign-In**, then press Play on Race Setup. The button should read **Epic Account**.
+4. Untick the menu item afterwards.
+
+## 4. Achievements (portal > Game Services > Achievements)
+
+Create these in the Dev sandbox. The **ID must match exactly**. Names and descriptions can be changed. Each needs an icon; Epic also sets limits on XP totals, shown on that page. Creating art is not covered here.
+
+| ID | Name | Description |
+|---|---|---|
+| `first_lap` | Out of the Gate | Complete a lap. |
+| `first_finish` | Chequered Flag | Finish a race. |
+| `first_win` | Top Step | Win a Quick Race. |
+| `first_drift_boost` | Sideways | Earn a drift boost. |
+| `first_item` | Tools of the Trade | Use a power-up. |
+| `new_record` | Faster Than Yesterday | Beat one of your own Time Trial records. |
+| `world_tour` | Passport Stamped | Finish a World Tour circuit. |
+| `shortcut` | Local Knowledge | Drive a shortcut from end to end. |
+| `online_race` | Wheel to Wheel | Finish an online race. |
+| `cup_complete` | Full Card | Set a Time Trial record on every circuit of a cup. |
+| `cup_win_city` | City Champion | Win a Quick Race on every City Cup circuit. |
+| `cup_win_skyline` | Skyline Champion | Win a Quick Race on every Skyline Cup circuit. |
+| `cup_win_europe` | Europe Champion | Win a Quick Race on every Europe circuit. |
+| `cup_win_north_america` | North America Champion | Win a Quick Race on every North America circuit. |
+| `cup_win_south_america` | South America Champion | Win a Quick Race on every South America circuit. |
+| `cup_win_africa` | Africa Champion | Win a Quick Race on every Africa circuit. |
+| `cup_win_middle_east` | Middle East Champion | Win a Quick Race on every Middle East circuit. |
+| `cup_win_south_asia` | South Asia Champion | Win a Quick Race on every South Asia circuit. |
+| `cup_win_east_asia` | East Asia Champion | Win a Quick Race on every East Asia circuit. |
+| `cup_win_oceania` | Oceania Champion | Win a Quick Race on every Oceania circuit. |
+
+The achievements can be created later; sign-in work does not wait for them.
+
+## When you are done
+
+Say that steps 1 to 3 are done. The check is that `DriftCircuit/Assets/StreamingAssets/EOS/` contains `eos_product_config.json` and `eos_windows_config.json`; only the file names are checked.

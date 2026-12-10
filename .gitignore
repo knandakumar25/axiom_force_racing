@@ -45,6 +45,13 @@ services-config.json
 /DriftCircuit/Assets/DriftCircuitLocal.meta
 /DriftCircuit/Packages/com.tripo3d.unitybridge/
 /DriftCircuit/Packages/com.playeveryware.eos/
+# Epic Online Services settings hold client credentials; the plugin generates the rest
+/DriftCircuit/Assets/StreamingAssets/EOS/
+/DriftCircuit/Assets/StreamingAssets/EOS.meta
+/DriftCircuit/Assets/StreamingAssets.meta
+/DriftCircuit/etc/
+/DriftCircuit/Assets/Resources/eosPluginVersion.asset*
+/DriftCircuit/Assets/Resources.meta
 
 # Tool caches and local editor settings
 node_modules/

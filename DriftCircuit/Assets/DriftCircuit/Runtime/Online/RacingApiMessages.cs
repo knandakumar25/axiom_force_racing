@@ -12,6 +12,26 @@ namespace DriftCircuit
         public string refresh;
         public string username;
         [NonSerialized] public bool persistenceFailed;
+        /// <summary>A platform session: signed in again at each launch, so never written to disk.</summary>
+        [NonSerialized] public bool memoryOnly;
+    }
+
+    /// <summary>Request body of the Epic routes.</summary>
+    [Serializable]
+    internal sealed class EpicRequest
+    {
+        public string id_token;
+        public string confirmation;
+    }
+
+    /// <summary>Reply of the Epic sign-in and link routes.</summary>
+    [Serializable]
+    internal sealed class EpicSessionResponse
+    {
+        public string access;
+        public string refresh;
+        public ProfileResponse user;
+        public bool linked;
     }
 
     /// <summary>Wraps the server's slot array for JsonUtility.</summary>

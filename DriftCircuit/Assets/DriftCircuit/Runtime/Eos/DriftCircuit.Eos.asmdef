@@ -1,0 +1,21 @@
+{
+    "name": "DriftCircuit.Eos",
+    "rootNamespace": "DriftCircuit",
+    "references": [
+        "DriftCircuit.Core",
+        "DriftCircuit.Online",
+        "com.playeveryware.eos.core",
+        "com.Epic.OnlineServices"
+    ],
+    "defineConstraints": [
+        "!EOS_DISABLE",
+        "DRIFT_EOS"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.playeveryware.eos",
+            "expression": "",
+            "define": "DRIFT_EOS"
+        }
+    ]
+}

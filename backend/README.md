@@ -44,6 +44,18 @@ place.
 - `scripts/`: the browser-test proxy ([README](./scripts/README.md)).
 - `tools/sync_shared.py`: keeps the shared account code identical to the main game's (see below).
 
+## Epic sign-in (racing only)
+
+`epic/` is not shared with the main game; the shared `config/` files load it only because the folder exists. Set `EPIC_CLIENT_ID` (empty refuses every Epic token). All routes are POST, throttled per address, and take `id_token`, an Epic Account Services ID token.
+
+| Route | Effect |
+|---|---|
+| `/api/auth/epic/` | Sign in; the first time, creates a `Driver-xxxxxxxx` account with a placeholder `@epic.invalid` address |
+| `/api/auth/epic/link/` | With the existing account's Bearer token: move the Epic account to it and delete the auto-created account and its cloud saves |
+| `/api/auth/epic/delete/` | With `confirmation: "DELETE"`: delete an auto-created account. A linked account is refused and is deleted from the website |
+
+The Epic token is accepted until it expires, including for deletion. There is no unlink route. The game calls them from `Runtime/Online/RacingApiSession.cs`; run `manage.py migrate` before the first real sign-in.
+
 ## Keeping the shared code in step
 
 The account code is copied because the repositories are separate. Fix bugs in the main game's

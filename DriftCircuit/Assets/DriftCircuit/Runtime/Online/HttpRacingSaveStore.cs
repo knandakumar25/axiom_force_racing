@@ -61,5 +61,16 @@ namespace DriftCircuit
 
         /// <summary>Invalidates the session and removes its saved credentials.</summary>
         public void SignOut() => auth.SignOut();
+
+        public bool PlatformAccountLinked => auth.PlatformAccountLinked;
+
+        /// <summary>Signs in with an Epic ID token.</summary>
+        public Task<bool> SignInWithEpicAsync(string idToken) => auth.SignInWithEpicAsync(idToken);
+
+        /// <summary>Ties the Epic account to the signed-in account.</summary>
+        public Task<bool> LinkEpicAsync(string idToken) => auth.LinkEpicAsync(idToken);
+
+        /// <summary>Deletes the account that Epic sign-in made.</summary>
+        public Task<bool> DeleteEpicAccountAsync(string idToken) => auth.DeleteEpicAccountAsync(idToken);
     }
 }
