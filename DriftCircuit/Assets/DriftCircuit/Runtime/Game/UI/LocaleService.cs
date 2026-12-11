@@ -61,31 +61,28 @@ namespace DriftCircuit
         }
 
         /// <summary>Returns the localized string for <paramref name="key"/> in the active language.</summary>
-        internal static string T(string key)
-        {
-            EnsureLoaded();
-            if (string.IsNullOrEmpty(key))
-                return "";
-            if (Table.TryGetValue(key, out Dictionary<string, string> row))
-            {
-                if (row.TryGetValue(current.Key, out string localized) && !string.IsNullOrEmpty(localized))
-                    return localized;
-                if (row.TryGetValue("english", out string english) && !string.IsNullOrEmpty(english))
-                    return english;
-            }
-            return key;
-        }
+        internal static string T(string key) => T(key, null);
 
         /// <summary>Returns the localized string with named <c>{placeholder}</c> substitutions.</summary>
         internal static string T(string key, params (string Name, string Value)[] args)
         {
-            string value = T(key);
+            EnsureLoaded();
+            if (string.IsNullOrEmpty(key))
+                return "";
+            string value = key;
+            if (Table.TryGetValue(key, out Dictionary<string, string> row))
+            {
+                if (row.TryGetValue(current.Key, out string localized) && !string.IsNullOrEmpty(localized))
+                    value = localized;
+                else if (row.TryGetValue("english", out string english) && !string.IsNullOrEmpty(english))
+                    value = english;
+            }
             if (args != null)
             {
                 foreach ((string name, string replacement) in args)
                     value = value.Replace("{" + name + "}", replacement ?? "");
             }
-            return value;
+            return current.Rtl ? ArabicShaper.FormatForLtrUi(value) : value;
         }
 
         /// <summary>Applies the active language's font to <paramref name="label"/>.</summary>

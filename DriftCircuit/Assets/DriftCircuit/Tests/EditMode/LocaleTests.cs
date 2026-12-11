@@ -58,5 +58,18 @@ namespace DriftCircuit.Tests
                 }
             }
         }
+
+        [Test]
+        public void ArabicAndHebrewAreFormattedForLtrUi()
+        {
+            Assert.That(ArabicShaper.FormatForLtrUi("WARDLINE 2157"), Is.EqualTo("WARDLINE 2157"));
+
+            string arabic = ArabicShaper.FormatForLtrUi("سباق الزمن");
+            Assert.That(arabic, Is.Not.EqualTo("سباق الزمن"));
+            Assert.That(arabic.Length, Is.EqualTo("سباق الزمن".Length));
+
+            string hebrew = ArabicShaper.FormatForLtrUi("מרוץ Epic");
+            Assert.That(hebrew, Is.EqualTo("ץורמ Epic"));
+        }
     }
 }

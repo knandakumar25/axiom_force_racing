@@ -1,4 +1,4 @@
-# Axiom Force: Drift Circuit
+# Wardline: Circuit 2157 (formerly Drift Circuit)
 
 A 3D arcade kart racer in Unity using Epic Online Services. Read `README.md` and `GAME_OUTLINE.md` first; project facts are in `docs/PROJECT.md`.
 
