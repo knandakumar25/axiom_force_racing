@@ -379,7 +379,7 @@ public sealed partial class TimeTrialPlayTests
         Assert.That(trial.Player2Kart.Driver.DisplayName, Is.EqualTo("Oceanus"));
         Assert.That(trial.PlayerKarts.Length + trial.AiRivals.Count, Is.EqualTo(10));
 
-        Camera[] cameras = Object.FindObjectsByType<Camera>(FindObjectsSortMode.None);
+        Camera[] cameras = Object.FindObjectsByType<Camera>();
         Assert.That(cameras.Length, Is.EqualTo(2));
         bool hasLeft = System.Array.Exists(cameras, c => Mathf.Approximately(c.rect.x, 0f) && Mathf.Approximately(c.rect.width, 0.5f));
         bool hasRight = System.Array.Exists(cameras, c => Mathf.Approximately(c.rect.x, 0.5f) && Mathf.Approximately(c.rect.width, 0.5f));
@@ -417,7 +417,7 @@ public sealed partial class TimeTrialPlayTests
         Assert.That(trial.PlayerKarts.Length, Is.EqualTo(4));
         Assert.That(trial.AiRivals.Count, Is.EqualTo(6));
         Assert.That(trial.PlayerKarts.Length + trial.AiRivals.Count, Is.EqualTo(10));
-        Camera[] fourCams = Object.FindObjectsByType<Camera>(FindObjectsSortMode.None);
+        Camera[] fourCams = Object.FindObjectsByType<Camera>();
         Assert.That(fourCams.Length, Is.EqualTo(4));
     }
 }
