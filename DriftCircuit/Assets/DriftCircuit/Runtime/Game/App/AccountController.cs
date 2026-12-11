@@ -99,14 +99,14 @@ namespace DriftCircuit
                 return;
             if (platform.Player == null)
                 await RunPlatformAsync(() => SignInAsync(PlatformSignIn.Epic,
-                    "Epic sign-in did not work. Try again, or play as a guest."));
+                    LocaleService.T("account.epic_failed")));
             else if (platform.Player.IsGuest)
                 await RunPlatformAsync(async () =>
                 {
                     PlatformLink result = await platform.LinkEpicAsync();
-                    notice = result == PlatformLink.Failed ? "The Epic account could not be linked."
+                    notice = result == PlatformLink.Failed ? LocaleService.T("account.link_failed")
                         : result == PlatformLink.SwitchedToExisting
-                            ? "That Epic account already had progress, so you are using it now." : null;
+                            ? LocaleService.T("account.switched_existing") : null;
                     if (result != PlatformLink.Failed && alive())
                         platformSignedIn?.Invoke();
                 });
@@ -119,7 +119,7 @@ namespace DriftCircuit
                 return;
             if (platform.Player == null)
                 await RunPlatformAsync(() => SignInAsync(PlatformSignIn.Guest,
-                    "Guest sign-in did not work. Check your connection."));
+                    LocaleService.T("account.guest_failed")));
             else
                 await RunPlatformAsync(() => platform.SignOutAsync());
         }
@@ -137,7 +137,7 @@ namespace DriftCircuit
                 return;
             }
             await RunPlatformAsync(async () => notice = await platform.DeleteDataAsync()
-                ? "Your cloud data was deleted." : "Your data could not be deleted. Try again later.");
+                ? LocaleService.T("account.deleted") : LocaleService.T("account.delete_failed"));
         }
 
         /// <summary>Signs in and, when it works, sends what is waiting; sets the notice when it does not.</summary>
@@ -193,7 +193,7 @@ namespace DriftCircuit
             LeaderboardEntry[] entries = await store.FetchLeaderboardAsync(boardCircuit);
             if (alive() && inMenu())
                 hud.UpdateLeaderboard(request, entries,
-                    platform != null && platform.Player == null ? "Sign in to see the leaderboard" : null);
+                    platform != null && platform.Player == null ? LocaleService.T("board.sign_in_required") : null);
         }
 
         private CourseDefinition boardCircuit;

@@ -1,0 +1,220 @@
+﻿key,english,spanish,eurofrench,brazilianportuguese,german,italian,polish,arabic,turkish,japanese,korean,mandarin,hebrew,traditionalchinese,indonesian,vietnamese,thai
+game.title,DRIFT CIRCUIT,DRIFT CIRCUIT,DRIFT CIRCUIT,DRIFT CIRCUIT,DRIFT CIRCUIT,DRIFT CIRCUIT,DRIFT CIRCUIT,DRIFT CIRCUIT,DRIFT CIRCUIT,DRIFT CIRCUIT,DRIFT CIRCUIT,DRIFT CIRCUIT,DRIFT CIRCUIT,DRIFT CIRCUIT,DRIFT CIRCUIT,DRIFT CIRCUIT,DRIFT CIRCUIT
+setup.title,RACE SETUP,CONFIGURAR CARRERA,CONFIGURATION,CONFIGURAR CORRIDA,RENN-SETUP,IMPOSTAZIONI GARA,USTAWIENIA WYŚCIGU,إعداد السباق,YARIŞ KURULUMU,レース設定,레이스 설정,比赛设置,הגדרת מרוץ,比賽設定,PENGATURAN BALAP,THIẾT LẬP ĐUA,ตั้งค่าการแข่งขัน
+setup.circuits,Circuits,Circuitos,Circuits,Circuitos,Strecken,Circuiti,Tory,الحلبات,Pistler,サーキット,서킷,赛道,מסלולים,賽道,Sirkuit,Đường đua,สนามแข่ง
+setup.cup_city,City Cup,Copa Ciudad,Coupe Ville,Copa Cidade,Stadt-Cup,Coppa Città,Puchar Miasta,كأس المدينة,Şehir Kupası,シティカップ,시티 컵,城市杯,גביע העיר,城市盃,Piala Kota,Cúp Thành phố,ซิตี้คัพ
+setup.cup_skyline,Skyline Cup,Copa Horizonte,Coupe Horizon,Copa Horizonte,Skyline-Cup,Coppa Skyline,Puchar Skyline,كأس الأفق,Skyline Kupası,スカイラインカップ,스카이라인 컵,天际线杯,גביע קו הרקיע,天際線盃,Piala Skyline,Cúp Đường chân trời,สกายไลน์คัพ
+setup.cup_world,World Tour,Gira Mundial,Tour du Monde,Turnê Mundial,Welttournee,Tour Mondiale,Światowa Trasa,جولة عالمية,Dünya Turu,ワールドツアー,월드 투어,世界巡回赛,סיבוב עולמי,世界巡迴賽,Tur Dunia,Vòng quanh Thế giới,เวิลด์ทัวร์
+setup.best_lap,BEST LAP,MEJOR VUELTA,MEILLEUR TOUR,MELHOR VOLTA,BESTE RUNDE,GIRO MIGLIORE,NAJLEPSZE OKRĄŻENIE,أفضل لفة,EN İYİ TUR,ベストラップ,최고 랩,最佳单圈,הקפה מהירה,最佳單圈,LAP TERBAIK,VÒNG TỐT NHẤT,รอบที่ดีที่สุด
+setup.best_total,BEST TOTAL,MEJOR TOTAL,MEILLEUR TOTAL,MELHOR TOTAL,BESTZEIT GESAMT,MIGLIOR TOTALE,NAJLEPSZY CZAS,أفضل إجمالي,EN İYİ TOPLAM,ベストトータル,최고 기록,最佳总计,"סה""כ הטוב ביותר",最佳總計,TOTAL TERBAIK,TỔNG TỐT NHẤT,เวลารวมที่ดีที่สุด
+setup.driver_credit_none,Driver credit  —,Piloto  —,Pilote  —,Piloto  —,Fahrer  —,Pilota  —,Kierowca  —,السائق  —,Sürücü  —,ドライバー  —,드라이버  —,车手  —,נהג  —,車手  —,Pembalap  —,Tay đua  —,นักแข่ง  —
+setup.driver_credit,Driver credit  {name},Piloto  {name},Pilote  {name},Piloto  {name},Fahrer  {name},Pilota  {name},Kierowca  {name},السائق  {name},Sürücü  {name},ドライバー  {name},드라이버  {name},车手  {name},נהג  {name},車手  {name},Pembalap  {name},Tay đua  {name},นักแข่ง  {name}
+setup.routes,"Main   {main}
+Shortcut   {shortcut}","Principal   {main}
+Atajo   {shortcut}","Principal   {main}
+Raccourci   {shortcut}","Principal   {main}
+Atalho   {shortcut}","Hauptstrecke   {main}
+Abkürzung   {shortcut}","Principale   {main}
+Scorciatoia   {shortcut}","Główna   {main}
+Skrót   {shortcut}","الرئيسي   {main}
+المختصر   {shortcut}","Ana   {main}
+Kestirme   {shortcut}","メイン   {main}
+ショートカット   {shortcut}","메인   {main}
+지름길   {shortcut}","主线   {main}
+近道   {shortcut}","ראשי   {main}
+קיצור   {shortcut}","主線   {main}
+捷徑   {shortcut}","Utama   {main}
+Jalan pintas   {shortcut}","Chính   {main}
+Đường tắt   {shortcut}","หลัก   {main}
+ทางลัด   {shortcut}"
+setup.race_type,Race type,Tipo de carrera,Type de course,Tipo de corrida,Rennart,Tipo di gara,Typ wyścigu,نوع السباق,Yarış türü,レースタイプ,레이스 유형,比赛模式,סוג מרוץ,比賽模式,Jenis balap,Loại đua,ประเภทการแข่ง
+mode.time_trial,Time Trial,Contrarreloj,Contre-la-montre,Contra o Tempo,Zeitfahren,Prova a tempo,Próba czasowa,سباق الزمن,Zamana Karşı,タイムトライアル,타임 트라이얼,计时赛,מרוץ נגד השעון,計時賽,Uji Waktu,Đua tính giờ,จับเวลา
+mode.quick_race,Quick Race,Carrera rápida,Course rapide,Corrida rápida,Schnelles Rennen,Gara veloce,Szybki wyścig,سباق سريع,Hızlı Yarış,クイックレース,퀵 레이스,快速比赛,מרוץ מהיר,快速比賽,Balap Cepat,Đua nhanh,แข่งด่วน
+mode.local_split,Local Split,Pantalla dividida,Écran partagé,Tela dividida,Geteilter Bildschirm,Schermo condiviso,Podzielony ekran,شاشة مقسمة,Bölünmüş Ekran,画面分割,화면 분할,本地分屏,מסך מפוצל,本地分割畫面,Layar Terpisah,Chia màn hình,แบ่งหน้าจอ
+mode.online_race,Online Race,Carrera en línea,Course en ligne,Corrida online,Online-Rennen,Gara online,Wyścig online,سباق عبر الإنترنت,Çevrimiçi Yarış,オンラインレース,온라인 레이스,在线比赛,מרוץ מקוון,線上比賽,Balap Online,Đua trực tuyến,แข่งออนไลน์
+setup.players,{count} Players,{count} jugadores,{count} joueurs,{count} jogadores,{count} Spieler,{count} giocatori,{count} graczy,{count} لاعبين,{count} Oyuncu,{count}人プレイ,{count}인,{count}名玩家,{count} שחקנים,{count}名玩家,{count} Pemain,{count} người chơi,{count} ผู้เล่น
+setup.rival,Rival,Rival,Rival,Rival,Rivale,Rivale,Rywal,المنافس,Rakip,ライバル,라이벌,对手,יריב,對手,Saingan,Đối thủ,คู่แข่ง
+setup.controls_hint,Arrow keys / D-pad   Move     •     Enter / A   Confirm     •     Esc / B   Back,Flechas / Cruceta   Mover     •     Enter / A   Confirmar     •     Esc / B   Atrás,Flèches / Croix   Déplacer     •     Entrée / A   Confirmer     •     Échap / B   Retour,Setas / D-pad   Mover     •     Enter / A   Confirmar     •     Esc / B   Voltar,Pfeiltasten / D-Pad   Bewegen     •     Enter / A   Bestätigen     •     Esc / B   Zurück,Frecce / D-pad   Sposta     •     Invio / A   Conferma     •     Esc / B   Indietro,Strzałki / D-pad   Ruch     •     Enter / A   Potwierdź     •     Esc / B   Wstecz,الأسهم / D-pad   تحرك     •     Enter / A   تأكيد     •     Esc / B   رجوع,Ok tuşları / D-pad   Hareket     •     Enter / A   Onayla     •     Esc / B   Geri,矢印 / 十字キー   移動     •     Enter / A   決定     •     Esc / B   戻る,방향키 / D-패드   이동     •     Enter / A   확인     •     Esc / B   뒤로,方向键 / 十字键   移动     •     Enter / A   确认     •     Esc / B   返回,חצים / D-pad   תנועה     •     Enter / A   אישור     •     Esc / B   חזרה,方向鍵 / 十字鍵   移動     •     Enter / A   確認     •     Esc / B   返回,Panah / D-pad   Gerak     •     Enter / A   Konfirmasi     •     Esc / B   Kembali,Mũi tên / D-pad   Di chuyển     •     Enter / A   Xác nhận     •     Esc / B   Quay lại,ลูกศร / D-pad   เลื่อน     •     Enter / A   ยืนยัน     •     Esc / B   กลับ
+btn.start_race,Start Race,Iniciar carrera,Démarrer,Iniciar corrida,Rennen starten,Inizia gara,Rozpocznij wyścig,بدء السباق,Yarışı Başlat,レース開始,레이스 시작,开始比赛,התחל מרוץ,開始比賽,Mulai Balap,Bắt đầu đua,เริ่มแข่ง
+btn.online,Online,En línea,En ligne,Online,Online,Online,Online,عبر الإنترنت,Çevrimiçi,オンライン,온라인,在线,מקוון,線上,Online,Trực tuyến,ออนไลน์
+btn.leaderboard,Leaderboard,Clasificación,Classement,Placar,Bestenliste,Classifica,Ranking,لوحة الصدارة,Lider Tablosu,ランキング,순위표,排行榜,טבלת מובילים,排行榜,Papan Peringkat,Bảng xếp hạng,กระดานผู้นำ
+btn.settings,Settings,Ajustes,Paramètres,Configurações,Einstellungen,Impostazioni,Ustawienia,الإعدادات,Ayarlar,設定,설정,设置,הגדרות,設定,Pengaturan,Cài đặt,การตั้งค่า
+btn.sign_in,Sign In,Iniciar sesión,Connexion,Entrar,Anmelden,Accedi,Zaloguj się,تسجيل الدخول,Giriş Yap,サインイン,로그인,登录,התחבר,登入,Masuk,Đăng nhập,เข้าสู่ระบบ
+btn.sign_out,Sign Out,Cerrar sesión,Déconnexion,Sair,Abmelden,Esci,Wyloguj się,تسجيل الخروج,Çıkış Yap,サインアウト,로그아웃,退出登录,התנתק,登出,Keluar,Đăng xuất,ออกจากระบบ
+btn.cancel_sign_in,Cancel Sign-In,Cancelar inicio,Annuler connexion,Cancelar login,Anmeldung abbrechen,Annulla accesso,Anuluj logowanie,إلغاء الدخول,Girişi İptal Et,サインイン中止,로그인 취소,取消登录,בטל התחברות,取消登入,Batalkan Masuk,Hủy đăng nhập,ยกเลิกการเข้าสู่ระบบ
+btn.account,Account,Cuenta,Compte,Conta,Konto,Account,Konto,الحساب,Hesap,アカウント,계정,账号,חשבון,帳號,Akun,Tài khoản,บัญชี
+btn.close,Close,Cerrar,Fermer,Fechar,Schließen,Chiudi,Zamknij,إغلاق,Kapat,閉じる,닫기,关闭,סגור,關閉,Tutup,Đóng,ปิด
+btn.back,Back,Atrás,Retour,Voltar,Zurück,Indietro,Wstecz,رجوع,Geri,戻る,뒤로,返回,חזרה,返回,Kembali,Quay lại,กลับ
+btn.delete,Delete,Borrar,Supprimer,Excluir,Löschen,Elimina,Usuń,حذف,Sil,削除,삭제,删除,מחק,刪除,Hapus,Xóa,ลบ
+btn.previous,Previous,Anterior,Précédent,Anterior,Zurück,Precedente,Poprzednia,السابق,Önceki,前へ,이전,上一页,הקודם,上一頁,Sebelumnya,Trước,ก่อนหน้า
+btn.next,Next,Siguiente,Suivant,Próximo,Weiter,Successivo,Następna,التالي,Sonraki,次へ,다음,下一页,הבא,下一頁,Berikutnya,Tiếp,ถัดไป
+settings.ghost_on,Ghost   ON,Fantasma   SÍ,Fantôme   OUI,Fantasma   SIM,Geist   EIN,Fantasma   SÌ,Duch   WŁ.,الشبح   تشغيل,Hayalet   AÇIK,ゴースト   ON,고스트   켜짐,幽灵车   开,רוח רפאים   פעיל,幽靈車   開,Bayangan   AKTIF,Xe bóng   BẬT,โกสต์   เปิด
+settings.ghost_off,Ghost   OFF,Fantasma   NO,Fantôme   NON,Fantasma   NÃO,Geist   AUS,Fantasma   NO,Duch   WYŁ.,الشبح   إيقاف,Hayalet   KAPALI,ゴースト   OFF,고스트   꺼짐,幽灵车   关,רוח רפאים   כבוי,幽靈車   關,Bayangan   NONAKTIF,Xe bóng   TẮT,โกสต์   ปิด
+settings.beacon_on,Route Beacon   ON,Baliza de ruta   SÍ,Balise de route   OUI,Baliza de rota   SIM,Routenbake   EIN,Segnale percorso   SÌ,Znacznik trasy   WŁ.,منارة المسار   تشغيل,Rota İşareti   AÇIK,ルートビーコン   ON,경로 비콘   켜짐,路线信标   开,משואה   פעיל,路線信標   開,Suar Rute   AKTIF,Đèn dẫn đường   BẬT,บีคอนนำทาง   เปิด
+settings.beacon_off,Route Beacon   OFF,Baliza de ruta   NO,Balise de route   NON,Baliza de rota   NÃO,Routenbake   AUS,Segnale percorso   NO,Znacznik trasy   WYŁ.,منارة المسار   إيقاف,Rota İşareti   KAPALI,ルートビーコン   OFF,경로 비콘   꺼짐,路线信标   关,משואה   כבוי,路線信標   關,Suar Rute   NONAKTIF,Đèn dẫn đường   TẮT,บีคอนนำทาง   ปิด
+settings.language,Language   {name},Idioma   {name},Langue   {name},Idioma   {name},Sprache   {name},Lingua   {name},Język   {name},اللغة   {name},Dil   {name},言語   {name},언어   {name},语言   {name},שפה   {name},語言   {name},Bahasa   {name},Ngôn ngữ   {name},ภาษา   {name}
+board.rank,RANK,PUESTO,RANG,POSIÇÃO,RANG,POSIZIONE,MIEJSCE,الترتيب,SIRA,順位,순위,排名,דירוג,排名,PERINGKAT,HẠNG,อันดับ
+board.driver,DRIVER,PILOTO,PILOTE,PILOTO,FAHRER,PILOTA,KIEROWCA,السائق,SÜRÜCÜ,ドライバー,드라이버,车手,נהג,車手,PEMBALAP,TAY ĐUA,นักแข่ง
+board.loading,Loading leaderboard…,Cargando clasificación…,Chargement du classement…,Carregando placar…,Bestenliste wird geladen…,Caricamento classifica…,Ładowanie rankingu…,جارٍ تحميل لوحة الصدارة…,Lider tablosu yükleniyor…,ランキング読み込み中…,순위표 불러오는 중…,正在加载排行榜…,טוען טבלת מובילים…,正在載入排行榜…,Memuat papan peringkat…,Đang tải bảng xếp hạng…,กำลังโหลดกระดานผู้นำ…
+board.offline,Leaderboard offline,Clasificación sin conexión,Classement hors ligne,Placar offline,Bestenliste offline,Classifica offline,Ranking offline,لوحة الصدارة غير متصلة,Lider tablosu çevrimdışı,ランキングオフライン,순위표 오프라인,排行榜离线,טבלת מובילים לא מקוונת,排行榜離線,Papan peringkat luring,Bảng xếp hạng ngoại tuyến,กระดานผู้นำออฟไลน์
+board.empty,No leaderboard entries,Sin registros,Aucune entrée,Sem registros,Keine Einträge,Nessun risultato,Brak wyników,لا توجد نتائج,Kayıt yok,記録がありません,기록이 없습니다,暂无记录,אין תוצאות,暫無紀錄,Belum ada catatan,Chưa có dữ liệu,ยังไม่มีสถิติ
+board.page,Page {page} / {pages},Página {page} / {pages},Page {page} / {pages},Página {page} / {pages},Seite {page} / {pages},Pagina {page} / {pages},Strona {page} / {pages},صفحة {page} / {pages},Sayfa {page} / {pages},ページ {page} / {pages},페이지 {page} / {pages},第 {page} / {pages} 页,עמוד {page} / {pages},第 {page} / {pages} 頁,Halaman {page} / {pages},Trang {page} / {pages},หน้า {page} / {pages}
+board.sign_in_required,Sign in to see the leaderboard,Inicia sesión para ver la clasificación,Connectez-vous pour voir le classement,Entre para ver o placar,"Anmelden, um die Bestenliste zu sehen",Accedi per vedere la classifica,"Zaloguj się, aby zobaczyć ranking",سجل الدخول لعرض لوحة الصدارة,Lider tablosunu görmek için giriş yapın,ランキングを見るにはサインインしてください,순위표를 보려면 로그인하세요,登录后查看排行榜,התחבר כדי לראות את טבלת המובילים,登入後查看排行榜,Masuk untuk melihat papan peringkat,Đăng nhập để xem bảng xếp hạng,เข้าสู่ระบบเพื่อดูกระดานผู้นำ
+online.enter_code,Enter Room Code,Introducir código,Entrer le code,Inserir código,Raumcode eingeben,Inserisci codice,Wpisz kod pokoju,أدخل رمز الغرفة,Oda Kodu Gir,ルームコード入力,방 코드 입력,输入房间代码,הזן קוד חדר,輸入房間代碼,Masukkan Kode Ruang,Nhập mã phòng,ป้อนรหัสห้อง
+online.room_code,Room Code  /  {code},Código  /  {code},Code  /  {code},Código  /  {code},Raumcode  /  {code},Codice  /  {code},Kod pokoju  /  {code},رمز الغرفة  /  {code},Oda Kodu  /  {code},ルームコード  /  {code},방 코드  /  {code},房间代码  /  {code},קוד חדר  /  {code},房間代碼  /  {code},Kode Ruang  /  {code},Mã phòng  /  {code},รหัสห้อง  /  {code}
+online.join_room,Join Room,Unirse a sala,Rejoindre,Entrar na sala,Raum beitreten,Unisciti,Dołącz do pokoju,انضمام للغرفة,Odaya Katıl,ルーム参加,방 참가,加入房间,הצטרף לחדר,加入房間,Gabung Ruang,Vào phòng,เข้าร่วมห้อง
+online.host_room,Host Room,Crear sala,Créer un salon,Criar sala,Raum erstellen,Crea stanza,Załóż pokój,إنشاء غرفة,Oda Kur,ルーム作成,방 만들기,创建房间,צור חדר,建立房間,Buat Ruang,Tạo phòng,สร้างห้อง
+online.start_race,Start Online Race,Iniciar carrera,Démarrer la course,Iniciar corrida,Rennen starten,Inizia gara,Rozpocznij wyścig,بدء السباق,Yarışı Başlat,レース開始,레이스 시작,开始比赛,התחל מרוץ,開始比賽,Mulai Balap,Bắt đầu đua,เริ่มแข่ง
+online.enter_race,Enter Online Race,Entrar a la carrera,Entrer en course,Entrar na corrida,Rennen beitreten,Entra in gara,Wejdź do wyścigu,دخول السباق,Yarışa Gir,レースに参加,레이스 입장,进入比赛,היכנס למרוץ,進入比賽,Masuk Balap,Tham gia đua,เข้าสู่การแข่ง
+online.code_title,Room code,Código de sala,Code du salon,Código da sala,Raumcode,Codice stanza,Kod pokoju,رمز الغرفة,Oda kodu,ルームコード,방 코드,房间代码,קוד חדר,房間代碼,Kode ruang,Mã phòng,รหัสห้อง
+online.code_hint,Type the four characters or select them below.,Escribe los cuatro caracteres o selecciónalos abajo.,Saisissez les quatre caractères ou sélectionnez-les ci-dessous.,Digite os quatro caracteres ou selecione abaixo.,Vier Zeichen eingeben oder unten auswählen.,Digita i quattro caratteri o selezionali qui sotto.,Wpisz cztery znaki lub wybierz je poniżej.,اكتب الأحرف الأربعة أو اخترها أدناه.,Dört karakteri yazın veya aşağıdan seçin.,4文字を入力するか下から選択してください。,네 글자를 입력하거나 아래에서 선택하세요.,输入四个字符或在下方选择。,הקלד ארבעה תווים או בחר למטה.,輸入四個字元或在下方選擇。,Ketik empat karakter atau pilih di bawah.,Nhập bốn ký tự hoặc chọn bên dưới.,พิมพ์อักขระสี่ตัวหรือเลือกด้านล่าง
+online.use_code,Use Code,Usar código,Utiliser,Usar código,Code verwenden,Usa codice,Użyj kodu,استخدام الرمز,Kodu Kullan,決定,코드 사용,使用代码,השתמש בקוד,使用代碼,Gunakan Kode,Dùng mã,ใช้รหัส
+account.not_signed_in,Not signed in,Sin sesión,Non connecté,Não conectado,Nicht angemeldet,Non connesso,Niezalogowany,غير مسجل الدخول,Giriş yapılmadı,未サインイン,로그인되지 않음,未登录,לא מחובר,未登入,Belum masuk,Chưa đăng nhập,ยังไม่ได้เข้าสู่ระบบ
+account.guest,Playing as a guest,Jugando como invitado,Mode invité,Jogando como convidado,Als Gast spielen,Accesso ospite,Gra jako gość,اللعب كضيف,Misafir olarak oynanıyor,ゲストとしてプレイ中,게스트로 플레이 중,以访客身份游玩,משחק כאורח,以訪客身分遊玩,Bermain sebagai tamu,Đang chơi với tư cách khách,กำลังเล่นแบบผู้เยี่ยมชม
+account.signed_in_as,Signed in as {name},Conectado como {name},Connecté : {name},Conectado como {name},Angemeldet als {name},Accesso: {name},Zalogowano jako {name},تم الدخول باسم {name},{name} olarak giriş yapıldı,{name} としてサインイン中,{name}(으)로 로그인됨,已登录为 {name},מחובר בשם {name},已登入為 {name},Masuk sebagai {name},Đã đăng nhập với tên {name},เข้าสู่ระบบในชื่อ {name}
+account.please_wait,Please wait...,Espera un momento...,Veuillez patienter...,Aguarde...,Bitte warten...,Attendere...,Proszę czekać...,يرجى الانتظار...,Lütfen bekleyin...,お待ちください...,잠시 기다려 주세요...,请稍候...,אנא המתן...,請稍候...,Harap tunggu...,Vui lòng đợi...,โปรดรอสักครู่...
+account.note_delete,This removes your cloud saves. Achievements and stats stay with Epic. Records on this computer stay.,Esto borra tus guardados en la nube. Los logros y estadísticas quedan en Epic. Los récords locales se mantienen.,Ceci supprime vos sauvegardes cloud. Succès et stats restent chez Epic. Les records locaux sont conservés.,Isso remove seus salvamentos na nuvem. Conquistas e estatísticas ficam na Epic. Recordes locais permanecem.,Dadurch werden Cloud-Speicherstände gelöscht. Erfolge und Statistiken bleiben bei Epic. Lokale Rekorde bleiben.,Rimuove i salvataggi cloud. Obiettivi e statistiche restano su Epic. I record locali restano.,Spowoduje to usunięcie zapisów w chmurze. Osiągnięcia i statystyki zostają w Epic. Lokalne rekordy pozostają.,سيؤدي هذا إلى حذف الحفظ السحابي. تبقى الإنجازات والإحصائيات لدى Epic. وتبقى السجلات المحلية.,Bu işlem bulut kayıtlarınızı siler. Başarımlar ve istatistikler Epic'te kalır. Yerel rekorlar kalır.,クラウドセーブが削除されます。実績と統計はEpicに残り、ローカル記録も保持されます。,클라우드 저장 데이터가 삭제됩니다. 업적과 통계는 Epic에 남으며 로컬 기록도 유지됩니다.,这将删除你的云存档。成就和统计数据仍保留在 Epic，本地记录也会保留。,פעולה זו מוחקת שמירות ענן. הישגים ונתונים נשארים ב-Epic. שיאים מקומיים נשמרים.,這將刪除你的雲端存檔。成就和統計資料仍保留在 Epic，本地紀錄也會保留。,Ini menghapus simpanan cloud Anda. Pencapaian dan statistik tetap di Epic. Rekor lokal tetap ada.,Thao tác này xóa bản lưu đám mây. Thành tựu và thống kê vẫn ở Epic. Kỷ lục trên máy vẫn còn.,การดำเนินการนี้จะลบข้อมูลบนคลาวด์ ความสำเร็จและสถิติจะยังอยู่กับ Epic และสถิติในเครื่องจะยังคงอยู่
+account.note_guest,Guest progress stays with this computer. Link an Epic account to keep it.,El progreso de invitado queda en este equipo. Vincula una cuenta de Epic para conservarlo.,La progression invité reste sur cet ordinateur. Liez un compte Epic pour la conserver.,O progresso de convidado fica neste computador. Vincule uma conta Epic para mantê-lo.,"Der Gastfortschritt bleibt auf diesem PC. Verknüpfe ein Epic-Konto, um ihn zu sichern.",I progressi ospite restano su questo PC. Collega un account Epic per conservarli.,"Postęp gościa zostaje na tym komputerze. Połącz konto Epic, aby go zachować.",يبقى تقدم الضيف على هذا الجهاز. اربط حساب Epic للاحتفاظ به.,Misafir ilerlemesi bu bilgisayarda kalır. Korumak için bir Epic hesabı bağlayın.,ゲストの進行状況はこのPCに保存されます。保持するにはEpicアカウントを連携してください。,게스트 진행 상황은 이 컴퓨터에 남습니다. 유지하려면 Epic 계정을 연결하세요.,访客进度仅保存在此电脑上。关联 Epic 账号即可保留。,התקדמות אורח נשמרת במחשב זה. קשר חשבון Epic כדי לשמור אותה.,訪客進度僅儲存在此電腦上。連結 Epic 帳號即可保留。,Progres tamu tersimpan di komputer ini. Tautkan akun Epic untuk menyimpannya.,Tiến trình khách chỉ lưu trên máy này. Liên kết tài khoản Epic để giữ lại.,ความคืบหน้าแบบผู้เยี่ยมชมจะอยู่บนเครื่องนี้ เชื่อมโยงบัญชี Epic เพื่อเก็บรักษาไว้
+account.note_signed_in,Your achievements are saved to this account.,Tus logros se guardan en esta cuenta.,Vos succès sont enregistrés sur ce compte.,Suas conquistas são salvas nesta conta.,Deine Erfolge werden in diesem Konto gespeichert.,I tuoi obiettivi sono salvati su questo account.,Twoje osiągnięcia są zapisywane na tym koncie.,يتم حفظ إنجازاتك في هذا الحساب.,Başarımlarınız bu hesaba kaydedilir.,実績はこのアカウントに保存されます。,업적이 이 계정에 저장됩니다.,你的成就已保存至此账号。,ההישגים שלך נשמרים בחשבון זה.,你的成就已儲存至此帳號。,Pencapaian Anda disimpan ke akun ini.,Thành tựu của bạn được lưu vào tài khoản này.,ความสำเร็จของคุณจะถูกบันทึกไว้ในบัญชีนี้
+account.note_signed_out,Records are saved on this computer. Sign in to earn achievements.,Los récords se guardan en este equipo. Inicia sesión para obtener logros.,Les records sont enregistrés sur cet ordinateur. Connectez-vous pour gagner des succès.,Os recordes são salvos neste computador. Entre para ganhar conquistas.,"Rekorde werden auf diesem PC gespeichert. Melde dich an, um Erfolge zu verdienen.",I record sono salvati su questo PC. Accedi per ottenere obiettivi.,"Rekordy są zapisywane na tym komputerze. Zaloguj się, aby zdobywać osiągnięcia.",تُحفظ السجلات على هذا الجهاز. سجل الدخول لكسب الإنجازات.,Rekorlar bu bilgisayara kaydedilir. Başarım kazanmak için giriş yapın.,記録はこのPCに保存されます。実績を獲得するにはサインインしてください。,기록은 이 컴퓨터에 저장됩니다. 업적을 얻으려면 로그인하세요.,记录保存在此电脑上。登录即可解锁成就。,השיאים נשמרים במחשב זה. התחבר כדי להשיג הישגים.,紀錄儲存在此電腦上。登入即可解鎖成就。,Rekor disimpan di komputer ini. Masuk untuk mendapatkan pencapaian.,Kỷ lục được lưu trên máy này. Đăng nhập để nhận thành tựu.,สถิติจะถูกบันทึกไว้ในเครื่องนี้ เข้าสู่ระบบเพื่อรับความสำเร็จ
+account.link_epic,Link Epic Account,Vincular cuenta Epic,Lier un compte Epic,Vincular conta Epic,Epic-Konto verknüpfen,Collega account Epic,Połącz konto Epic,ربط حساب Epic,Epic Hesabı Bağla,Epicアカウント連携,Epic 계정 연결,关联 Epic 账号,קשר חשבון Epic,連結 Epic 帳號,Tautkan Akun Epic,Liên kết tài khoản Epic,เชื่อมโยงบัญชี Epic
+account.sign_in_epic,Sign In With Epic,Iniciar sesión con Epic,Se connecter avec Epic,Entrar com a Epic,Mit Epic anmelden,Accedi con Epic,Zaloguj przez Epic,الدخول عبر Epic,Epic ile Giriş Yap,Epicでサインイン,Epic으로 로그인,使用 Epic 登录,התחבר עם Epic,使用 Epic 登入,Masuk dengan Epic,Đăng nhập bằng Epic,เข้าสู่ระบบด้วย Epic
+account.play_guest,Play As Guest,Jugar como invitado,Jouer en invité,Jogar como convidado,Als Gast spielen,Gioca come ospite,Graj jako gość,العب كضيف,Misafir Olarak Oyna,ゲストでプレイ,게스트로 플레이,以访客游玩,שחק כאורח,以訪客遊玩,Main sebagai Tamu,Chơi với tư cách khách,เล่นแบบผู้เยี่ยมชม
+account.confirm_delete,Press Again To Delete,Pulsa otra vez para borrar,Appuyez encore pour supprimer,Pressione novamente para excluir,Zum Löschen erneut drücken,Premi di nuovo per eliminare,"Naciśnij ponownie, aby usunąć",اضغط مجدداً للحذف,Silmek için Tekrar Bas,もう一度押して削除,다시 눌러 삭제,再按一次确认删除,לחץ שוב למחיקה,再按一次確認刪除,Tekan Lagi untuk Menghapus,Nhấn lần nữa để xóa,กดอีกครั้งเพื่อลบ
+account.delete_data,Delete My Data,Borrar mis datos,Supprimer mes données,Excluir meus dados,Meine Daten löschen,Elimina i miei dati,Usuń moje dane,حذف بياناتي,Verilerimi Sil,データを削除,내 데이터 삭제,删除我的数据,מחק את הנתונים שלי,刪除我的資料,Hapus Data Saya,Xóa dữ liệu của tôi,ลบข้อมูลของฉัน
+account.epic_failed,"Epic sign-in did not work. Try again, or play as a guest.",Error al iniciar sesión con Epic. Inténtalo de nuevo o juega como invitado.,Échec de la connexion Epic. Réessayez ou jouez en invité.,O login com a Epic falhou. Tente novamente ou jogue como convidado.,Epic-Anmeldung fehlgeschlagen. Erneut versuchen oder als Gast spielen.,Accesso Epic non riuscito. Riprova o gioca come ospite.,Logowanie Epic nie powiodło się. Spróbuj ponownie lub zagraj jako gość.,تعذر تسجيل الدخول عبر Epic. حاول مرة أخرى أو العب كضيف.,Epic girişi başarısız oldu. Tekrar deneyin veya misafir olarak oynayın.,Epicサインインに失敗しました。やり直すかゲストでプレイしてください。,Epic 로그인에 실패했습니다. 다시 시도하거나 게스트로 플레이하세요.,Epic 登录失败。请重试或以访客身份游玩。,התחברות ל-Epic נכשלה. נסה שוב או שחק כאורח.,Epic 登入失敗。請重試或以訪客身分遊玩。,Masuk Epic gagal. Coba lagi atau main sebagai tamu.,Đăng nhập Epic thất bại. Thử lại hoặc chơi với tư cách khách.,เข้าสู่ระบบ Epic ไม่สำเร็จ ลองอีกครั้งหรือเล่นแบบผู้เยี่ยมชม
+account.link_failed,The Epic account could not be linked.,No se pudo vincular la cuenta de Epic.,Impossible de lier le compte Epic.,Não foi possível vincular a conta Epic.,Das Epic-Konto konnte nicht verknüpft werden.,Impossibile collegare l'account Epic.,Nie udało się połączyć konta Epic.,تعذر ربط حساب Epic.,Epic hesabı bağlanamadı.,Epicアカウントを連携できませんでした。,Epic 계정을 연결할 수 없습니다.,无法关联 Epic 账号。,לא ניתן היה לקשר את חשבון Epic.,無法連結 Epic 帳號。,Akun Epic tidak dapat ditautkan.,Không thể liên kết tài khoản Epic.,ไม่สามารถเชื่อมโยงบัญชี Epic ได้
+account.switched_existing,"That Epic account already had progress, so you are using it now.","Esa cuenta de Epic ya tenía progreso, así que la estás usando ahora.","Ce compte Epic avait déjà une progression, vous l'utilisez maintenant.","Essa conta Epic já tinha progresso, então você está usando ela agora.",Dieses Epic-Konto hatte bereits Fortschritt und wird jetzt verwendet.,"Questo account Epic aveva già dei progressi, quindi ora stai usando quelli.","To konto Epic miało już postęp, więc teraz z niego korzystasz.",هذا الحساب كان لديه تقدم مسبق، لذا أنت تستخدمه الآن.,"Bu Epic hesabında zaten ilerleme vardı, şu anda onu kullanıyorsunuz.",そのEpicアカウントには既に進行データがあるため、そちらを使用しています。,해당 Epic 계정에 이미 진행 데이터가 있어 해당 계정을 사용 중입니다.,该 Epic 账号已有进度，现已切换使用。,"לחשבון Epic זה כבר הייתה התקדמות, לכן אתה משתמש בה כעת.",該 Epic 帳號已有進度，現已切換使用。,"Akun Epic tersebut sudah memiliki progres, jadi Anda menggunakannya sekarang.","Tài khoản Epic đó đã có tiến trình, nên bạn đang dùng tài khoản đó.",บัญชี Epic นั้นมีความคืบหน้าอยู่แล้ว จึงเปลี่ยนมาใช้บัญชีนั้น
+account.guest_failed,Guest sign-in did not work. Check your connection.,Error al entrar como invitado. Revisa tu conexión.,Échec de la connexion invité. Vérifiez votre connexion.,O login de convidado falhou. Verifique sua conexão.,Gast-Anmeldung fehlgeschlagen. Prüfe deine Verbindung.,Accesso ospite non riuscito. Controlla la connessione.,Logowanie gościa nie powiodło się. Sprawdź połączenie.,تعذر الدخول كضيف. تحقق من اتصالك.,Misafir girişi başarısız oldu. Bağlantınızı kontrol edin.,ゲストサインインに失敗しました。接続を確認してください。,게스트 로그인에 실패했습니다. 연결을 확인하세요.,访客登录失败。请检查网络连接。,כניסת אורח נכשלה. בדוק את החיבור.,訪客登入失敗。請檢查網路連線。,Masuk tamu gagal. Periksa koneksi Anda.,Đăng nhập khách thất bại. Kiểm tra kết nối của bạn.,เข้าสู่ระบบแบบผู้เยี่ยมชมไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อ
+account.deleted,Your cloud data was deleted.,Tus datos en la nube se han borrado.,Vos données cloud ont été supprimées.,Seus dados na nuvem foram excluídos.,Deine Cloud-Daten wurden gelöscht.,I tuoi dati cloud sono stati eliminati.,Twoje dane w chmurze zostały usunięte.,تم حذف بياناتك السحابية.,Bulut verileriniz silindi.,クラウドデータが削除されました。,클라우드 데이터가 삭제되었습니다.,你的云数据已删除。,נתוני הענן שלך נמחקו.,你的雲端資料已刪除。,Data cloud Anda telah dihapus.,Dữ liệu đám mây của bạn đã bị xóa.,ข้อมูลบนคลาวด์ของคุณถูกลบแล้ว
+account.delete_failed,Your data could not be deleted. Try again later.,No se pudieron borrar tus datos. Inténtalo más tarde.,Impossible de supprimer vos données. Réessayez plus tard.,Não foi possível excluir seus dados. Tente mais tarde.,Deine Daten konnten nicht gelöscht werden. Später erneut versuchen.,Impossibile eliminare i tuoi dati. Riprova più tardi.,Nie udało się usunąć danych. Spróbuj później.,تعذر حذف بياناتك. حاول لاحقاً.,Verileriniz silinemedi. Daha sonra tekrar deneyin.,データを削除できませんでした。後でもう一度お試しください。,데이터를 삭제할 수 없습니다. 나중에 다시 시도하세요.,无法删除你的数据。请稍后重试。,לא ניתן היה למחוק את הנתונים. נסה שוב מאוחר יותר.,無法刪除你的資料。請稍後重試。,Data Anda tidak dapat dihapus. Coba lagi nanti.,Không thể xóa dữ liệu của bạn. Thử lại sau.,ไม่สามารถลบข้อมูลของคุณได้ โปรดลองอีกครั้งภายหลัง
+hud.lap,LAP {lap} / {total},VUELTA {lap} / {total},TOUR {lap} / {total},VOLTA {lap} / {total},RUNDE {lap} / {total},GIRO {lap} / {total},OKR. {lap} / {total},لفة {lap} / {total},TUR {lap} / {total},ラップ {lap} / {total},랩 {lap} / {total},第 {lap} / {total} 圈,הקפה {lap} / {total},第 {lap} / {total} 圈,LAP {lap} / {total},VÒNG {lap} / {total},รอบ {lap} / {total}
+hud.finished,FINISHED,FINALIZADO,TERMINÉ,FINALIZADO,BEENDET,TERMINATO,UKOŃCZONO,انتهى,BİTTİ,フィニッシュ,완주,已完成,הסתיים,已完成,SELESAI,HOÀN THÀNH,เข้าเส้นชัย
+hud.next,NEXT  {gate},SIG.  {gate},SUIV.  {gate},PRÓX.  {gate},NÄCHSTES  {gate},PROSS.  {gate},NAST.  {gate},التالي  {gate},SONRAKİ  {gate},次  {gate},다음  {gate},下一检查点  {gate},הבא  {gate},下一檢查點  {gate},BERIKUTNYA  {gate},TIẾP  {gate},ถัดไป  {gate}
+hud.boost_active,BOOST ACTIVE,IMPULSO ACTIVO,BOOST ACTIF,TURBO ATIVO,BOOST AKTIV,BOOST ATTIVO,DOPALACZ AKTYWNY,التسارع نشط,DESTEK AKTİF,ブースト発動中,부스트 활성,加速中,בוסט פעיל,加速中,BOOST AKTIF,TĂNG TỐC BẬT,บูสต์ทำงาน
+hud.boost_ready,BOOST READY,IMPULSO LISTO,BOOST PRÊT,TURBO PRONTO,BOOST BEREIT,BOOST PRONTO,DOPALACZ GOTOWY,التسارع جاهز,DESTEK HAZIR,ブースト準備完了,부스트 준비,加速就绪,בוסט מוכן,加速就緒,BOOST SIAP,TĂNG TỐC SẴN SÀNG,บูสต์พร้อม
+hud.drift_charge,DRIFT TO CHARGE,DERRAPA PARA CARGAR,DÉRAPER POUR CHARGER,DERRAPE PARA CARREGAR,DRIFTEN ZUM LADEN,DERAPA PER CARICARE,"DRIFTUJ, ABY ŁADOWAĆ",انجرف للشحن,ŞARJ İÇİN DRİFT YAP,ドリフトでチャージ,드리프트로 충전,漂移充能,דריפט לטעינה,甩尾充能,DRIFT UNTUK ISI,DRIFT ĐỂ NẠP,ดริฟต์เพื่อชาร์จ
+hud.go,GO,¡YA!,GO,VAI,LOS,VIA,START,انطلق,BAŞLA,GO,출발,出发,צא,出發,MULAI,XUẤT PHÁT,ไป
+hud.item_empty,ITEM SLOT EMPTY,ESPACIO VACÍO,EMPLACEMENT VIDE,ESPAÇO VAZIO,ITEM-SLOT LEER,SLOT VUOTO,PUSTE MIEJSCE,خانة العناصر فارغة,EŞYA YUVASI BOŞ,アイテムなし,아이템 없음,道具栏空,חריץ ריק,道具欄空,SLOT KOSONG,Ô VẬT PHẨM TRỐNG,ช่องไอเทมว่าง
+hud.item_relay_boost,RELAY BOOST READY,IMPULSO RELÉ LISTO,BOOST RELAIS PRÊT,TURBO RELÉ PRONTO,RELAIS-BOOST BEREIT,BOOST RELAY PRONTO,DOPALACZ GOTOWY,تسارع التتابع جاهز,RÖLE DESTEĞİ HAZIR,リレーブースト準備完了,릴레이 부스트 준비,中继加速就绪,בוסט ממסר מוכן,中繼加速就緒,RELAY BOOST SIAP,TĂNG TỐC TRẠM SẴN SÀNG,รีเลย์บูสต์พร้อม
+hud.item_flux_ribbon,FLUX RIBBON READY,CINTA DE FLUJO LISTA,RUBAN FLUX PRÊT,FITA DE FLUXO PRONTA,FLUX-BAND BEREIT,NASTRO FLUSSO PRONTO,WSTĘGA GOTOWA,شريط التدفق جاهز,AKIŞ ŞERİDİ HAZIR,フラックスリボン準備完了,플럭스 리본 준비,通量带就绪,סרט שטף מוכן,通量帶就緒,PITA FLUX SIAP,DẢI TỪ TRƯỜNG SẴN SÀNG,ฟลักซ์ริบบอนพร้อม
+hud.item_pulse_shield,PULSE SHIELD READY,ESCUDO DE PULSO LISTO,BOUCLIER PRÊT,ESCUDO DE PULSO PRONTO,PULSSCHILD BEREIT,SCUDO IMPULSI PRONTO,TARCZA GOTOWA,درع النبض جاهز,DARBE KALKANI HAZIR,パルスシールド準備完了,펄스 실드 준비,脉冲护盾就绪,מגן פולס מוכן,脈衝護盾就緒,PERISAI PULSA SIAP,KHIÊN XUNG SẴN SÀNG,โล่พัลส์พร้อม
+hud.item_signal_tap,SIGNAL TAP READY,INTERCEPTOR LISTO,CAPTURE SIGNAL PRÊTE,GRAMPO DE SINAL PRONTO,SIGNAL-TAP BEREIT,INTERCETTORE PRONTO,PRZECHWYT GOTOWY,التقاط الإشارة جاهز,SİNYAL KESİCİ HAZIR,シグナルタップ準備完了,시그널 탭 준비,信号窃取就绪,לכידת אות מוכנה,訊號竊取就緒,SADAP SINYAL SIAP,CHẶN TÍN HIỆU SẴN SÀNG,ซิกแนลแทปพร้อม
+hud.item_slipstream,SLIPSTREAM LINK READY,REBUFO LISTO,ASPIRATION PRÊTE,VÁCUO PRONTO,WINDSCHATTEN BEREIT,SCIA PRONTA,TUNEL POWIETRZNY GOTOWY,رابط الانسياب جاهز,HAVA KORİDORU HAZIR,スリップストリーム準備完了,슬립스트림 준비,尾流链接就绪,זרם החלקה מוכן,尾流連結就緒,SLIPSTREAM SIAP,LIÊN KẾT LUỒNG GIÓ SẴN SÀNG,สลิปสตรีมพร้อม
+hud.item_beacon,ROUTE BEACON READY,BALIZA DE RUTA LISTA,BALISE PRÊTE,BALIZA DE ROTA PRONTA,ROUTENBAKE BEREIT,SEGNALE PRONTO,ZNACZNIK GOTOWY,منارة المسار جاهزة,ROTA İŞARETİ HAZIR,ルートビーコン準備完了,경로 비콘 준비,路线信标就绪,משואה מוכנה,路線信標就緒,SUAR RUTE SIAP,ĐÈN DẪN ĐƯỜNG SẴN SÀNG,บีคอนนำทางพร้อม
+overlay.paused,Race paused,Carrera en pausa,Course en pause,Corrida pausada,Rennen pausiert,Gara in pausa,Wyścig wstrzymany,السباق متوقف مؤقتاً,Yarış duraklatıldı,レース一時停止,레이스 일시정지,比赛已暂停,המרוץ מושהה,比賽已暫停,Balapan dijeda,Tạm dừng đua,หยุดการแข่งชั่วคราว
+overlay.results,{mode} results,Resultados: {mode},Résultats : {mode},Resultados: {mode},{mode} – Ergebnisse,Risultati {mode},Wyniki: {mode},نتائج {mode},{mode} sonuçları,{mode} 結果,{mode} 결과,{mode} 结果,תוצאות {mode},{mode} 結果,Hasil {mode},Kết quả {mode},ผล {mode}
+overlay.resume,Resume,Reanudar,Reprendre,Retomar,Fortsetzen,Riprendi,Wznów,استئناف,Devam Et,再開,계속하기,继续,המשך,繼續,Lanjutkan,Tiếp tục,เล่นต่อ
+overlay.retry,Retry,Reintentar,Recommencer,Tentar de novo,Neu starten,Riprova,Powtórz,إعادة المحاولة,Tekrar Dene,リトライ,다시 시도,重试,נסה שוב,重試,Coba Lagi,Thử lại,ลองใหม่
+overlay.track_select,Track Select,Elegir circuito,Choix du circuit,Escolher pista,Streckenwahl,Scegli pista,Wybór toru,اختيار الحلبة,Pist Seçimi,コース選択,트랙 선택,选择赛道,בחירת מסלול,選擇賽道,Pilih Sirkuit,Chọn đường đua,เลือกสนาม
+overlay.pause_hint,"{circuit}
+{mode}
+
+Esc / B / Start   Resume","{circuit}
+{mode}
+
+Esc / B / Start   Reanudar","{circuit}
+{mode}
+
+Échap / B / Start   Reprendre","{circuit}
+{mode}
+
+Esc / B / Start   Retomar","{circuit}
+{mode}
+
+Esc / B / Start   Fortsetzen","{circuit}
+{mode}
+
+Esc / B / Start   Riprendi","{circuit}
+{mode}
+
+Esc / B / Start   Wznów","{circuit}
+{mode}
+
+Esc / B / Start   استئناف","{circuit}
+{mode}
+
+Esc / B / Start   Devam Et","{circuit}
+{mode}
+
+Esc / B / Start   再開","{circuit}
+{mode}
+
+Esc / B / Start   계속하기","{circuit}
+{mode}
+
+Esc / B / Start   继续","{circuit}
+{mode}
+
+Esc / B / Start   המשך","{circuit}
+{mode}
+
+Esc / B / Start   繼續","{circuit}
+{mode}
+
+Esc / B / Start   Lanjutkan","{circuit}
+{mode}
+
+Esc / B / Start   Tiếp tục","{circuit}
+{mode}
+
+Esc / B / Start   เล่นต่อ"
+overlay.laps_labels,"Total
+Lap 1
+Lap 2
+Lap 3","Total
+Vuelta 1
+Vuelta 2
+Vuelta 3","Total
+Tour 1
+Tour 2
+Tour 3","Total
+Volta 1
+Volta 2
+Volta 3","Gesamt
+Runde 1
+Runde 2
+Runde 3","Totale
+Giro 1
+Giro 2
+Giro 3","Łącznie
+Okr. 1
+Okr. 2
+Okr. 3","الإجمالي
+لفة 1
+لفة 2
+لفة 3","Toplam
+Tur 1
+Tur 2
+Tur 3","合計
+ラップ1
+ラップ2
+ラップ3","합계
+랩 1
+랩 2
+랩 3","总计
+第1圈
+第2圈
+第3圈","סה""כ
+הקפה 1
+הקפה 2
+הקפה 3","總計
+第1圈
+第2圈
+第3圈","Total
+Lap 1
+Lap 2
+Lap 3","Tổng
+Vòng 1
+Vòng 2
+Vòng 3","รวม
+รอบ 1
+รอบ 2
+รอบ 3"
+overlay.shared_first,Shared first,Primer puesto compartido,Première place partagée,Primeiro lugar empatado,Geteilter erster Platz,Primo posto condiviso,Współdzielone 1. miejsce,مركز أول مشترك,Paylaşılan birincilik,同着1位,공동 1위,并列第一,מקום ראשון משותף,並列第一,Juara bersama,Đồng hạng nhất,ที่ 1 ร่วม
+overlay.still_racing,Still racing,En carrera,En course,Correndo,Noch im Rennen,In gara,Wciąż jedzie,لا يزال يتسابق,Hâlâ yarışıyor,走行中,주행 중,比赛中,עדיין במרוץ,比賽中,Masih balapan,Đang đua,กำลังแข่ง
+overlay.save_failed,Personal best could not be saved,No se pudo guardar la marca personal,Impossible d'enregistrer le record personnel,Não foi possível salvar o recorde pessoal,Persönliche Bestzeit konnte nicht gespeichert werden,Impossibile salvare il record personale,Nie udało się zapisać rekordu życiowego,تعذر حفظ أفضل رقم شخصي,Kişisel en iyi derece kaydedilemedi,自己ベストを保存できませんでした,개인 최고 기록을 저장할 수 없습니다,无法保存个人最佳成绩,לא ניתן היה לשמור שיא אישי,無法儲存個人最佳成績,Rekor pribadi tidak dapat disimpan,Không thể lưu kỷ lục cá nhân,ไม่สามารถบันทึกสถิติส่วนตัวได้
+overlay.new_best_both,NEW BEST LAP  /  NEW BEST TOTAL,NUEVA MEJOR VUELTA  /  NUEVO MEJOR TOTAL,NOUVEAU MEILLEUR TOUR  /  NOUVEAU RECORD,NOVA MELHOR VOLTA  /  NOVO MELHOR TOTAL,NEUE BESTE RUNDE  /  NEUE BESTZEIT,NUOVO GIRO MIGLIORE  /  NUOVO RECORD,NOWE NAJLEPSZE OKRĄŻENIE  /  NOWY REKORD,أفضل لفة جديدة  /  أفضل إجمالي جديد,YENİ EN İYİ TUR  /  YENİ EN İYİ TOPLAM,ベストラップ更新  /  ベストトータル更新,최고 랩 경신  /  최고 기록 경신,新最佳单圈  /  新最佳总成绩,שיא הקפה חדש  /  שיא כולל חדש,新最佳單圈  /  新最佳總成績,LAP TERBAIK BARU  /  TOTAL TERBAIK BARU,KỶ LỤC VÒNG MỚI  /  KỶ LỤC TỔNG MỚI,สถิติรอบใหม่  /  สถิติรวมใหม่
+overlay.new_best_lap,NEW BEST LAP,NUEVA MEJOR VUELTA,NOUVEAU MEILLEUR TOUR,NOVA MELHOR VOLTA,NEUE BESTE RUNDE,NUOVO GIRO MIGLIORE,NOWE NAJLEPSZE OKRĄŻENIE,أفضل لفة جديدة,YENİ EN İYİ TUR,ベストラップ更新,최고 랩 경신,新最佳单圈,שיא הקפה חדש,新最佳單圈,LAP TERBAIK BARU,KỶ LỤC VÒNG MỚI,สถิติรอบใหม่
+overlay.new_best_total,NEW BEST TOTAL,NUEVO MEJOR TOTAL,NOUVEAU RECORD TOTAL,NOVO MELHOR TOTAL,NEUE BESTZEIT GESAMT,NUOVO RECORD TOTALE,NOWY NAJLEPSZY CZAS,أفضل إجمالي جديد,YENİ EN İYİ TOPLAM,ベストトータル更新,최고 기록 경신,新最佳总成绩,שיא כולל חדש,新最佳總成績,TOTAL TERBAIK BARU,KỶ LỤC TỔNG MỚI,สถิติรวมใหม่
+overlay.no_new_best,NO NEW PERSONAL BEST,SIN NUEVA MARCA PERSONAL,PAS DE NOUVEAU RECORD,SEM NOVO RECORDE PESSOAL,KEINE NEUE BESTZEIT,NESSUN NUOVO RECORD,BRAK NOWEGO REKORDU,لا يوجد رقم شخصي جديد,YENİ KİŞİSEL REKOR YOK,自己ベスト更新なし,새 개인 최고 기록 없음,未打破个人最佳,אין שיא אישי חדש,未打破個人最佳,TIDAK ADA REKOR BARU,CHƯA CÓ KỶ LỤC MỚI,ไม่มีสถิติส่วนตัวใหม่

@@ -11,13 +11,13 @@ namespace DriftCircuit
     {
         public void ShowAccountStatus(string status, bool signedIn, bool pending)
         {
-            ButtonLabel(account).text = signedIn ? "Sign Out" : pending ? "Cancel Sign-In" : "Sign In";
+            ButtonLabel(account).text = LocaleService.T(signedIn ? "btn.sign_out" : pending ? "btn.cancel_sign_in" : "btn.sign_in");
             accountStatus.text = status;
         }
 
-        public void ShowGhostPreference(bool enabled) => ghostState.text = enabled ? "Ghost   ON" : "Ghost   OFF";
+        public void ShowGhostPreference(bool enabled) => ghostState.text = LocaleService.T(enabled ? "settings.ghost_on" : "settings.ghost_off");
 
-        public void ShowBeaconPreference(bool enabled) => beaconState.text = enabled ? "Route Beacon   ON" : "Route Beacon   OFF";
+        public void ShowBeaconPreference(bool enabled) => beaconState.text = LocaleService.T(enabled ? "settings.beacon_on" : "settings.beacon_off");
 
         private void OpenSettings() => OpenDialog(settingsDialog, settingsButtons, settings);
 
@@ -35,7 +35,7 @@ namespace DriftCircuit
             boardTrack.text = circuitName;
             boardEntries = Array.Empty<LeaderboardEntry>();
             boardPage = 0;
-            PaintBoard("Loading leaderboard…");
+            PaintBoard(LocaleService.T("board.loading"));
             return ++boardRequest;
         }
 
@@ -44,7 +44,7 @@ namespace DriftCircuit
             if (request != boardRequest || currentDialog != boardDialog)
                 return;
             boardEntries = entries ?? Array.Empty<LeaderboardEntry>();
-            PaintBoard(entries == null ? unavailable ?? "Leaderboard offline" : entries.Length == 0 ? "No leaderboard entries" : null);
+            PaintBoard(entries == null ? unavailable ?? LocaleService.T("board.offline") : entries.Length == 0 ? LocaleService.T("board.empty") : null);
         }
 
         private void TurnBoardPage(int direction)
@@ -66,7 +66,7 @@ namespace DriftCircuit
                 boardScores[i].text = entry == null ? "" : Format(entry.time);
             }
             int pages = (boardEntries.Length + BoardPageSize - 1) / BoardPageSize;
-            boardStatus.text = status ?? $"Page {boardPage + 1} / {pages}";
+            boardStatus.text = status ?? LocaleService.T("board.page", ("page", (boardPage + 1).ToString()), ("pages", pages.ToString()));
             boardPrevious.interactable = boardPage > 0;
             boardNext.interactable = boardPage + 1 < pages;
         }
@@ -81,7 +81,7 @@ namespace DriftCircuit
         {
             onlineStatus.text = status;
             startOnline.interactable = canStart;
-            startOnlineLabel.text = roomStarted ? "Enter Online Race" : "Start Online Race";
+            startOnlineLabel.text = LocaleService.T(roomStarted ? "online.enter_race" : "online.start_race");
         }
 
         private void OpenCodePicker()
@@ -135,7 +135,9 @@ namespace DriftCircuit
 
         private void UpdateCodeButton()
         {
-            ButtonLabel(editCode).text = roomCode.Length == 0 ? "Enter Room Code" : $"Room Code  /  {roomCode}";
+            ButtonLabel(editCode).text = roomCode.Length == 0
+                ? LocaleService.T("online.enter_code")
+                : LocaleService.T("online.room_code", ("code", roomCode));
             join.interactable = roomCode.Length == 4;
         }
 

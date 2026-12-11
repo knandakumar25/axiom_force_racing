@@ -39,21 +39,24 @@ namespace DriftCircuit
             if (!platformDialog)
                 return;
             bool signedIn = player != null, guest = signedIn && player.IsGuest;
-            ButtonLabel(account).text = "Account";
-            accountStatus.text = !signedIn ? "Not signed in" : guest ? "Playing as a guest"
-                : "Signed in as " + player.Name;
-            platformStatus.text = busy ? "Please wait..." : accountStatus.text;
+            ButtonLabel(account).text = LocaleService.T("btn.account");
+            accountStatus.text = !signedIn
+                ? LocaleService.T("account.not_signed_in")
+                : guest ? LocaleService.T("account.guest")
+                : LocaleService.T("account.signed_in_as", ("name", player.Name));
+            platformStatus.text = busy ? LocaleService.T("account.please_wait") : accountStatus.text;
             platformNote.text = confirmingDelete
-                    ? "This removes your cloud saves. Achievements and stats stay with Epic. Records on this computer stay."
-                : notice ?? (guest ? "Guest progress stays with this computer. Link an Epic account to keep it."
-                    : signedIn ? "Your achievements are saved to this account."
-                    : "Records are saved on this computer. Sign in to earn achievements.");
-            ButtonLabel(platformEpic).text = guest ? "Link Epic Account" : "Sign In With Epic";
+                    ? LocaleService.T("account.note_delete")
+                : notice ?? (guest ? LocaleService.T("account.note_guest")
+                    : signedIn ? LocaleService.T("account.note_signed_in")
+                    : LocaleService.T("account.note_signed_out"));
+            ButtonLabel(platformEpic).text = LocaleService.T(guest ? "account.link_epic" : "account.sign_in_epic");
             platformEpic.gameObject.SetActive(!busy && (!signedIn || guest));
-            ButtonLabel(platformSecond).text = signedIn ? "Sign Out" : "Play As Guest";
+            ButtonLabel(platformSecond).text = LocaleService.T(signedIn ? "btn.sign_out" : "account.play_guest");
             platformSecond.gameObject.SetActive(!busy);
-            ButtonLabel(platformDelete).text = confirmingDelete ? "Press Again To Delete" : "Delete My Data";
+            ButtonLabel(platformDelete).text = LocaleService.T(confirmingDelete ? "account.confirm_delete" : "account.delete_data");
             platformDelete.gameObject.SetActive(!busy && signedIn);
+            ButtonLabel(platformClose).text = LocaleService.T("btn.close");
             // A hidden button cannot keep focus, or a gamepad would be stuck.
             if (currentDialog == platformDialog && !MenuFocus.Available(focus.Focused))
                 focus.Select(MenuFocus.Available(platformEpic) ? platformEpic

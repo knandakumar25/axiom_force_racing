@@ -64,6 +64,8 @@ namespace DriftCircuit
             trackSelect = ButtonAt("Track Select", card, 416, 308, 192, 48, onTrackSelect);
             modal.SetActive(false);
             BuildSetup(canvas, trial);
+            ApplyLocalization();
+            LocaleService.LanguageChanged += OnLanguageChanged;
         }
 
         private sealed class PlayerHud
@@ -113,7 +115,7 @@ namespace DriftCircuit
             setup.SetActive(false);
             raceHud.gameObject.SetActive(true);
             bool split = viewports.Length > 1;
-            raceTypeName = online ? "Online Race" : split ? "Local Split" : quickRace ? "Quick Race" : "Time Trial";
+            raceTypeName = LocaleService.T(online ? "mode.online_race" : split ? "mode.local_split" : quickRace ? "mode.quick_race" : "mode.time_trial");
             raceCircuitName = circuitName;
             for (int i = 0; i < playerHuds.Length; i++)
             {
@@ -151,16 +153,20 @@ namespace DriftCircuit
         {
             PlayerHud ui = playerHuds[index];
             string player = playerHuds[1].Root.gameObject.activeSelf ? $"P{index + 1}  /  " : "";
-            ui.Lap.text = $"{player}LAP {Math.Min(rules.Laps + 1, TrialRules.LapCount)} / {TrialRules.LapCount}";
+            ui.Lap.text = player + LocaleService.T("hud.lap",
+                ("lap", Math.Min(rules.Laps + 1, TrialRules.LapCount).ToString()),
+                ("total", TrialRules.LapCount.ToString()));
             ui.Timer.text = Format(rules.Elapsed);
-            ui.Checkpoint.text = rules.Phase == TrialPhase.Finished ? "FINISHED" : "NEXT  " + rules.ExpectedGate.Name;
+            ui.Checkpoint.text = rules.Phase == TrialPhase.Finished
+                ? LocaleService.T("hud.finished")
+                : LocaleService.T("hud.next", ("gate", rules.ExpectedGate.Name));
             ui.Delta.text = delta.HasValue ? $"PB  {(delta < 0 ? "−" : "+")}{Math.Abs(delta.Value):0.000}s" : "";
             ui.Delta.color = delta > 0 ? Gold : Aqua;
             ui.Speed.text = $"{Mathf.RoundToInt(Mathf.Abs(kart.ForwardSpeed) * 3.6f)} km/h";
             bool racing = rules.Phase == TrialPhase.Racing || rules.Phase == TrialPhase.Paused;
             bool active = racing && kart.BoostActive;
             bool ready = racing && kart.BoostReady;
-            ui.Boost.text = active ? "BOOST ACTIVE" : ready ? "BOOST READY" : "DRIFT TO CHARGE";
+            ui.Boost.text = LocaleService.T(active ? "hud.boost_active" : ready ? "hud.boost_ready" : "hud.drift_charge");
             ui.Boost.color = active || ready ? Gold : Aqua;
             ui.StatusMarker.color = active || ready ? Gold : Aqua;
             if (ui.Inventory.gameObject.activeSelf)
@@ -170,16 +176,16 @@ namespace DriftCircuit
                 else
                     ui.Effects.color = Color.white;
 
-                ui.Item.text = kart.HeldItem switch
+                ui.Item.text = LocaleService.T(kart.HeldItem switch
                 {
-                    RaceItem.RelayBoost => "RELAY BOOST READY",
-                    RaceItem.FluxRibbon => "FLUX RIBBON READY",
-                    RaceItem.PulseShield => "PULSE SHIELD READY",
-                    RaceItem.SignalTap => "SIGNAL TAP READY",
-                    RaceItem.SlipstreamLink => "SLIPSTREAM LINK READY",
-                    RaceItem.RouteBeacon => "ROUTE BEACON READY",
-                    _ => "ITEM SLOT EMPTY"
-                };
+                    RaceItem.RelayBoost => "hud.item_relay_boost",
+                    RaceItem.FluxRibbon => "hud.item_flux_ribbon",
+                    RaceItem.PulseShield => "hud.item_pulse_shield",
+                    RaceItem.SignalTap => "hud.item_signal_tap",
+                    RaceItem.SlipstreamLink => "hud.item_slipstream",
+                    RaceItem.RouteBeacon => "hud.item_beacon",
+                    _ => "hud.item_empty"
+                });
                 string status = ((incomingRibbon ? "INCOMING RIBBON\n" : "") +
                     (incomingPulse ? "INCOMING PULSE\n" : "") +
                     (kart.ShieldActive ? $"SHIELD {kart.ShieldRemaining:0.0}s\n" : "") +
@@ -197,7 +203,7 @@ namespace DriftCircuit
                 }
             }
             ui.Banner.text = rules.Phase == TrialPhase.Countdown ? Math.Ceiling(rules.Countdown).ToString()
-                : rules.Phase == TrialPhase.Racing && go ? "GO" : "";
+                : rules.Phase == TrialPhase.Racing && go ? LocaleService.T("hud.go") : "";
         }
 
         /// <summary>
@@ -224,28 +230,30 @@ namespace DriftCircuit
             retry.GetComponent<RectTransform>().anchoredPosition = new(paused ? 224 : 32, -308);
             trackSelect.GetComponent<RectTransform>().anchoredPosition = new(paused ? 416 : 224, -308);
             focus.SetButtons(paused ? new[] { resume, retry, trackSelect } : new[] { retry, trackSelect });
-            modalTitle.text = paused ? "Race paused" : raceTypeName + " results";
+            modalTitle.text = paused ? LocaleService.T("overlay.paused")
+                : LocaleService.T("overlay.results", ("mode", raceTypeName));
             bool ranked = finished && places.HasValue;
             LayOutResultColumns(ranked);
-            modalBody.text = paused ? $"{raceCircuitName}\n{raceTypeName}\n\nEsc / B / Start   Resume"
+            modalBody.text = paused
+                ? LocaleService.T("overlay.pause_hint", ("circuit", raceCircuitName), ("mode", raceTypeName))
                 : ranked ? FormatPlaces(places.Value, 0)
-                : "Total\nLap 1\nLap 2\nLap 3";
+                : LocaleService.T("overlay.laps_labels");
             modalTimes.text = paused ? ""
                 : ranked ? FormatPlaces(places.Value, PlacesPerColumn)
                 : $"{Format(rules.Elapsed)}\n{Format(rules.LapSplit(0))}\n{Format(rules.LapSplit(1))}\n{Format(rules.LapSplit(2))}";
             if (ranked)
             {
-                recordStatus.text = places.Value.SharedFirst ? "Shared first" : "";
+                recordStatus.text = places.Value.SharedFirst ? LocaleService.T("overlay.shared_first") : "";
                 return;
             }
-            recordStatus.text = paused ? "" : result switch
+            recordStatus.text = paused ? "" : LocaleService.T(result switch
             {
-                RecordResult.SaveFailed => "Personal best could not be saved",
-                RecordResult.Lap | RecordResult.Total => "NEW BEST LAP  /  NEW BEST TOTAL",
-                RecordResult.Lap => "NEW BEST LAP",
-                RecordResult.Total => "NEW BEST TOTAL",
-                _ => "NO NEW PERSONAL BEST"
-            };
+                RecordResult.SaveFailed => "overlay.save_failed",
+                RecordResult.Lap | RecordResult.Total => "overlay.new_best_both",
+                RecordResult.Lap => "overlay.new_best_lap",
+                RecordResult.Total => "overlay.new_best_total",
+                _ => "overlay.no_new_best"
+            });
         }
 
         /// <summary>
@@ -258,7 +266,7 @@ namespace DriftCircuit
             modalTimes.rectTransform.anchoredPosition = new Vector2(ranked ? 320 : 158, -100);
             modalTimes.rectTransform.sizeDelta = new Vector2(ranked ? 288 : 450, 148);
             modalBody.fontSize = modalTimes.fontSize = ranked ? 20 : 24;
-            modalTimes.font = ranked ? RegularFont : BoldFont;
+            modalTimes.font = LocaleService.FontFor(LocaleService.Current, !ranked);
         }
 
         /// <summary>One column of the finishing order, starting at the given standing.</summary>
@@ -270,7 +278,7 @@ namespace DriftCircuit
                 RaceStanding standing = result.Standings[i];
                 if (rows.Length > 0) rows.Append('\n');
                 rows.Append($"{standing.Place}    {standing.Name}     ")
-                    .Append(standing.Time.HasValue ? Format(standing.Time.Value) : "Still racing");
+                    .Append(standing.Time.HasValue ? Format(standing.Time.Value) : LocaleService.T("overlay.still_racing"));
             }
             return rows.ToString();
         }
