@@ -151,8 +151,14 @@ namespace DriftCircuit
             session.BeginCountdown();
             session.RefreshHud(hud);
             string mode = online ? "online_race" : quickRace ? "quick_race" : players > 1 ? "split_screen" : "time_trial";
-            SetPresence(mode, new Dictionary<string, string> { ["circuit"] = definition.Id });
+            bool secondBucket = IsSecondPresenceBucket(definition.Id);
+            SetPresence(secondBucket ? mode + "_b" : mode,
+                new Dictionary<string, string> { [secondBucket ? "circuit_b" : "circuit"] = definition.Id });
         }
+
+        private static bool IsSecondPresenceBucket(string circuitId) => circuitId is
+            "shanghai-bund-night" or "bangkok-canal-rush" or "hanoi-lake-loop" or "sydney-harbour-bridge" or
+            "auckland-volcano-rim" or "reykjavik-lava-fields" or "honolulu-diamond-head" or "hobart-mount-wellington";
 
         /// <summary>Releases the current race before showing the menu.</summary>
         internal void OpenTrackSelect()
