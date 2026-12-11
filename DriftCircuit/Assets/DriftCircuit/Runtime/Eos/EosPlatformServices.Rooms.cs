@@ -198,6 +198,7 @@ namespace DriftCircuit
                     LocalUserId = lobbyUser,
                     RemoteUserId = other,
                     SocketId = Socket(),
+                    Channel = RaceChannel,
                     Data = new ArraySegment<byte>(data),
                     AllowDelayedDelivery = true,
                     Reliability = PacketReliability.UnreliableUnordered
@@ -212,7 +213,13 @@ namespace DriftCircuit
             data = null;
             if (lobbyId == null)
                 return false;
-            var options = new ReceivePacketOptions { LocalUserId = lobbyUser, MaxDataSizeBytes = P2PInterface.MAX_PACKET_SIZE };
+            PollAntiCheatPackets();
+            var options = new ReceivePacketOptions
+            {
+                LocalUserId = lobbyUser,
+                MaxDataSizeBytes = P2PInterface.MAX_PACKET_SIZE,
+                RequestedChannel = RaceChannel
+            };
             ProductUserId peer = null;
             SocketId socket = default;
             if (Peers().ReceivePacket(ref options, ref peer, ref socket, out _, new ArraySegment<byte>(packet),
@@ -269,6 +276,7 @@ namespace DriftCircuit
                     };
                     Peers().AcceptConnection(ref accept);
                 });
+            StartAntiCheatSession(user);
         }
 
         /// <summary>Drops everything about the lobby on this side.</summary>
@@ -276,6 +284,7 @@ namespace DriftCircuit
         {
             if (lobbyId == null)
                 return;
+            StopAntiCheatSession();
             Lobbies().RemoveNotifyLobbyUpdateReceived(updateNotice);
             Lobbies().RemoveNotifyLobbyMemberStatusReceived(memberNotice);
             Peers().RemoveNotifyPeerConnectionRequest(connectionNotice);
@@ -312,6 +321,7 @@ namespace DriftCircuit
                     Array.ConvertAll(members, member => member.ToString()),
                     ReadAttribute(details, StartedKey)?.AsBool ?? false);
                 others = members.Where(member => member != lobbyUser).ToArray();
+                SyncAntiCheatPeers();
             }
             details.Release();
         }

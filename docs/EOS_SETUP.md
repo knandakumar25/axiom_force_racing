@@ -17,7 +17,7 @@ Do these steps once. Menu names in Epic's portal change; if one does not match, 
 1. Open `DriftCircuit/` and choose the **EOS Plugin > EOS Configuration** menu.
 2. Product tab: product name, product ID, a product version (`1.0`), the client ID and client secret, and the Dev sandbox and deployment IDs.
 3. Windows tab: pick that deployment and client. For the encryption key use the window's generate button, or any 64 hexadecimal characters.
-4. Set **Auth Scope Flags** to **Basic Profile**, then click **Save All Changes** at the bottom. Leave Easy Anti-Cheat and code signing off. The window sizes itself to its content and does not scroll, so on a scaled laptop screen the button can be off the bottom edge: hide the taskbar automatically or lower the Windows display scale, then reopen the window.
+4. Set **Auth Scope Flags** to **Basic Profile**, then click **Save All Changes** at the bottom. For Editor and unsigned local dev builds, leave Easy Anti-Cheat and code signing off (`EosPlatformServices` wires `AntiCheatClientMode.PeerToPeer` and falls back cleanly when the bootstrapper is absent); for release builds, enable Easy Anti-Cheat, configure code signing, and launch via `start_protected_game.exe`. The window sizes itself to its content and does not scroll, so on a scaled laptop screen the button can be off the bottom edge: hide the taskbar automatically or lower the Windows display scale, then reopen the window.
 
 Until this is saved, **Windows player builds of Drift Circuit fail** with an "EOS configuration" error. That is the plugin's build check.
 
