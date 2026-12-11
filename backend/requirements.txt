@@ -1,9 +1,0 @@
-Django
-djangorestframework
-psycopg
-psycopg-binary
-PyJWT
-cryptography
-waitress
-uvicorn
-websockets
