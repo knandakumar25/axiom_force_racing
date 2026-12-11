@@ -9,6 +9,7 @@ using Epic.OnlineServices.Auth;
 using Epic.OnlineServices.Connect;
 using Epic.OnlineServices.Leaderboards;
 using Epic.OnlineServices.PlayerDataStorage;
+using Epic.OnlineServices.Presence;
 using Epic.OnlineServices.Stats;
 using Epic.OnlineServices.UserInfo;
 using PlayEveryWare.EpicOnlineServices;
@@ -591,6 +592,48 @@ namespace DriftCircuit
                     names[record.UserId] = account.Value.DisplayName.ToString();
             }
             return names;
+        }
+
+        public void SetPresence(string templateId, IReadOnlyDictionary<string, string> parameters = null)
+        {
+            if (account == null || string.IsNullOrWhiteSpace(templateId))
+                return;
+            PresenceInterface presence = EOSManager.Instance.GetEOSPlatformInterface().GetPresenceInterface();
+            if (presence == null)
+                return;
+            var createOptions = new CreatePresenceModificationOptions { LocalUserId = account };
+            if (presence.CreatePresenceModification(ref createOptions, out PresenceModification handle) != Result.Success
+                || handle == null)
+                return;
+            try
+            {
+                var templateOptions = new PresenceModificationSetTemplateIdOptions { TemplateId = templateId };
+                handle.SetTemplateId(ref templateOptions);
+                if (parameters != null)
+                {
+                    foreach (KeyValuePair<string, string> entry in parameters)
+                    {
+                        if (string.IsNullOrWhiteSpace(entry.Key) || entry.Value == null)
+                            continue;
+                        var dataOptions = new PresenceModificationSetTemplateDataOptions
+                        {
+                            Key = entry.Key,
+                            Value = entry.Value
+                        };
+                        handle.SetTemplateData(ref dataOptions);
+                    }
+                }
+                var setOptions = new SetPresenceOptions
+                {
+                    LocalUserId = account,
+                    PresenceModificationHandle = handle
+                };
+                presence.SetPresence(ref setOptions, null, null);
+            }
+            finally
+            {
+                handle.Release();
+            }
         }
 
         /// <summary>The SDK's cloud file interface.</summary>

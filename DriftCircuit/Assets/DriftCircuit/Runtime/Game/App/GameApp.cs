@@ -38,6 +38,9 @@ namespace DriftCircuit
         private AccountController account;
         private OnlineRaceController online;
         private RaceSession session;
+        private IPlatformServices platform;
+        private string presenceTemplate;
+        private IReadOnlyDictionary<string, string> presenceParameters;
         // Kept after a race ends, so it reports the last race's player count in the menu.
         private int playerCount = 1;
 
@@ -95,6 +98,7 @@ namespace DriftCircuit
             // A test that replaces the store or the record folder must never reach the real platform.
             IPlatformServices platform = SaveStoreOverride != null || RecordDirectoryOverride != null
                 ? PlatformOverride : PlatformServices.Create();
+            this.platform = platform;
             saveStore = SaveStoreOverride ?? (platform is IPlatformCloud cloud
                 ? new PlatformRacingSaveStore(platform, cloud) : new HttpRacingSaveStore());
             recorder = new TimeTrialRecorder(records, saveStore);
@@ -112,6 +116,8 @@ namespace DriftCircuit
                     // Whatever was earned or driven while signed out goes to this player now.
                     _ = achievements.SendAllAsync();
                     _ = UploadRecordsAsync();
+                    if (presenceTemplate != null)
+                        platform?.SetPresence(presenceTemplate, presenceParameters);
                 });
             // Rooms come from the platform when it has them, else from the race relay.
             IRaceRoom room = platform is IPlatformRooms platformRooms
@@ -144,6 +150,8 @@ namespace DriftCircuit
             hud.ShowCircuit(definition.Name, quickRace, session.Viewports, session.ItemsEnabled, online);
             session.BeginCountdown();
             session.RefreshHud(hud);
+            string mode = online ? "online_race" : quickRace ? "quick_race" : players > 1 ? "split_screen" : "time_trial";
+            SetPresence(mode, new Dictionary<string, string> { ["circuit"] = definition.Id });
         }
 
         /// <summary>Releases the current race before showing the menu.</summary>
@@ -156,6 +164,17 @@ namespace DriftCircuit
             online.CancelPendingStart();
             hud.ShowSetup(this, records, settings.ShowGhost, settings.ShowBeacon);
             account.RefreshStatus();
+            SetPresence("race_setup");
+        }
+
+        /// <summary>Updates the player's localized rich presence template on the active platform.</summary>
+        private void SetPresence(string templateId, IReadOnlyDictionary<string, string> parameters = null)
+        {
+            if (string.IsNullOrWhiteSpace(templateId)) return;
+            presenceTemplate = templateId;
+            presenceParameters = parameters != null ? new Dictionary<string, string>(parameters) : null;
+            if (platform?.Player != null)
+                platform.SetPresence(presenceTemplate, presenceParameters);
         }
 
         /// <summary>Menu action: shows another cup.</summary>

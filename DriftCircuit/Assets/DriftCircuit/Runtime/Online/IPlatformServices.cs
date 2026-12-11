@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace DriftCircuit
@@ -73,6 +74,9 @@ namespace DriftCircuit
         /// platform refuses; unlocking one twice is harmless.
         /// </summary>
         Task<bool> UnlockAchievementsAsync(string[] ids);
+
+        /// <summary>Updates the player's localized rich presence template when signed in with an Epic account.</summary>
+        void SetPresence(string templateId, IReadOnlyDictionary<string, string> parameters = null) { }
     }
 
     /// <summary>The outcome of reading a cloud file.</summary>
