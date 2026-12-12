@@ -1,0 +1,40 @@
+{
+  "providers": [
+    {
+      "id": "amazon",
+      "enabled": false
+    },
+    {
+      "id": "apple",
+      "enabled": false
+    },
+    {
+      "id": "discord",
+      "enabled": false
+    },
+    {
+      "id": "google",
+      "enabled": false
+    },
+    {
+      "id": "itchio",
+      "enabled": false
+    },
+    {
+      "id": "nintendo",
+      "enabled": false
+    },
+    {
+      "id": "psn",
+      "enabled": false
+    },
+    {
+      "id": "steam",
+      "enabled": false
+    },
+    {
+      "id": "xbl",
+      "enabled": false
+    }
+  ]
+}

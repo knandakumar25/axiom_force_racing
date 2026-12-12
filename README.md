@@ -155,6 +155,8 @@ Tripo DCC Bridge 1.0.14 is an optional local Editor plugin. Download the [offici
 
 Epic Online Services Plugin for Unity 6.3.1 (EOS SDK 1.20.1.2) is a local plugin for the planned Epic Games Store release. It is used for Epic sign-in and achievements (`Runtime/Eos/`). Download `com.playeveryware.eos-6.3.1.tgz` from the [plugin releases](https://github.com/EOS-Contrib/eos_plugin_for_unity/releases/tag/v6.3.1) and extract the contents of its `package/` folder to `DriftCircuit/Packages/com.playeveryware.eos/`. Git excludes the folder. The plugin's notes say v7.0.0 will rename its namespaces, and that Windows games must ship the Visual C++ runtime. Epic's settings files are excluded from Git; follow [docs/EOS_SETUP.md](docs/EOS_SETUP.md) to enter them. Until the Windows settings exist, the plugin's build check makes Windows player builds fail. The plugin is switched on for Android and iOS too, but neither has been compiled or built, and the Android Gradle settings and mobile sign-in setup are not done. The Epic settings are filled in for Windows, macOS, Linux, Android and iOS; only Windows has been run.
 
+The game offers Epic account and device guest sign-in. The [external EOS provider guide](docs/EOS_EXTERNAL_PROVIDERS.md) lists nine disabled providers for future integration and explains how to verify each in the development sandbox.
+
 ## Development services
 
 This repository runs on its own. Related repositories are optional: `axiom_force_website` for the player website, and `axiom_force_unity` as the source of the account code in `backend/` (see `backend/README.md`, "Keeping the shared code in step").

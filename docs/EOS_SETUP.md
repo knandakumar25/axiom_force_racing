@@ -6,11 +6,11 @@ Do these steps once. Menu names in Epic's portal change; if one does not match, 
 
 ## 1. Portal (dev.epicgames.com/portal)
 
-1. Create a **product** named "Axiom Force: Drift Circuit".
+1. Open the existing Epic product for **Wardline: Circuit 2157**.
 2. Under **Product Settings**, note that a sandbox and deployment already exist for development. Use the **Dev** one.
 3. Under **Product Settings > Clients**, create a **client policy** of the game-client type, then a **client** that uses it.
 4. Under **Epic Account Services**, create the **application**. Enable the **Basic Profile** permission only, fill in the brand settings it asks for, and **link the client** from step 3 to the application.
-5. Do **not** add anything under **Identity Providers**. Epic accounts are built in; that list is only for outside providers such as Steam.
+5. Epic account sign-in is built in. For later activation of an external provider for Wardline: Circuit 2157, see the [external EOS provider guide](EOS_EXTERNAL_PROVIDERS.md).
 
 ## 2. Unity
 
